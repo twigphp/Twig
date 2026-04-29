@@ -11,6 +11,9 @@
 
 use Twig\Environment;
 use Twig\Extension\CoreExtension;
+use Twig\Extension\SandboxExtension;
+use Twig\Source;
+use Twig\Template;
 
 /**
  * @internal
@@ -461,11 +464,11 @@ function twig_array_batch($items, $size, $fill = null, $preserveKeys = true)
  *
  * @deprecated since Twig 3.9
  */
-function twig_array_column($array, $name, $index = null): array
+function twig_array_column(Environment $env, $array, $name, $index = null): array
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::column($array, $name, $index);
+    return CoreExtension::column($env, twig_resolve_is_sandboxed($env), $array, $name, $index);
 }
 
 /**
@@ -538,4 +541,32 @@ function twig_check_arrow_in_sandbox(Environment $env, $arrow, $thing, $type)
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
     return CoreExtension::checkArrowInSandbox($env, $arrow, $thing, $type);
+}
+
+/**
+ * Recovers the calling Template's Source by walking the PHP backtrace.
+ *
+ * @internal
+ */
+function twig_resolve_caller_source(): ?Source
+{
+    foreach (debug_backtrace(\DEBUG_BACKTRACE_PROVIDE_OBJECT | \DEBUG_BACKTRACE_IGNORE_ARGS) as $trace) {
+        if (isset($trace['object']) && $trace['object'] instanceof Template) {
+            return $trace['object']->getSourceContext();
+        }
+    }
+
+    return null;
+}
+
+/**
+ * @internal
+ */
+function twig_resolve_is_sandboxed(Environment $env): bool
+{
+    if (!$env->hasExtension(SandboxExtension::class)) {
+        return false;
+    }
+
+    return $env->getExtension(SandboxExtension::class)->isSandboxed(twig_resolve_caller_source());
 }
