@@ -240,7 +240,7 @@ function twig_sort_filter(Environment $env, $array, $arrow = null)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::sort($env, $array, $arrow);
+    return CoreExtension::sort($env, twig_resolve_is_sandboxed($env), $array, $arrow);
 }
 
 /**
@@ -480,7 +480,7 @@ function twig_array_filter(Environment $env, $array, $arrow)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::filter($env, $array, $arrow);
+    return CoreExtension::filter($env, twig_resolve_is_sandboxed($env), $array, $arrow);
 }
 
 /**
@@ -492,7 +492,7 @@ function twig_array_map(Environment $env, $array, $arrow)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::map($env, $array, $arrow);
+    return CoreExtension::map($env, twig_resolve_is_sandboxed($env), $array, $arrow);
 }
 
 /**
@@ -504,7 +504,7 @@ function twig_array_reduce(Environment $env, $array, $arrow, $initial = null)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::reduce($env, $array, $arrow, $initial);
+    return CoreExtension::reduce($env, twig_resolve_is_sandboxed($env), $array, $arrow, $initial);
 }
 
 /**
@@ -516,7 +516,7 @@ function twig_array_some(Environment $env, $array, $arrow)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::arraySome($env, $array, $arrow);
+    return CoreExtension::arraySome($env, $array, $arrow, twig_resolve_is_sandboxed($env));
 }
 
 /**
@@ -528,7 +528,7 @@ function twig_array_every(Environment $env, $array, $arrow)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::arrayEvery($env, $array, $arrow);
+    return CoreExtension::arrayEvery($env, $array, $arrow, twig_resolve_is_sandboxed($env));
 }
 
 /**
@@ -540,7 +540,7 @@ function twig_check_arrow_in_sandbox(Environment $env, $arrow, $thing, $type)
 {
     trigger_deprecation('twig/twig', '3.9', 'Using the internal "%s" function is deprecated.', __FUNCTION__);
 
-    return CoreExtension::checkArrowInSandbox($env, $arrow, $thing, $type);
+    CoreExtension::checkArrow(twig_resolve_is_sandboxed($env), $arrow, $thing, $type);
 }
 
 /**
@@ -570,3 +570,4 @@ function twig_resolve_is_sandboxed(Environment $env): bool
 
     return $env->getExtension(SandboxExtension::class)->isSandboxed(twig_resolve_caller_source());
 }
+
