@@ -35,6 +35,7 @@ final class TwigTest
         $this->name = $name;
         $this->callable = $callable;
         $this->options = array_merge([
+            'needs_is_sandboxed' => false,
             'is_variadic' => false,
             'node_class' => TestExpression::class,
             'deprecated' => false,
@@ -72,6 +73,11 @@ final class TwigTest
     public function getArguments(): array
     {
         return $this->arguments;
+    }
+
+    public function needsIsSandboxed(): bool
+    {
+        return $this->options['needs_is_sandboxed'];
     }
 
     public function isVariadic(): bool
