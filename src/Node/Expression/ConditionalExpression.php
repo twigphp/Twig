@@ -13,8 +13,9 @@
 namespace Twig\Node\Expression;
 
 use Twig\Compiler;
+use Twig\Node\CoercesChildrenToStringInterface;
 
-class ConditionalExpression extends AbstractExpression
+class ConditionalExpression extends AbstractExpression implements CoercesChildrenToStringInterface
 {
     public function __construct(AbstractExpression $expr1, AbstractExpression $expr2, AbstractExpression $expr3, int $lineno)
     {
@@ -41,5 +42,10 @@ class ConditionalExpression extends AbstractExpression
                 ->subcompile($this->getNode('expr3'))
                 ->raw('))');
         }
+    }
+
+    public function getStringCoercedChildNames(): array
+    {
+        return ['expr2', 'expr3'];
     }
 }

@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\CheckToStringNode;
+use Twig\Node\CoercesChildrenToStringInterface;
+use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\NameExpression;
 use Twig\Node\ModuleNode;
 use Twig\Node\Node;
@@ -36,5 +38,65 @@ class SandboxTest extends TestCase
 
         $this->assertNotInstanceOf(CheckToStringNode::class, $node->getNode('body')->getNode('expr'));
         $this->assertSame("// line 1\nyield from (\$context[\"foo\"] ?? null);\n", $env->compile($node->getNode('body')));
+    }
+
+    public function testCustomNodeImplementingCoercesChildrenToStringInterfaceIsWrapped()
+    {
+        $env = new Environment(new ArrayLoader());
+        $custom = new CustomCoercingExpression(new NameExpression('foo', 1), new NameExpression('bar', 1), 1);
+        // wrap inside a PrintNode so it lives in a module; the wrapping must happen on the
+        // custom node itself regardless of the print context
+        $node = new ModuleNode(new Node([new PrintNode($custom, 1)]), null, new Node(), new Node(), new Node(), new Node(), new Source('foo', 'foo'));
+        $traverser = new NodeTraverser($env, [new SandboxNodeVisitor($env)]);
+        $node = $traverser->traverse($node);
+
+        $custom = $node->getNode('body')->getNode(0)->getNode('expr');
+        $this->assertInstanceOf(CheckToStringNode::class, $custom->getNode('left'));
+        $this->assertInstanceOf(CheckToStringNode::class, $custom->getNode('right'));
+    }
+
+    public function testCustomNonExpressionNodeImplementingCoercesChildrenToStringInterfaceIsWrapped()
+    {
+        $env = new Environment(new ArrayLoader());
+        $custom = new CustomCoercingNode(['expr' => new NameExpression('foo', 1)], [], 1);
+        $node = new ModuleNode(new Node([$custom]), null, new Node(), new Node(), new Node(), new Node(), new Source('foo', 'foo'));
+        $traverser = new NodeTraverser($env, [new SandboxNodeVisitor($env)]);
+        $node = $traverser->traverse($node);
+
+        $custom = $node->getNode('body')->getNode(0);
+        $this->assertInstanceOf(CheckToStringNode::class, $custom->getNode('expr'));
+    }
+
+    public function testSelfIsNeverWrapped()
+    {
+        $env = new Environment(new ArrayLoader());
+        $self = new NameExpression('_self', 1);
+        $custom = new CustomCoercingNode(['expr' => $self], [], 1);
+        $node = new ModuleNode(new Node([$custom]), null, new Node(), new Node(), new Node(), new Node(), new Source('foo', 'foo'));
+        $traverser = new NodeTraverser($env, [new SandboxNodeVisitor($env)]);
+        $node = $traverser->traverse($node);
+
+        $this->assertNotInstanceOf(CheckToStringNode::class, $node->getNode('body')->getNode(0)->getNode('expr'));
+    }
+}
+
+class CustomCoercingExpression extends AbstractExpression implements CoercesChildrenToStringInterface
+{
+    public function __construct(AbstractExpression $left, AbstractExpression $right, int $lineno)
+    {
+        parent::__construct(['left' => $left, 'right' => $right], [], $lineno);
+    }
+
+    public function getStringCoercedChildNames(): array
+    {
+        return ['left', 'right'];
+    }
+}
+
+class CustomCoercingNode extends Node implements CoercesChildrenToStringInterface
+{
+    public function getStringCoercedChildNames(): array
+    {
+        return ['expr'];
     }
 }
