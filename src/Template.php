@@ -85,6 +85,8 @@ abstract class Template
             return $this->parent;
         }
 
+        $this->ensureSecurityChecked();
+
         try {
             if (!$parent = $this->doGetParent($context)) {
                 return false;
@@ -346,15 +348,16 @@ abstract class Template
     {
         $context = $this->env->mergeGlobals($context);
         $blocks = array_merge($this->blocks, $blocks);
+        $level = ob_get_level();
 
         try {
+            $this->ensureSecurityChecked();
             if ($this->useYield) {
                 yield from $this->doDisplay($context, $blocks);
 
                 return;
             }
 
-            $level = ob_get_level();
             ob_start();
 
             foreach ($this->doDisplay($context, $blocks) as $data) {
@@ -417,14 +420,15 @@ abstract class Template
         }
 
         if (null !== $template) {
+            $level = ob_get_level();
             try {
+                $template->ensureSecurityChecked();
                 if ($this->useYield) {
                     yield from $template->$block($context, $blocks);
 
                     return;
                 }
 
-                $level = ob_get_level();
                 ob_start();
 
                 foreach ($template->$block($context, $blocks) as $data) {
@@ -493,6 +497,15 @@ abstract class Template
         } else {
             throw new RuntimeError(\sprintf('The template has no parent and no traits defining the "%s" block.', $name), -1, $this->getSourceContext());
         }
+    }
+
+    /**
+     * Runs the sandbox security check against the current sandbox state.
+     *
+     * @internal
+     */
+    public function ensureSecurityChecked(): void
+    {
     }
 
     /**

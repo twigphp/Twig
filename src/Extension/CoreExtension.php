@@ -1274,12 +1274,16 @@ final class CoreExtension extends AbstractExtension
             $parent = $template;
             while ($parent = $parent->getParent($context)) {
                 if (method_exists($parent, $method)) {
+                    $parent->ensureSecurityChecked();
+
                     return $parent->$method(...$args);
                 }
             }
 
             throw new RuntimeError(\sprintf('Macro "%s" is not defined in template "%s".', substr($method, \strlen('macro_')), $template->getTemplateName()), $lineno, $source);
         }
+
+        $template->ensureSecurityChecked();
 
         return $template->$method(...$args);
     }
@@ -1426,10 +1430,6 @@ final class CoreExtension extends AbstractExtension
                 if (!$ignoreMissing) {
                     throw $e;
                 }
-            }
-
-            if ($isSandboxed && $loaded) {
-                $loaded->unwrap()->checkSecurity();
             }
 
             return $loaded ? $loaded->render($variables) : '';
