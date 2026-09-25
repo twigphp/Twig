@@ -1103,6 +1103,37 @@ EOF
         $twig->load('index')->render(['obj' => new FooObject()]);
     }
 
+    public function testJoinDoesNotExposeTheInternalsOfNonIterableObjects()
+    {
+        $obj = new class {
+            private $secret = 'SECRET_PROPERTY';
+            private $nested;
+
+            public function __construct()
+            {
+                $this->nested = new FooObject();
+            }
+        };
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj|join(",") }}'], [], ['join']);
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessageMatches('/could not be converted to string/');
+        $twig->load('index')->render(['obj' => $obj]);
+    }
+
+    public function testJoinOfAStringableObjectIsGovernedByThePolicy()
+    {
+        $templates = ['index' => '{{ obj|join(",") }}'];
+        $context = ['obj' => new FooObject()];
+
+        $twig = $this->getEnvironment(true, [], $templates, [], ['join'], [FooObject::class => ['__toString']]);
+        $this->assertSame('foo', $twig->load('index')->render($context));
+
+        $twig = $this->getEnvironment(true, [], $templates, [], ['join']);
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $twig->load('index')->render($context);
+    }
+
     public function testColumnFilterUnaffectedOutsideSandbox()
     {
         $params = ['obj' => new ColumnObject()];
