@@ -87,7 +87,9 @@ final class SecurityPolicy implements SecurityPolicyInterface
 
     public function checkMethodAllowed($obj, $method): void
     {
-        if ($obj instanceof Template || $obj instanceof Markup) {
+        $method = strtolower($method);
+
+        if ($obj instanceof Template || ($obj instanceof Markup && '__construct' !== $method && 'withcontent' !== $method)) {
             return;
         }
 

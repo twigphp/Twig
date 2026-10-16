@@ -20,6 +20,7 @@ use Twig\Extension\SandboxExtension;
 use Twig\Extension\StringLoaderExtension;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\TestExpression;
+use Twig\Markup;
 use Twig\Sandbox\SecurityError;
 use Twig\Sandbox\SecurityNotAllowedFilterError;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
@@ -1132,6 +1133,37 @@ EOF
         $twig = $this->getEnvironment(true, [], $templates, [], ['join']);
         $this->expectException(SecurityNotAllowedMethodError::class);
         $twig->load('index')->render($context);
+    }
+
+    /**
+     * @dataProvider getMarkupConstructorTemplates
+     */
+    public function testSandboxDoesNotAllowCallingTheMarkupConstructor(string $template)
+    {
+        $markup = new Markup('<b>safe</b>', 'UTF-8');
+        $twig = $this->getEnvironment(true, [], ['index' => $template], ['set']);
+        try {
+            $twig->load('index')->render(['m' => $markup]);
+            $this->fail('Sandbox throws a SecurityError exception if the Markup constructor is called');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertSame(Markup::class, $e->getClassName());
+            $this->assertSame('__construct', $e->getMethodName());
+        }
+
+        $this->assertSame('<b>safe</b>', (string) $markup);
+    }
+
+    public function getMarkupConstructorTemplates()
+    {
+        yield 'context value' => ['{{ m.__construct("<script>", "UTF-8") }}'];
+        yield 'mixed case' => ['{{ m.__CONSTRUCT("<script>", "UTF-8") }}'];
+        yield 'captured value' => ['{% set c %}safe{% endset %}{{ c.__construct("<script>", "UTF-8") }}'];
+    }
+
+    public function testSandboxAllowsCallingMarkupMethods()
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ m.count }}']);
+        $this->assertSame('3', $twig->load('index')->render(['m' => new Markup('<b>', 'UTF-8')]));
     }
 
     public function testColumnFilterUnaffectedOutsideSandbox()
