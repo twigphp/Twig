@@ -45,6 +45,7 @@ class Parser
     private $traits;
     private $embeddedTemplates = [];
     private $varNameSalt = 0;
+    private $embeddedTemplateParent = null;
 
     public function __construct(Environment $env)
     {
@@ -58,6 +59,9 @@ class Parser
 
     public function parse(TokenStream $stream, $test = null, bool $dropNeedle = false): ModuleNode
     {
+        $embeddedTemplateParent = $this->embeddedTemplateParent;
+        $this->embeddedTemplateParent = null;
+
         $vars = get_object_vars($this);
         unset($vars['stack'], $vars['env'], $vars['handlers'], $vars['visitors'], $vars['expressionParser'], $vars['reservedMacroNames'], $vars['varNameSalt']);
         $this->stack[] = $vars;
@@ -98,6 +102,10 @@ class Parser
             throw $e;
         }
 
+        if ($embeddedTemplateParent) {
+            $this->parent = $embeddedTemplateParent;
+        }
+
         $node = new ModuleNode(new BodyNode([$body]), $this->parent, new Node($this->blocks), new Node($this->macros), new Node($this->traits), $this->embeddedTemplates, $stream->getSourceContext());
 
         $traverser = new NodeTraverser($this->env, $this->visitors);
@@ -113,6 +121,21 @@ class Parser
         }
 
         return $node;
+    }
+
+    /**
+     * @internal
+     */
+    public function parseEmbeddedTemplate(TokenStream $stream, AbstractExpression $parent, callable $test): ModuleNode
+    {
+        $previousEmbeddedTemplateParent = $this->embeddedTemplateParent;
+        $this->embeddedTemplateParent = $parent;
+
+        try {
+            return $this->parse($stream, $test, true);
+        } finally {
+            $this->embeddedTemplateParent = $previousEmbeddedTemplateParent;
+        }
     }
 
     public function subparse($test, bool $dropNeedle = false): Node

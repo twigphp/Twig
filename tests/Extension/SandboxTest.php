@@ -23,10 +23,13 @@ use Twig\Sandbox\SecurityNotAllowedFilterError;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
 use Twig\Sandbox\SecurityNotAllowedMethodError;
 use Twig\Sandbox\SecurityNotAllowedPropertyError;
+use Twig\Sandbox\SecurityNotAllowedTestError;
 use Twig\Sandbox\SecurityNotAllowedTagError;
 use Twig\Sandbox\SecurityPolicy;
 use Twig\Sandbox\SourcePolicyInterface;
 use Twig\Source;
+use Twig\TwigFunction;
+use Twig\TwigTest;
 
 class SandboxTest extends TestCase
 {
@@ -385,6 +388,39 @@ class SandboxTest extends TestCase
             $this->assertEquals('Twig\Tests\Extension\FooObject', $e->getClassName());
             $this->assertEquals('__tostring', $e->getMethodName());
         }
+    }
+
+    public function testSandboxBlocksToStringOnDynamicEmbedParent(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{% embed obj ~ ".twig" %}{% endembed %}', 'foo.twig' => 'LEAK'], ['embed', 'extends']);
+        try {
+            $twig->load('index')->render(self::$params);
+            $this->fail('Sandbox throws a SecurityError exception if __toString is called on a dynamic embed parent');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertEquals('Twig\Tests\Extension\FooObject', $e->getClassName());
+            $this->assertEquals('__tostring', $e->getMethodName());
+        }
+    }
+
+    /**
+     * @dataProvider getSandboxDynamicEmbedParentCallablesTests
+     */
+    #[DataProvider('getSandboxDynamicEmbedParentCallablesTests')]
+    public function testSandboxChecksCallablesInDynamicEmbedParent(string $template, string $exception): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => $template, 'leak' => 'LEAK'], ['embed', 'extends'], [], [], [], [], null, true);
+        $twig->addFunction(new TwigFunction('leak', static fn () => 'leak'));
+        $twig->addTest(new TwigTest('leak', static fn () => true));
+
+        $this->expectException($exception);
+        $twig->load('index')->render([]);
+    }
+
+    public static function getSandboxDynamicEmbedParentCallablesTests(): iterable
+    {
+        yield 'filter' => ['{% embed "LEAK"|lower %}{% endembed %}', SecurityNotAllowedFilterError::class];
+        yield 'function' => ['{% embed leak() %}{% endembed %}', SecurityNotAllowedFunctionError::class];
+        yield 'nested function' => ['{% embed "" ~ leak() %}{% endembed %}', SecurityNotAllowedFunctionError::class];
     }
 
     public function testSandboxBlocksToStringOnIsConstantTestArgument()
@@ -1069,7 +1105,7 @@ EOF
         }
     }
 
-    protected function getEnvironment($sandboxed, $options, $templates, $tags = [], $filters = [], $methods = [], $properties = [], $functions = [], $sourcePolicy = null)
+    protected function getEnvironment($sandboxed, $options, $templates, $tags = [], $filters = [], $methods = [], $properties = [], $functions = [], $sourcePolicy = null, bool $strict = false)
     {
         $loader = new ArrayLoader($templates);
         $twig = new Environment($loader, array_merge(['debug' => true, 'cache' => false, 'autoescape' => false], $options));
