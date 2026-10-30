@@ -1,5 +1,6 @@
 # 3.32.2 (2026-XX-XX)
 
+ * Add `Twig\Util\TemplateBacktraceMapper` to map the frames of a backtrace that point to a compiled template back to the template source and line
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
