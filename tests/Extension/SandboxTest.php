@@ -12,12 +12,14 @@ namespace Twig\Tests\Extension;
  */
 
 use PHPUnit\Framework\TestCase;
+use Twig\Compiler;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 use Twig\Extension\SandboxExtension;
 use Twig\Extension\StringLoaderExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\Node\Expression\TestExpression;
 use Twig\Sandbox\SecurityError;
 use Twig\Sandbox\SecurityNotAllowedFilterError;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
@@ -1019,6 +1021,88 @@ EOF
         }
     }
 
+    /**
+     * @dataProvider getStringCoercingTestCallables
+     */
+    public function testSandboxBlocksToStringOnTestInput(callable $callable)
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj is unsafe_test ? "yes" : "no" }}']);
+        $twig->addTest(new TwigTest('unsafe_test', $callable));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "__tostring" method on a "'.FooObject::class.'" object is not allowed');
+        $twig->load('index')->render(['obj' => new FooObject()]);
+    }
+
+    public function getStringCoercingTestCallables()
+    {
+        yield 'string parameter' => [static function (string $value): bool {
+            return 'foo' === $value;
+        }];
+        yield 'explicit cast' => [static function ($value): bool {
+            return 'foo' === (string) $value;
+        }];
+    }
+
+    public function testSandboxAllowsToStringOnTestInputWhenMethodIsAllowed()
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj is safe_test ? "yes" : "no" }}'], [], [], [FooObject::class => ['__toString']]);
+        $twig->addTest(new TwigTest('safe_test', static function (string $value): bool {
+            return 'foo' === $value;
+        }));
+        FooObject::reset();
+
+        $this->assertSame('yes', $twig->load('index')->render(['obj' => new FooObject()]));
+        $this->assertSame(1, FooObject::$called['__toString']);
+    }
+
+    /**
+     * @dataProvider getNonStringCoercingBuiltInTests
+     */
+    public function testSandboxAllowsNonStringCoercingBuiltInTestInput(string $test, string $expected)
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj is '.$test.' ? "yes" : "no" }}']);
+        FooObject::reset();
+
+        $this->assertSame($expected, $twig->load('index')->render(['obj' => new FooObject()]));
+        $this->assertSame(0, FooObject::$called['__toString']);
+    }
+
+    public function getNonStringCoercingBuiltInTests()
+    {
+        yield 'iterable' => ['iterable', 'no'];
+        yield 'sequence' => ['sequence', 'no'];
+        yield 'mapping' => ['mapping', 'yes'];
+    }
+
+    public function testSandboxAllowsNonStringCoercingCustomTestNodeInput()
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj is object_test ? "yes" : "no" }}']);
+        $twig->addTest(new TwigTest('object_test', null, ['node_class' => ObjectTestExpression::class]));
+        FooObject::reset();
+
+        $this->assertSame('yes', $twig->load('index')->render(['obj' => new FooObject()]));
+        $this->assertSame(0, FooObject::$called['__toString']);
+    }
+
+    public function testSourcePolicySandboxBlocksToStringOnTestInput()
+    {
+        $sourcePolicy = new class implements SourcePolicyInterface {
+            public function enableSandbox(Source $source): bool
+            {
+                return true;
+            }
+        };
+        $twig = $this->getEnvironment(false, [], ['index' => '{{ obj is unsafe_test ? "yes" : "no" }}'], [], [], [], [], [], $sourcePolicy);
+        $twig->addTest(new TwigTest('unsafe_test', static function (string $value): bool {
+            return 'foo' === $value;
+        }));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "__tostring" method on a "'.FooObject::class.'" object is not allowed');
+        $twig->load('index')->render(['obj' => new FooObject()]);
+    }
+
     public function testColumnFilterUnaffectedOutsideSandbox()
     {
         $params = ['obj' => new ColumnObject()];
@@ -1402,5 +1486,17 @@ class CyclicTraversableObject implements \IteratorAggregate
     public function getIterator(): \Traversable
     {
         yield $this;
+    }
+}
+
+class ObjectTestExpression extends TestExpression
+{
+    public function compile(Compiler $compiler): void
+    {
+        $compiler
+            ->raw('is_object(')
+            ->subcompile($this->getNode('node'))
+            ->raw(')')
+        ;
     }
 }

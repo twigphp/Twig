@@ -41,12 +41,8 @@ class TestExpression extends CallExpression implements CoercesChildrenToStringIn
 
     public function getStringCoercedChildNames(): array
     {
-        $names = [];
-
-        // the `empty` test triggers an implicit string coercion through `CoreExtension::testEmpty()`
-        if ('empty' === $this->getAttribute('name')) {
-            $names[] = 'node';
-        }
+        // Custom node classes must declare their own coercion behavior.
+        $names = self::class === \get_class($this) ? ['node'] : [];
 
         // a test may coerce its arguments to string (the host PHP code is opaque to Twig)
         if ($this->hasNode('arguments')) {
