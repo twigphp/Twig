@@ -1,6 +1,6 @@
 # 3.31.2 (2026-XX-XX)
 
- * n/a
+ * Fix blank text nested in tags outside of blocks in a child template being rendered
 
 # 3.31.1 (2026-11-24)
 

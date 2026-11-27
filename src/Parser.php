@@ -30,6 +30,7 @@ use Twig\Node\MacroNode;
 use Twig\Node\MacrosNode;
 use Twig\Node\ModuleNode;
 use Twig\Node\Node;
+use Twig\Node\NodeCaptureInterface;
 use Twig\Node\NodeDocumentation;
 use Twig\Node\Nodes;
 use Twig\Node\PrintNode;
@@ -622,6 +623,12 @@ class Parser
         if ($body instanceof TextNode && $body->isBlank()) {
             return new EmptyNode();
         }
+        if (!$body instanceof Nodes && Node::class !== $body::class) {
+            // a single root node (see CorrectnessNodeVisitor::getRootNodes())
+            $this->replaceNestedBlankTextNodes($body);
+
+            return $body;
+        }
 
         foreach ($body as $k => $node) {
             if ($node instanceof BlockReferenceNode) {
@@ -630,10 +637,30 @@ class Parser
             } elseif ($node instanceof TextNode && $node->isBlank()) {
                 // remove nodes considered as "empty"
                 $body->removeNode($k);
+            } else {
+                $this->replaceNestedBlankTextNodes($node);
             }
         }
 
         return $body;
+    }
+
+    /**
+     * Replaces (instead of removing) blank text to keep the structure of nodes like "if".
+     */
+    private function replaceNestedBlankTextNodes(Node $node): void
+    {
+        if ($node instanceof NodeCaptureInterface || $node instanceof BlockReferenceNode) {
+            return;
+        }
+
+        foreach ($node as $k => $n) {
+            if ($n instanceof TextNode && $n->isBlank()) {
+                $node->setNode((string) $k, new EmptyNode($n->getTemplateLine()));
+            } else {
+                $this->replaceNestedBlankTextNodes($n);
+            }
+        }
     }
 
     private function checkPrecedenceDeprecations(ExpressionParserInterface $expressionParser, AbstractExpression $expr): void
