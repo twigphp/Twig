@@ -4,6 +4,7 @@
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
  * Add the `true` and `false` tests
  * Fix `html_cva()` ignoring default variants when resolving compound variants
+ * Add `BlockChain::getBlockSource()` to locate a block's definition
 
 # 3.31.1 (2026-11-24)
 
