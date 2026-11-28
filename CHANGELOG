@@ -7,6 +7,7 @@
  * Add the `true` and `false` tests
  * Fix `html_cva()` ignoring default variants when resolving compound variants
  * Add `BlockChain::getBlockSource()` to locate a block's definition
+ * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
 
 # 3.31.1 (2026-11-24)
 
