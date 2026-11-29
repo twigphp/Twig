@@ -1,0 +1,30 @@
+--TEST--
+"true" test
+--TEMPLATE--
+{{ true is true ? 'ok' : 'ko' }}
+{{ yes is true ? 'ok' : 'ko' }}
+{{ 1 is true ? 'ko' : 'ok' }}
+{{ 'true' is true ? 'ko' : 'ok' }}
+{{ [1] is true ? 'ko' : 'ok' }}
+{{ markup is true ? 'ko' : 'ok' }}
+{{ false is true ? 'ko' : 'ok' }}
+{{ null is true ? 'ko' : 'ok' }}
+{{ true is not true ? 'ko' : 'ok' }}
+{{ 1 is not true ? 'ok' : 'ko' }}
+{{ ('foo' is true) is same as(false) ? 'ok' : 'ko' }}
+{% if yes is true %}ok{% else %}ko{% endif %}
+--DATA--
+return ['yes' => true, 'markup' => new Twig\Markup('foo', 'UTF-8')]
+--EXPECT--
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
