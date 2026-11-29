@@ -116,7 +116,12 @@ final class ExtensionSet
 
     public function getSignature(): string
     {
-        return serialize(array_keys($this->extensions));
+        $signature = [];
+        foreach ($this->extensions as $class => $extension) {
+            $signature[] = $class === $extension::class ? $class : [$class, $extension::class];
+        }
+
+        return serialize($signature);
     }
 
     public function getSandboxSignature(): string
