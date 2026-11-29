@@ -25,6 +25,8 @@ use Twig\Loader\ArrayLoader;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Test\NullTest;
+use Twig\Node\Expression\Test\SameAsFalseTest;
+use Twig\Node\Expression\Test\SameAsTrueTest;
 use Twig\Node\Expression\TestExpression;
 use Twig\Node\Nodes;
 use Twig\Test\NodeTestCase;
@@ -53,6 +55,12 @@ class TestTest extends NodeTestCase
         $expr = new ConstantExpression('foo', 1);
         $node = new NullTest($expr, $environment->getTest('null'), new EmptyNode(), 1);
         $tests[] = [$node, '(null === "foo")'];
+
+        $node = new SameAsTrueTest($expr, $environment->getTest('true'), new EmptyNode(), 1);
+        $tests[] = [$node, '(true === "foo")'];
+
+        $node = new SameAsFalseTest($expr, $environment->getTest('false'), new EmptyNode(), 1);
+        $tests[] = [$node, '(false === "foo")'];
 
         // test as an anonymous function
         $node = self::createTest($environment, new ConstantExpression('foo', 1), 'anonymous', [new ConstantExpression('foo', 1)]);

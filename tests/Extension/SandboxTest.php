@@ -303,6 +303,7 @@ class SandboxTest extends TestCase
         yield ['{{ 2 is even ? "y" }}'];
         yield ['{{ 3 is odd ? "y" }}'];
         yield ['{{ true is true ? "y" }}'];
+        yield ['{{ false is false ? "y" }}'];
         yield ['{{ 1 is same as(1) ? "y" }}'];
         yield ['{{ 4 is divisible by(2) ? "y" }}'];
         yield ['{{ [] is sequence ? "y" }}'];
@@ -1825,28 +1826,52 @@ EOF
     }
 
     /**
-     * @dataProvider getStringCoercingTrueTestUsages
+     * @dataProvider getStringCoercingTestResultUsages
      */
-    #[DataProvider('getStringCoercingTrueTestUsages')]
-    public function testSandboxBlocksToStringOnTrueTestResult(string $template, array $filters = []): void
+    #[DataProvider('getStringCoercingTestResultUsages')]
+    public function testSandboxBlocksToStringOnTestResult(string $template, array $filters = []): void
     {
-        $twig = $this->getEnvironment(true, [], ['index' => $template], filters: $filters);
+        $twig = $this->getEnvironment(true, [], ['index' => $template], filters: $filters, tests: ['returns_input']);
+        $twig->addTest(new TwigTest('returns_input', static fn ($value) => $value));
 
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "__tostring" method on a "'.FooObject::class.'" object is not allowed');
         $twig->load('index')->render(['obj' => new FooObject()]);
     }
 
-    public static function getStringCoercingTrueTestUsages(): iterable
+    public static function getStringCoercingTestResultUsages(): iterable
     {
-        yield 'direct output' => ['{{ obj is true }}'];
-        yield 'concatenation' => ['{{ (obj is true) ~ "" }}'];
-        yield 'filter input' => ['{{ (obj is true)|upper }}', ['upper']];
+        yield 'direct output' => ['{{ obj is returns_input }}'];
+        yield 'concatenation' => ['{{ (obj is returns_input) ~ "" }}'];
+        yield 'filter input' => ['{{ (obj is returns_input)|upper }}', ['upper']];
     }
 
-    public function testSandboxAllowsTrueTestInBooleanContextWithoutToString(): void
+    /**
+     * @dataProvider getTrueAndFalseTestUsages
+     */
+    #[DataProvider('getTrueAndFalseTestUsages')]
+    public function testSandboxAllowsTrueAndFalseTestsWithoutToString(string $template, string $expected, array $filters = []): void
     {
-        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj is true ? "yes" : "no" }}']);
+        $twig = $this->getEnvironment(true, [], ['index' => $template], filters: $filters);
+        FooObject::reset();
+
+        $this->assertSame($expected, $twig->load('index')->render(['obj' => new FooObject()]));
+        $this->assertSame(0, FooObject::$called['__toString']);
+    }
+
+    public static function getTrueAndFalseTestUsages(): iterable
+    {
+        yield 'true, direct output' => ['{{ obj is true }}', ''];
+        yield 'false, direct output' => ['{{ obj is false }}', ''];
+        yield 'true, concatenation' => ['{{ (obj is true) ~ "" }}', ''];
+        yield 'false, filter input' => ['{{ (obj is false)|upper }}', '', ['upper']];
+        yield 'true, boolean context' => ['{{ obj is true ? "yes" : "no" }}', 'no'];
+        yield 'not false, boolean context' => ['{{ obj is not false ? "yes" : "no" }}', 'yes'];
+    }
+
+    public function testSandboxAllowsTruthinessCheckInBooleanContextWithoutToString(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ obj ? "yes" : "no" }}']);
         FooObject::reset();
 
         $this->assertSame('yes', $twig->load('index')->render(['obj' => new FooObject()]));

@@ -81,8 +81,9 @@ use Twig\Node\Expression\Test\EvenTest;
 use Twig\Node\Expression\Test\NonStringCoercingInputTest;
 use Twig\Node\Expression\Test\NullTest;
 use Twig\Node\Expression\Test\OddTest;
+use Twig\Node\Expression\Test\SameAsFalseTest;
 use Twig\Node\Expression\Test\SameasTest;
-use Twig\Node\Expression\Test\TrueTest;
+use Twig\Node\Expression\Test\SameAsTrueTest;
 use Twig\Node\Expression\Unary\NegUnary;
 use Twig\Node\Expression\Unary\NotUnary;
 use Twig\Node\Expression\Unary\PosUnary;
@@ -327,7 +328,8 @@ final class CoreExtension extends AbstractExtension
             new TwigTest('iterable', 'is_iterable', ['node_class' => NonStringCoercingInputTest::class, 'always_allowed_in_sandbox' => true]),
             new TwigTest('sequence', self::testSequence(...), ['node_class' => NonStringCoercingInputTest::class, 'always_allowed_in_sandbox' => true]),
             new TwigTest('mapping', self::testMapping(...), ['node_class' => NonStringCoercingInputTest::class, 'always_allowed_in_sandbox' => true]),
-            new TwigTest('true', null, ['node_class' => TrueTest::class, 'always_allowed_in_sandbox' => true]),
+            new TwigTest('true', null, ['node_class' => SameAsTrueTest::class, 'always_allowed_in_sandbox' => true]),
+            new TwigTest('false', null, ['node_class' => SameAsFalseTest::class, 'always_allowed_in_sandbox' => true]),
         ];
     }
 

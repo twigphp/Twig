@@ -1,6 +1,7 @@
 # 4.0.0 (2026-XX-XX)
 
- * n/a
+ * Add the `false` test
+ * Make the `true` test check that a value is the `true` boolean (`=== true`) instead of returning the value itself
 
 # 4.0.0 beta 1 (2026-11-24)
 

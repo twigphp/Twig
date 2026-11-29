@@ -9,9 +9,11 @@ Tests
     divisibleby
     empty
     even
+    false
     iterable
     mapping
     null
     odd
     sameas
     sequence
+    true
