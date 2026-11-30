@@ -269,6 +269,10 @@ class Parser
 
     public function setBlock(string $name, BlockNode $value): void
     {
+        if ($this->autoescapeStack) {
+            $value->setAttribute('autoescape', end($this->autoescapeStack));
+        }
+
         $this->blocks[$name] = new BodyNode([$value], [], $value->getTemplateLine());
     }
 
@@ -279,6 +283,10 @@ class Parser
 
     public function setMacro(string $name, MacroNode $node): void
     {
+        if ($this->autoescapeStack) {
+            $node->setAttribute('autoescape', end($this->autoescapeStack));
+        }
+
         $this->macros[$name] = $node;
     }
 
