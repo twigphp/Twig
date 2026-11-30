@@ -1,0 +1,29 @@
+--TEST--
+"autoescape" tag applies escaping on the macros it contains
+--DEPRECATION--
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 3.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 5.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 7.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 9.
+--TEMPLATE--
+{% macro html(var) %}{{ var }}{% endmacro %}
+{% autoescape 'js' %}{% macro js(var) %}{{ var }}{% endmacro %}{% endautoescape %}
+
+{% autoescape 'css' %}{% macro css(var) %}{{ var }}{% endmacro %}{% endautoescape %}
+
+{% autoescape false %}{% macro raw(var) %}{{ var }}{% endmacro %}{% endautoescape %}
+
+{% autoescape 'js' %}{% block content %}{% macro in_block(var) %}{{ var }}{% endmacro %}{{ _self.in_block(var) }}{% endblock %}{% endautoescape %}
+
+{{ _self.html(var) }}
+{{ _self.js(var) }}
+{{ _self.css(var) }}
+{{ _self.raw(var) }}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+&lt;br /&gt;
+\u003Cbr\u0020\/\u003E
+\3C br\20 \2F \3E 
+<br />
