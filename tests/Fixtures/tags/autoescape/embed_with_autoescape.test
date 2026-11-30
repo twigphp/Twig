@@ -1,0 +1,18 @@
+--TEST--
+"autoescape" tag in the block of an embedded template overrides the strategy around the "embed" tag
+--TEMPLATE--
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{% autoescape 'css' %}{{ var }}{% endautoescape %}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{% autoescape 'html' %}{{ var }}{% endautoescape %}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{% autoescape false %}{{ var }}{% endautoescape %}{% endblock %}{% endembed %}{% endautoescape %}
+--TEMPLATE(layout.twig)--
+{% block content %}{% endblock %}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\3C br\20 \2F \3E \u003Cbr\u0020\/\u003E
+
+&lt;br /&gt;
+
+<br />

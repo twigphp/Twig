@@ -46,6 +46,7 @@ class Parser
     private $embeddedTemplates = [];
     private $varNameSalt = 0;
     private $embeddedTemplateParent = null;
+    private $autoescapeStack = [];
 
     public function __construct(Environment $env)
     {
@@ -65,6 +66,11 @@ class Parser
         $vars = get_object_vars($this);
         unset($vars['stack'], $vars['env'], $vars['handlers'], $vars['visitors'], $vars['expressionParser'], $vars['reservedMacroNames'], $vars['varNameSalt']);
         $this->stack[] = $vars;
+
+        // templates embedded in the current one are parsed from the same stream and keep the enclosing autoescape strategy
+        if ($stream !== $this->stream) {
+            $this->autoescapeStack = [];
+        }
 
         // node visitors
         if (null === $this->visitors) {
@@ -121,6 +127,24 @@ class Parser
         }
 
         return $node;
+    }
+
+    /**
+     * @param string|false $strategy
+     *
+     * @internal
+     */
+    public function pushAutoescapeStrategy($strategy): void
+    {
+        $this->autoescapeStack[] = $strategy;
+    }
+
+    /**
+     * @internal
+     */
+    public function popAutoescapeStrategy(): void
+    {
+        array_pop($this->autoescapeStack);
     }
 
     /**

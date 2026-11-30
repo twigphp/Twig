@@ -51,6 +51,7 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
                 $this->defaultStrategy = $defaultStrategy;
             }
             $this->blocks = [];
+            $this->statusStack = $node->hasAttribute('autoescape') ? [$node->getAttribute('autoescape')] : [];
         } elseif ($node instanceof AutoEscapeNode) {
             $this->statusStack[] = $node->getAttribute('value');
         } elseif ($node instanceof BlockNode) {
