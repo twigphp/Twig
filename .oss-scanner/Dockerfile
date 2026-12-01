@@ -38,7 +38,7 @@ RUN version="$(php -r 'require "vendor/autoload.php"; echo Twig\Environment::MAJ
         && composer --working-dir="$p" install --no-progress || exit 1; \
     done
 
-RUN vendor/bin/simple-phpunit || echo "WARNING: PHPUnit reported failures in the core"; \
+RUN vendor/bin/simple-phpunit --exclude-group not-root || echo "WARNING: PHPUnit reported failures in the core"; \
     for p in extra/*/; do \
         (cd "$p" && phpunit) || echo "WARNING: PHPUnit reported failures in $p"; \
     done

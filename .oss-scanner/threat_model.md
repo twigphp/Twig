@@ -49,14 +49,14 @@ Less important but in scope: `intl-extra`, `string-extra`, `cache-extra`, `twig-
 
 The image has PHP 8.5 with `intl`, the dependencies of the root `composer.json` in `vendor`, and PHPUnit installed by `simple-phpunit`, as the CI runs it. Each extra package has its own `vendor`, where `twig/twig` links to the `src` directory of the repository, and runs its tests with `phpunit` (PHPUnit 11.3):
 
-    vendor/bin/simple-phpunit
+    vendor/bin/simple-phpunit --exclude-group not-root
     vendor/bin/simple-phpunit --filter SandboxTest
     cd extra/html-extra && phpunit
 
 - `tests/IntegrationTest.php` runs the `.test` files of `tests/Fixtures`: templates, data, configuration and the expected output or exception, in `--TEMPLATE--`, `--DATA--`, `--CONFIG--`, `--EXPECT--` and `--EXCEPTION--` sections. A reproducer for escaping or compilation goes there.
 - `tests/Sandbox/SandboxTest.php` tests the `Sandbox` class, `tests/Extension/SandboxTest.php` the policies, methods, properties and `__toString()`, `tests/Extension/SandboxStateChangeTest.php` and `tests/Extension/SandboxBridgeExtensionTest.php` the rest. A sandbox reproducer goes in one of them, with a strict `SecurityPolicy`.
 - `tests/Extension/EscaperTest.php` tests the strategies, `tests/Loader/FilesystemTest.php` the template names.
-- The scan runs as root, and root bypasses file permissions: `tests/Cache/FilesystemTest.php` fails `testWriteFailMkdir` and `testWriteFailDirWritable` for that reason.
+- The scan runs as root, and root bypasses file permissions: the `not-root` group holds the tests that expect a permission to be denied.
 
 ## How we rate severity
 
