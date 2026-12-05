@@ -25,7 +25,7 @@ What is trusted:
 
 ## Security properties that must hold
 
-- Compiling never turns template source into PHP code. Names, identifiers, strings and numbers reach the compiled class as escaped literals, whatever the tag or the expression, in the sandbox and outside.
+- Compiling never turns template source into PHP code. Names, identifiers, strings and numbers reach the compiled class as escaped literals, whatever the tag or the expression.
 - A sandboxed template uses only the tags, filters, functions and tests that the policy allows, and reaches only the methods and properties it allows, `__toString()` included, whatever the construct: attribute access, destructuring, spread arguments, mapping keys, operators, tests, filters that iterate or convert their input (`join`, `column`, `replace`), included, embedded and inherited templates.
 - A sandboxed template never passes a callable other than a `Closure` to `sort`, `filter`, `map`, `reduce` or any other callback argument of Twig.
 - The sandbox applies to a template whatever was compiled, cached or rendered before: a template compiled outside the sandbox is checked when it renders inside it, and the reverse.
