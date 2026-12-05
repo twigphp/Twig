@@ -21,6 +21,7 @@ namespace Twig\Tests\Cache;
  */
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Twig\Cache\FilesystemCache;
 use Twig\Tests\FilesystemHelper;
@@ -103,6 +104,7 @@ class FilesystemTest extends TestCase
         $this->assertSame(file_get_contents($key), $content);
     }
 
+    #[Group('not-root')]
     public function testWriteFailMkdir(): void
     {
         if (\defined('PHP_WINDOWS_VERSION_BUILD')) {
@@ -124,6 +126,7 @@ class FilesystemTest extends TestCase
         $this->cache->write($key, $content);
     }
 
+    #[Group('not-root')]
     public function testWriteFailDirWritable(): void
     {
         if (\defined('PHP_WINDOWS_VERSION_BUILD')) {
