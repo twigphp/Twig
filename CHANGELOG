@@ -1,6 +1,6 @@
 # 3.31.2 (2026-XX-XX)
 
- * n/a
+ * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
 
 # 3.31.1 (2026-11-24)
 

@@ -753,6 +753,7 @@ class Environment
     public function addTokenParser(TokenParserInterface $parser)
     {
         $this->extensionSet->addTokenParser($parser);
+        $this->optionsHash = null;
     }
 
     /**
@@ -787,6 +788,7 @@ class Environment
     public function addNodeVisitor(NodeVisitorInterface $visitor)
     {
         $this->extensionSet->addNodeVisitor($visitor);
+        $this->optionsHash = null;
     }
 
     /**
@@ -805,6 +807,7 @@ class Environment
     public function addFilter(TwigFilter $filter)
     {
         $this->extensionSet->addFilter($filter);
+        $this->optionsHash = null;
     }
 
     /**
@@ -845,6 +848,7 @@ class Environment
     public function addTest(TwigTest $test)
     {
         $this->extensionSet->addTest($test);
+        $this->optionsHash = null;
     }
 
     /**
@@ -879,6 +883,7 @@ class Environment
     public function addFunction(TwigFunction $function)
     {
         $this->extensionSet->addFunction($function);
+        $this->optionsHash = null;
     }
 
     /**

@@ -26,6 +26,7 @@ use Twig\Extension\StagingExtension;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\NodeVisitor\NodeVisitorInterface;
 use Twig\TokenParser\TokenParserInterface;
+use Twig\Util\ReflectionCallable;
 
 // Help opcache.preload discover always-needed symbols
 // @see https://github.com/php/php-src/issues/10131
@@ -116,7 +117,83 @@ final class ExtensionSet
 
     public function getSignature(): string
     {
-        return serialize(array_keys($this->extensions));
+        $signature = serialize(array_keys($this->extensions));
+
+        // like the classes of extensions, the definitions added to the environment change the compiled code
+        $staging = [];
+        foreach (['filters' => $this->staging->getFilters(), 'functions' => $this->staging->getFunctions(), 'tests' => $this->staging->getTests()] as $type => $callables) {
+            foreach ($callables as $name => $callable) {
+                $staging[$type][$name] = self::getCompiledCallableSignature($callable);
+            }
+        }
+        foreach ($this->staging->getTokenParsers() as $tag => $parser) {
+            $staging['tags'][$tag] = $parser::class;
+        }
+        foreach ($this->staging->getNodeVisitors() as $visitor) {
+            $staging['visitors'][] = $visitor::class;
+        }
+
+        if (!$staging) {
+            return $signature;
+        }
+
+        foreach (['filters', 'functions', 'tests', 'tags'] as $type) {
+            if (isset($staging[$type])) {
+                ksort($staging[$type], \SORT_STRING);
+            }
+        }
+
+        return $signature.':'.hash('sha256', serialize($staging));
+    }
+
+    /**
+     * Leaves the callable itself out, so that environments with equivalent callables share their compiled templates.
+     */
+    private static function getCompiledCallableSignature(TwigCallableInterface $callable): array
+    {
+        $signature = [
+            $callable::class,
+            $callable->getNodeClass(),
+            $callable->needsCharset(),
+            $callable->needsEnvironment(),
+            $callable->needsContext(),
+            $callable->isVariadic(),
+            self::normalizeSignatureValue($callable->getArguments()),
+        ];
+
+        if ($callable instanceof AbstractTwigCallable) {
+            $signature[] = self::normalizeSignatureValue(\Closure::bind(static fn (AbstractTwigCallable $callable): array => $callable->options, null, AbstractTwigCallable::class)($callable));
+        }
+
+        try {
+            $parameters = (new ReflectionCallable($callable))->getReflector()->getParameters();
+        } catch (\LogicException) {
+            $parameters = [];
+        }
+
+        // the sandbox and the named arguments compile differently depending on the parameters
+        foreach ($parameters as $parameter) {
+            try {
+                $default = $parameter->isDefaultValueAvailable() ? self::normalizeSignatureValue($parameter->getDefaultValue()) : null;
+            } catch (\ReflectionException|\Error) {
+                $default = null;
+            }
+
+            $signature[] = [$parameter->getName(), (string) $parameter->getType(), $parameter->getDeclaringClass()?->name, $parameter->isOptional(), $parameter->isVariadic(), $parameter->isPassedByReference(), $default];
+        }
+
+        return $signature;
+    }
+
+    private static function normalizeSignatureValue(mixed $value): mixed
+    {
+        return match (true) {
+            \is_array($value) => array_map(self::normalizeSignatureValue(...), $value),
+            $value instanceof \UnitEnum => $value::class.'::'.$value->name,
+            \is_object($value) => $value::class,
+            \is_resource($value) => get_resource_type($value),
+            default => $value,
+        };
     }
 
     public function getSandboxSignature(): string
