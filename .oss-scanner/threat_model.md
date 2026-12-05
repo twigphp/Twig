@@ -63,7 +63,7 @@ The image has PHP 8.5 with `intl`, the dependencies of the root `composer.json` 
 - Critical: PHP code execution from the source of a template, including a sandboxed template under an empty policy.
 - High: a sandboxed template that calls a PHP function or a method that the policy denies, or calls `__toString()` through many constructs; reading a file outside the paths of `FilesystemLoader`.
 - Medium: a sandboxed template that reads a property or calls `__toString()` that the policy denies through one common construct; the policy skipped for some templates or some renders; autoescaping dropped by a common construct.
-- Low: a sandbox bypass that needs an unusual policy, a custom test, a rare construct, an extra package or a deprecated API; autoescaping dropped in a narrow case; an `is_safe` declaration wider than the output allows; memory that grows without bound with template arguments; XSS in the profiler.
+- Low: a sandbox bypass that needs an unusual policy, a custom test, a rare construct, an extra package or a deprecated API; autoescaping dropped in a narrow case; an `is_safe` declaration wider than the output allows; memory that grows without bound across renders with template arguments; XSS in the profiler.
 
 For calibration, the published advisories were rated as follows:
 
