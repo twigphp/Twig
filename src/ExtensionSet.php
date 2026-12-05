@@ -179,14 +179,16 @@ final class ExtensionSet
         }
 
         // the sandbox and the named arguments compile differently depending on the parameters
-        foreach ($parameters as $parameter) {
-            try {
-                $default = $parameter->isDefaultValueAvailable() ? self::normalizeSignatureValue($parameter->getDefaultValue()) : null;
-            } catch (\ReflectionException|\Error) {
-                $default = null;
+        $precision = ini_set('precision', '-1');
+        try {
+            foreach ($parameters as $parameter) {
+                // Get the declaration without evaluating default expressions
+                $signature[] = [(string) $parameter, $parameter->getDeclaringClass()?->name];
             }
-
-            $signature[] = [$parameter->getName(), (string) $parameter->getType(), $parameter->getDeclaringClass()?->name, $parameter->isOptional(), $parameter->isVariadic(), $parameter->isPassedByReference(), $default];
+        } finally {
+            if (false !== $precision) {
+                ini_set('precision', $precision);
+            }
         }
 
         return $signature;

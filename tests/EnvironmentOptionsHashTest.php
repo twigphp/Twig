@@ -397,6 +397,14 @@ class EnvironmentOptionsHashTest extends TestCase
         }
     }
 
+    public function testLoadingAnUnrelatedTemplateDoesNotEvaluateParameterDefaults(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => 'plain text']));
+        $twig->addFunction(new TwigFunction('unused', static fn (EnvironmentOptionsHashUnusedDefault $value = new EnvironmentOptionsHashUnusedDefault()): string => 'unused'));
+
+        $this->assertSame('plain text', $twig->render('index'));
+    }
+
     public function testStagingADefinitionChangesTheTemplateClass(): void
     {
         $twig = new Environment(new ArrayLoader(['index' => '{{ "<b>"|mark }}']), ['autoescape' => 'html']);
@@ -654,6 +662,14 @@ final class EnvironmentOptionsHashStringable
     public function __toString(): string
     {
         return 'secret';
+    }
+}
+
+final class EnvironmentOptionsHashUnusedDefault
+{
+    public function __construct()
+    {
+        throw new \RuntimeException('The unused parameter default must not be evaluated.');
     }
 }
 
