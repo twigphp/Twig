@@ -41,9 +41,9 @@ What is trusted:
 - Escaping: `EscaperExtension`, `EscaperRuntime`, `EscaperNodeVisitor`, `SafeAnalysisNodeVisitor`, `Markup`, the `autoescape` tag, `FileExtensionEscapingStrategy`, the `is_safe` and `pre_escape` options.
 - `CoreExtension`: its filters, functions and tests, above all those that take callbacks, templates or objects (`include`, `source`, `attribute`, `block`, `constant`, `column`, `join`, `sort`, `map`, `filter`, `reduce`).
 - Loading: `FilesystemLoader`, `ChainLoader`, `ArrayLoader`, `Environment::load()`, the names of the compiled classes, `FilesystemCache`.
-- The extras whose output is declared safe: `html-extra` (`html_attr`, `html_cva`, `html_classes`, `data_uri`), `markdown-extra`, `cssinliner-extra`, `inky-extra`.
+- The extras whose output is declared safe: `html_attr` of `html-extra`, `markdown-extra`, `cssinliner-extra`, `inky-extra`.
 
-Less important but in scope: `intl-extra`, `string-extra`, `cache-extra`, `twig-extra-bundle`, `DebugExtension`, the profiler and its dumpers, `BlockChain`. Deprecated code paths are in scope as long as they ship.
+Less important but in scope: the other functions and filters of `html-extra`, `intl-extra`, `string-extra`, `cache-extra`, `twig-extra-bundle`, `DebugExtension`, the profiler and its dumpers, `BlockChain`. Deprecated code paths are in scope as long as they ship.
 
 ## How to exercise it
 
