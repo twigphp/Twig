@@ -418,6 +418,29 @@ EOF, 'index')));
         $this->assertInstanceOf(EmptyNode::class, $body);
     }
 
+    public function testCleanupBodyForChildTemplatesReplacesNestedBlankText(): void
+    {
+        $twig = new Environment(new ArrayLoader());
+        $node = $twig->parse($twig->tokenize(new Source('{% extends "base" %}{% if true %}   {% set foo %}  {{ bar }}{% endset %}{% endif %}', 'index')));
+
+        $if = $node->getNode('body')->getNode('0')->getNode('1');
+        $this->assertInstanceOf(IfNode::class, $if);
+        $this->assertInstanceOf(EmptyNode::class, $if->getNode('tests')->getNode('1')->getNode('0'));
+        $this->assertInstanceOf(TextNode::class, $if->getNode('tests')->getNode('1')->getNode('1')->getNode('values')->getNode('body')->getNode('0'));
+    }
+
+    public function testCleanupBodyForChildTemplatesReplacesNestedBlankTextInASingleNodeBody(): void
+    {
+        $twig = new Environment(new ArrayLoader());
+        $twig->addTokenParser(new ParentSettingInConditionTokenParser());
+
+        $node = $twig->parse($twig->tokenize(new Source('{% set_parent_in_condition %}', 'index')));
+
+        $if = $node->getNode('body')->getNode('0');
+        $this->assertInstanceOf(IfNode::class, $if);
+        $this->assertInstanceOf(EmptyNode::class, $if->getNode('tests')->getNode('1'));
+    }
+
     public function testCleanupBodyAcceptsAnUnregisteredBlockReference(): void
     {
         $twig = new Environment(new ArrayLoader());
@@ -769,5 +792,21 @@ class ParentSettingTokenParser extends AbstractTokenParser
     public function getTag(): string
     {
         return 'set_parent';
+    }
+}
+
+class ParentSettingInConditionTokenParser extends AbstractTokenParser
+{
+    public function parse(Token $token): Node
+    {
+        $this->parser->setParent(new ConstantExpression('base', $token->getLine()), false);
+        $this->parser->getStream()->expect(Token::BLOCK_END_TYPE);
+
+        return new IfNode(new Nodes([new ConstantExpression(true, $token->getLine()), new TextNode('   ', $token->getLine())]), null, $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return 'set_parent_in_condition';
     }
 }
