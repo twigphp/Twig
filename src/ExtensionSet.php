@@ -122,8 +122,15 @@ final class ExtensionSet
         // like the classes of extensions, the definitions added to the environment change the compiled code
         $staging = [];
         foreach (['filters' => $this->staging->getFilters(), 'functions' => $this->staging->getFunctions(), 'tests' => $this->staging->getTests()] as $type => $callables) {
+            $wildcards = [];
             foreach ($callables as $name => $callable) {
                 $staging[$type][$name] = self::getCompiledCallableSignature($callable);
+                if (str_contains($name, '*')) {
+                    $wildcards[] = $name;
+                }
+            }
+            if ($wildcards) {
+                $staging[$type.':wildcards'] = $wildcards;
             }
         }
         foreach ($this->staging->getTokenParsers() as $tag => $parser) {

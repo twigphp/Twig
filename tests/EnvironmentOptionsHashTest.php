@@ -359,6 +359,23 @@ class EnvironmentOptionsHashTest extends TestCase
         ];
     }
 
+    public function testStagedWildcardRegistrationOrderIsPartOfTheTemplateClass(): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ greet_world() }}']);
+        $prefix = new TwigFunction('greet_*', static fn (string $part): string => 'hello '.$part);
+        $suffix = new TwigFunction('*_world', static fn (string $part): string => $part.' world');
+
+        $prefixFirst = new Environment($loader);
+        $prefixFirst->addFunction($prefix);
+        $prefixFirst->addFunction($suffix);
+        $suffixFirst = new Environment($loader);
+        $suffixFirst->addFunction($suffix);
+        $suffixFirst->addFunction($prefix);
+
+        $this->assertSame('hello world', $prefixFirst->render('index'));
+        $this->assertSame('greet world', $suffixFirst->render('index'));
+    }
+
     public function testParameterTypesOfStagedCallablesArePartOfTheTemplateClass(): void
     {
         $cache = $this->createCacheDirectory();
