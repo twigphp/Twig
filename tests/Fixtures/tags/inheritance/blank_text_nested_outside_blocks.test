@@ -1,0 +1,34 @@
+--TEST--
+"extends" tag does not output blank text nested in tags outside of blocks
+--TEMPLATE--
+[{{ include('child.twig') }}]
+[{% embed 'layout.twig' %}
+{% if true %}
+    {% set foo = 'embed' %}
+{% endif %}
+{% block content %}{{ foo }}{% endblock %}
+{% endembed %}]
+--TEMPLATE(child.twig)--
+{% extends 'layout.twig' %}
+{% for i in [1, 2] %}
+    {% if i %}
+        {% set unused = i %}
+    {% endif %}
+{% endfor %}
+{% with {a: 1} %}
+    {% set unused = 1 %}
+{% endwith %}
+{% if true %}   {% endif %}
+{% if true %}
+    {% set foo %}  {{ 'bar' }}  {% endset %}
+{% endif %}
+{% block content %}{{ foo }}{% endblock %}
+--TEMPLATE(layout.twig)--
+<!DOCTYPE html>{% block content %}{% endblock %}
+--DATA--
+return []
+--EXPECT--
+[
+<!DOCTYPE html>  bar  ]
+[
+<!DOCTYPE html>embed]
