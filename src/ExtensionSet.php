@@ -153,9 +153,6 @@ final class ExtensionSet
         return $signature.':'.hash('sha256', serialize($staging));
     }
 
-    /**
-     * Leaves the callable itself out, so that environments with equivalent callables share their compiled templates.
-     */
     private static function getCompiledCallableSignature(TwigCallableInterface $callable): array
     {
         $signature = [
@@ -172,11 +169,16 @@ final class ExtensionSet
             $signature[] = self::normalizeSignatureValue(\Closure::bind(static fn (AbstractTwigCallable $callable): array => $callable->options, null, AbstractTwigCallable::class)($callable));
         }
 
+        $target = $callable->getCallable();
+        $compiledTarget = \is_string($target) && !str_contains($target, '::') ? ['function', $target] : null;
         try {
-            $parameters = (new ReflectionCallable($callable))->getReflector()->getParameters();
+            $reflection = new ReflectionCallable($callable);
+            $parameters = $reflection->getReflector()->getParameters();
+            $compiledTarget ??= self::getCompiledCallableTarget($reflection);
         } catch (\LogicException) {
             $parameters = [];
         }
+        $signature[] = $compiledTarget;
 
         // the sandbox and the named arguments compile differently depending on the parameters
         $precision = ini_set('precision', '-1');
@@ -192,6 +194,25 @@ final class ExtensionSet
         }
 
         return $signature;
+    }
+
+    private static function getCompiledCallableTarget(ReflectionCallable $reflection): ?array
+    {
+        // Match CallExpression::compileCallable() and omit targets looked up by their Twig name
+        $target = $reflection->getCallable();
+        if (\is_string($target)) {
+            return ['function', $target];
+        }
+        if (\is_array($target) && \is_string($target[0])) {
+            $method = $reflection->getReflector();
+
+            return [$method instanceof \ReflectionMethod && !$method->isStatic() ? 'runtime' : 'static', $target[0], $target[1]];
+        }
+        if (\is_array($target) && $target[0] instanceof ExtensionInterface) {
+            return ['extension', $target[0]::class, $target[1]];
+        }
+
+        return null;
     }
 
     private static function normalizeSignatureValue(mixed $value): mixed

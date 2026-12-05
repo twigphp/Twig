@@ -299,19 +299,41 @@ class EnvironmentOptionsHashTest extends TestCase
 
         try {
             $first = $this->createSandboxedEnvironment($loader, $cache, ['safe_upper', 'escape'], ['dynamic'], 'html');
-            $first->addFunction(new TwigFunction('dynamic', EnvironmentOptionsHashCallables::first(...)));
+            $first->addFunction(new TwigFunction('dynamic', static fn (): string => 'first'));
             $first->addFilter(new TwigFilter('safe_upper', 'strtoupper', ['is_safe_callback' => static fn (Node $arguments): array => ['html']]));
 
             $second = $this->createSandboxedEnvironment($loader, $cache, ['safe_upper', 'escape'], ['dynamic'], 'html');
-            $second->addFunction(new TwigFunction('dynamic', EnvironmentOptionsHashCallables::equivalent(...)));
+            $second->addFunction(new TwigFunction('dynamic', static fn (): string => 'second'));
             $second->addFilter(new TwigFilter('safe_upper', 'strtoupper', ['is_safe_callback' => static fn (Node $arguments): array => ['html']]));
 
             $this->assertSame($first->getTemplateClass('index'), $second->getTemplateClass('index'));
             $this->assertSame('first <B>', $first->render('index'));
-            $this->assertSame('first <B>', $second->render('index'));
+            $this->assertSame('second <B>', $second->render('index'));
         } finally {
             FilesystemHelper::removeDir($cache);
         }
+    }
+
+    /**
+     * @dataProvider provideDirectCallableTargets
+     */
+    #[DataProvider('provideDirectCallableTargets')]
+    public function testStagedDirectCallableTargetsArePartOfTheTemplateClass(\Closure|string $first, \Closure|string $second): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ change_case("Word") }}']);
+        $lower = new Environment($loader);
+        $lower->addFunction(new TwigFunction('change_case', $first));
+        $upper = new Environment($loader);
+        $upper->addFunction(new TwigFunction('change_case', $second));
+
+        $this->assertSame('word', $lower->render('index'));
+        $this->assertSame('WORD', $upper->render('index'));
+    }
+
+    public static function provideDirectCallableTargets(): iterable
+    {
+        yield 'named PHP functions' => ['strtolower', 'strtoupper'];
+        yield 'first-class static method callables' => [EnvironmentOptionsHashCallables::lower(...), EnvironmentOptionsHashCallables::upper(...)];
     }
 
     /**
@@ -485,14 +507,14 @@ final class EnvironmentOptionsHashCallables
         return false;
     }
 
-    public static function first(): string
+    public static function lower(string $value): string
     {
-        return 'first';
+        return strtolower($value);
     }
 
-    public static function equivalent(): string
+    public static function upper(string $value): string
     {
-        return 'first';
+        return strtoupper($value);
     }
 }
 
