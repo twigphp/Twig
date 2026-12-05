@@ -625,7 +625,7 @@ class Parser
         }
         if (!$body instanceof Nodes && Node::class !== $body::class) {
             // a single root node (see CorrectnessNodeVisitor::getRootNodes())
-            $this->replaceNestedBlankTextNodes($body);
+            $this->suppressNestedBlankTextNodes($body);
 
             return $body;
         }
@@ -638,27 +638,24 @@ class Parser
                 // remove nodes considered as "empty"
                 $body->removeNode($k);
             } else {
-                $this->replaceNestedBlankTextNodes($node);
+                $this->suppressNestedBlankTextNodes($node);
             }
         }
 
         return $body;
     }
 
-    /**
-     * Replaces (instead of removing) blank text to keep the structure of nodes like "if".
-     */
-    private function replaceNestedBlankTextNodes(Node $node): void
+    private function suppressNestedBlankTextNodes(Node $node): void
     {
         if ($node instanceof NodeCaptureInterface || $node instanceof BlockReferenceNode) {
             return;
         }
 
-        foreach ($node as $k => $n) {
+        foreach ($node as $n) {
             if ($n instanceof TextNode && $n->isBlank()) {
-                $node->setNode((string) $k, new EmptyNode($n->getTemplateLine()));
+                $n->setAttribute('is_output_suppressed', true);
             } else {
-                $this->replaceNestedBlankTextNodes($n);
+                $this->suppressNestedBlankTextNodes($n);
             }
         }
     }

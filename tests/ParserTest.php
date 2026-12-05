@@ -24,6 +24,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\PhpUnit\ExpectDeprecationTrait;
+use Twig\Attribute\YieldReady;
+use Twig\Compiler;
 use Twig\Environment;
 use Twig\Error\SyntaxError;
 use Twig\Lexer;
@@ -418,18 +420,18 @@ EOF, 'index')));
         $this->assertInstanceOf(EmptyNode::class, $body);
     }
 
-    public function testCleanupBodyForChildTemplatesReplacesNestedBlankText(): void
+    public function testCleanupBodyForChildTemplatesSuppressesNestedBlankText(): void
     {
         $twig = new Environment(new ArrayLoader());
         $node = $twig->parse($twig->tokenize(new Source('{% extends "base" %}{% if true %}   {% set foo %}  {{ bar }}{% endset %}{% endif %}', 'index')));
 
         $if = $node->getNode('body')->getNode('0')->getNode('1');
         $this->assertInstanceOf(IfNode::class, $if);
-        $this->assertInstanceOf(EmptyNode::class, $if->getNode('tests')->getNode('1')->getNode('0'));
-        $this->assertInstanceOf(TextNode::class, $if->getNode('tests')->getNode('1')->getNode('1')->getNode('values')->getNode('body')->getNode('0'));
+        $this->assertTrue($if->getNode('tests')->getNode('1')->getNode('0')->getAttribute('is_output_suppressed'));
+        $this->assertFalse($if->getNode('tests')->getNode('1')->getNode('1')->getNode('values')->getNode('body')->getNode('0')->hasAttribute('is_output_suppressed'));
     }
 
-    public function testCleanupBodyForChildTemplatesReplacesNestedBlankTextInASingleNodeBody(): void
+    public function testCleanupBodyForChildTemplatesSuppressesNestedBlankTextInASingleNodeBody(): void
     {
         $twig = new Environment(new ArrayLoader());
         $twig->addTokenParser(new ParentSettingInConditionTokenParser());
@@ -438,7 +440,18 @@ EOF, 'index')));
 
         $if = $node->getNode('body')->getNode('0');
         $this->assertInstanceOf(IfNode::class, $if);
-        $this->assertInstanceOf(EmptyNode::class, $if->getNode('tests')->getNode('1'));
+        $this->assertTrue($if->getNode('tests')->getNode('1')->getAttribute('is_output_suppressed'));
+    }
+
+    public function testCleanupBodyForChildTemplatesPreservesTextNodeData(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'base' => '[{% block content %}{% endblock %}]',
+            'index' => '{% extends "base" %}{% text_node_data %}   {% endtext_node_data %}{% block content %}{{ value }}{% endblock %}',
+        ]), ['autoescape' => false]);
+        $twig->addTokenParser(new TextNodeDataTokenParser());
+
+        $this->assertSame('[3]', $twig->render('index'));
     }
 
     public function testCleanupBodyAcceptsAnUnregisteredBlockReference(): void
@@ -808,5 +821,50 @@ class ParentSettingInConditionTokenParser extends AbstractTokenParser
     public function getTag(): string
     {
         return 'set_parent_in_condition';
+    }
+}
+
+class TextNodeDataTokenParser extends AbstractTokenParser
+{
+    public function parse(Token $token): Node
+    {
+        $stream = $this->parser->getStream();
+        $stream->expect(Token::BLOCK_END_TYPE);
+        $body = $this->parser->subparse($this->decideTextNodeDataEnd(...), true);
+        $stream->expect(Token::BLOCK_END_TYPE);
+
+        if (!$body instanceof TextNode) {
+            throw new SyntaxError('The text_node_data tag only accepts text.', $body->getTemplateLine(), $stream->getSourceContext());
+        }
+
+        return new TextNodeDataNode($body, $token->getLine());
+    }
+
+    public function decideTextNodeDataEnd(Token $token): bool
+    {
+        return $token->test('endtext_node_data');
+    }
+
+    public function getTag(): string
+    {
+        return 'text_node_data';
+    }
+}
+
+#[YieldReady]
+class TextNodeDataNode extends Node
+{
+    public function __construct(TextNode $body, int $lineno)
+    {
+        parent::__construct(['body' => $body], [], $lineno);
+    }
+
+    public function compile(Compiler $compiler): void
+    {
+        $compiler
+            ->write('$context["value"] = ')
+            ->repr(\strlen($this->getNode('body')->getAttribute('data')))
+            ->raw(";\n")
+        ;
     }
 }
