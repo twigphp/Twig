@@ -1,7 +1,8 @@
-# 3.31.2 (2026-XX-XX)
+# 3.32.0 (2026-XX-XX)
 
  * Fix blank text nested in tags outside of blocks in a child template being rendered
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
+ * Add the `true` and `false` tests
 
 # 3.31.1 (2026-11-24)
 
