@@ -100,19 +100,11 @@ final class Cva
 
         $defaultDependentClasses = [];
         foreach ($this->compoundVariants as $compound) {
-            $usesDefault = false;
-            foreach ($compound as $compoundName => $compoundValues) {
-                if ('class' === $compoundName) {
-                    continue;
-                }
-                $recipeValue = $recipes[$compoundName] ?? $this->defaultVariants[$compoundName] ?? null;
-                if (null === $recipeValue || !\in_array($recipeValue, self::toList($compoundValues), true)) {
-                    continue 2;
-                }
-                $usesDefault = $usesDefault || !isset($recipes[$compoundName]);
+            if (null === $match = $this->resolveCompoundVariant($compound, $recipes)) {
+                continue;
             }
 
-            $compoundClasses = self::toList($compound['class'] ?? null);
+            [$compoundClasses, $usesDefault] = $match;
             // Compounds that already matched must keep their precedence relative to defaults
             if ($usesDefault) {
                 $defaultDependentClasses = [...$defaultDependentClasses, ...$compoundClasses];
@@ -156,6 +148,26 @@ final class Cva
         }
 
         return $value ?? '';
+    }
+
+    /**
+     * @return array{array, bool}|null The matching classes and whether the match used a default
+     */
+    private function resolveCompoundVariant(array $compound, array $recipes): ?array
+    {
+        $usesDefault = false;
+        foreach ($compound as $compoundName => $compoundValues) {
+            if ('class' === $compoundName) {
+                continue;
+            }
+            $recipeValue = $recipes[$compoundName] ?? $this->defaultVariants[$compoundName] ?? null;
+            if (null === $recipeValue || !\in_array($recipeValue, self::toList($compoundValues), true)) {
+                return null;
+            }
+            $usesDefault = $usesDefault || !isset($recipes[$compoundName]);
+        }
+
+        return [self::toList($compound['class'] ?? null), $usesDefault];
     }
 
     private static function toList(mixed $value): array
