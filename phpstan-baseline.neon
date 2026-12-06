@@ -5,3 +5,8 @@ parameters:
 			identifier: binaryOp.invalid
 			count: 1
 			path: src/Lexer.php
+		- # The strtr() shortcut only applies before PHP 8.7, which PHPStan does not know about yet
+			message: '#^Comparison operation "\<" between int\<80200, 80699\> and 80700 is always true\.$#'
+			identifier: smaller.alwaysTrue
+			count: 1
+			path: src/Runtime/EscaperRuntime.php
