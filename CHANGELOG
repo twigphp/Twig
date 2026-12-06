@@ -2,8 +2,7 @@
 
  * Fix blank text nested in tags outside of blocks in a child template being rendered
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
- * Add the `false` test
- * Fix the `true` test to check for boolean `true` instead of returning its operand
+ * Add the `true` and `false` tests
 
 # 3.31.1 (2026-11-24)
 
