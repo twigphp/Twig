@@ -60,11 +60,11 @@ class Environment
     private ?Parser $parser = null;
     private ?Compiler $compiler = null;
     /**
-     * @var array<string, mixed>
+     * @var array<array-key, mixed>
      */
     private array $globals = [];
     /**
-     * @var array<string, mixed>|null
+     * @var array<array-key, mixed>|null
      */
     private ?array $resolvedGlobals = null;
     /**
@@ -861,21 +861,29 @@ class Environment
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      *
      * @internal
      */
     public function getGlobals(): array
     {
-        if ($this->extensionSet->isInitialized()) {
-            if (null === $this->resolvedGlobals) {
-                $this->resolvedGlobals = array_merge($this->extensionSet->getGlobals(), $this->globals);
-            }
-
+        if (null !== $this->resolvedGlobals) {
             return $this->resolvedGlobals;
         }
 
-        return array_merge($this->extensionSet->getGlobals(), $this->globals);
+        $initialized = $this->extensionSet->isInitialized();
+        $globals = $this->extensionSet->getGlobals();
+        if (!$globals) {
+            $globals = $this->globals;
+        } elseif ($this->globals) {
+            $globals = array_replace($globals, $this->globals);
+        }
+
+        if ($initialized) {
+            $this->resolvedGlobals = $globals;
+        }
+
+        return $globals;
     }
 
     public function resetGlobals(): void
