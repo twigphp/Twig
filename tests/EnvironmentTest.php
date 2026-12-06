@@ -735,6 +735,30 @@ EOF
         $this->assertSame($cls, $other->getTemplateClass('index'));
     }
 
+    public function testTemplateCacheDistinguishesAnExtensionFromItsAttributeWrapper(): void
+    {
+        $dir = sys_get_temp_dir().'/twig-extension-cache-'.bin2hex(random_bytes(8));
+        $loader = new ArrayLoader(['index' => '{{ cache_test_function() }}']);
+        $options = ['cache' => $dir, 'auto_reload' => false];
+
+        try {
+            $eager = new Environment($loader, $options);
+            $eager->addExtension(new EnvironmentTest_CacheTestExtension());
+            $this->assertSame('ok', $eager->render('index'));
+
+            $lazy = new Environment($loader, $options);
+            $lazy->addExtension(new AttributeExtension(EnvironmentTest_CacheTestExtension::class));
+            $lazy->addRuntimeLoader(new FactoryRuntimeLoader([
+                EnvironmentTest_CacheTestExtension::class => static fn () => new EnvironmentTest_CacheTestExtension(),
+            ]));
+
+            $this->assertSame('ok', $lazy->render('index'));
+            $this->assertNotSame($eager->getTemplateClass('index'), $lazy->getTemplateClass('index'));
+        } finally {
+            FilesystemHelper::removeDir($dir);
+        }
+    }
+
     public function testTemplateClassFollowsDebugAndStrictVariablesChanges(): void
     {
         $twig = new Environment(new ArrayLoader(['index' => '']));
@@ -1118,5 +1142,20 @@ class EnvironmentTest_ExtensionWithAttributes extends AttributeExtension
     public function attributeFunction(string $value): string
     {
         return $value.$this->suffix;
+    }
+}
+
+class EnvironmentTest_CacheTestExtension extends AbstractExtension
+{
+    public function getFunctions(): array
+    {
+        // Bind the callable to this extension instance. Delegating to AttributeExtension would resolve it through the runtime.
+        return [new TwigFunction('cache_test_function', $this->cacheTestFunction(...))];
+    }
+
+    #[AsTwigFunction('cache_test_function')]
+    public function cacheTestFunction(): string
+    {
+        return 'ok';
     }
 }
