@@ -602,6 +602,21 @@ class CvaTest extends TestCase
             'button disabled',
         ];
 
+        yield 'matching compound classes precede unrelated default classes' => [
+            [
+                'variants' => [
+                    'color' => ['red' => 'font-bold'],
+                    'size' => ['sm' => 'px-2'],
+                ],
+                'compounds' => [
+                    ['color' => ['red'], 'class' => 'px-4'],
+                ],
+                'defaultVariants' => ['size' => 'sm'],
+            ],
+            ['color' => 'red'],
+            'font-bold px-4 px-2',
+        ];
+
         yield 'compound variants with default variants' => [
             [
                 'base' => 'font-semibold border rounded',
@@ -628,7 +643,7 @@ class CvaTest extends TestCase
                 ],
             ],
             [],
-            'font-semibold border rounded text-primary text-sm text-red-500',
+            'font-semibold border rounded text-red-500 text-primary text-sm',
         ];
 
         yield 'compound variants with partial default variants' => [
@@ -657,7 +672,7 @@ class CvaTest extends TestCase
                 ],
             ],
             ['colors' => 'primary'],
-            'font-semibold border rounded text-primary text-sm text-red-500',
+            'font-semibold border rounded text-primary text-red-500 text-sm',
         ];
 
         yield 'compound variants with null recipe falling back to default variant' => [
@@ -686,7 +701,7 @@ class CvaTest extends TestCase
                 ],
             ],
             ['colors' => null, 'sizes' => 'sm'],
-            'font-semibold border rounded text-sm text-primary text-red-500',
+            'font-semibold border rounded text-sm text-red-500 text-primary',
         ];
 
         yield 'compound variants overridden by recipe does not match default' => [
@@ -743,7 +758,7 @@ class CvaTest extends TestCase
                 ],
             ],
             [],
-            'button btn-blue opacity-100 cursor-pointer',
+            'button cursor-pointer btn-blue opacity-100',
         ];
 
         yield 'compound variants with boolean recipe overriding boolean default' => [
