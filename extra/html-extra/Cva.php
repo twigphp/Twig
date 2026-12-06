@@ -98,9 +98,27 @@ final class Cva
             $classes = [...$classes, ...self::toList($recipeClasses)];
         }
 
-        // Resolve compound variants
+        $defaultDependentClasses = [];
         foreach ($this->compoundVariants as $compound) {
-            $classes = [...$classes, ...$this->resolveCompoundVariant($compound, $recipes)];
+            $usesDefault = false;
+            foreach ($compound as $compoundName => $compoundValues) {
+                if ('class' === $compoundName) {
+                    continue;
+                }
+                $recipeValue = $recipes[$compoundName] ?? $this->defaultVariants[$compoundName] ?? null;
+                if (null === $recipeValue || !\in_array($recipeValue, self::toList($compoundValues), true)) {
+                    continue 2;
+                }
+                $usesDefault = $usesDefault || !isset($recipes[$compoundName]);
+            }
+
+            $compoundClasses = self::toList($compound['class'] ?? null);
+            // Compounds that already matched must keep their precedence relative to defaults
+            if ($usesDefault) {
+                $defaultDependentClasses = [...$defaultDependentClasses, ...$compoundClasses];
+            } else {
+                $classes = [...$classes, ...$compoundClasses];
+            }
         }
 
         // Apply default variants if specific recipes aren't provided
@@ -110,7 +128,7 @@ final class Cva
                 $classes = [...$classes, ...self::toList($variantClasses)];
             }
         }
-        $classes = [...$classes, ...array_values($additionalClasses)];
+        $classes = [...$classes, ...$defaultDependentClasses, ...array_values($additionalClasses)];
 
         $classes = implode(' ', array_filter($classes, 'is_string'));
 
@@ -138,21 +156,6 @@ final class Cva
         }
 
         return $value ?? '';
-    }
-
-    private function resolveCompoundVariant(array $compound, array $recipes): array
-    {
-        foreach ($compound as $compoundName => $compoundValues) {
-            if ('class' === $compoundName) {
-                continue;
-            }
-            $recipeValue = $recipes[$compoundName] ?? $this->defaultVariants[$compoundName] ?? null;
-            if (null === $recipeValue || !\in_array($recipeValue, self::toList($compoundValues), true)) {
-                return [];
-            }
-        }
-
-        return self::toList($compound['class'] ?? null);
     }
 
     private static function toList(mixed $value): array

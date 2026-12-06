@@ -617,6 +617,24 @@ class CvaTest extends TestCase
             'font-bold px-4 px-2',
         ];
 
+        yield 'only compounds that need defaults follow default classes' => [
+            [
+                'variants' => [
+                    'color' => ['red' => 'font-bold'],
+                    'size' => ['sm' => 'px-2'],
+                ],
+                'compounds' => [
+                    ['size' => ['sm'], 'class' => 'px-6'],
+                    ['color' => ['red'], 'class' => 'px-4'],
+                    ['size' => ['sm'], 'class' => 'rounded'],
+                    ['color' => ['red'], 'class' => 'border'],
+                ],
+                'defaultVariants' => ['size' => 'sm'],
+            ],
+            ['color' => 'red'],
+            'font-bold px-4 border px-2 px-6 rounded',
+        ];
+
         yield 'compound variants with default variants' => [
             [
                 'base' => 'font-semibold border rounded',
@@ -643,7 +661,7 @@ class CvaTest extends TestCase
                 ],
             ],
             [],
-            'font-semibold border rounded text-red-500 text-primary text-sm',
+            'font-semibold border rounded text-primary text-sm text-red-500',
         ];
 
         yield 'compound variants with partial default variants' => [
@@ -672,7 +690,7 @@ class CvaTest extends TestCase
                 ],
             ],
             ['colors' => 'primary'],
-            'font-semibold border rounded text-primary text-red-500 text-sm',
+            'font-semibold border rounded text-primary text-sm text-red-500',
         ];
 
         yield 'compound variants with null recipe falling back to default variant' => [
@@ -701,7 +719,7 @@ class CvaTest extends TestCase
                 ],
             ],
             ['colors' => null, 'sizes' => 'sm'],
-            'font-semibold border rounded text-sm text-red-500 text-primary',
+            'font-semibold border rounded text-sm text-primary text-red-500',
         ];
 
         yield 'compound variants overridden by recipe does not match default' => [
@@ -758,7 +776,7 @@ class CvaTest extends TestCase
                 ],
             ],
             [],
-            'button cursor-pointer btn-blue opacity-100',
+            'button btn-blue opacity-100 cursor-pointer',
         ];
 
         yield 'compound variants with boolean recipe overriding boolean default' => [
