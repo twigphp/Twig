@@ -489,6 +489,32 @@ Environment
   original environment, and those resolve their globals, extensions, and charset
   against the environment that created them. Build a new environment instead.
 
+* As of Twig 3.32, registering a global with an integer key triggers a
+  deprecation, whether you call ``Twig\Environment::addGlobal()`` with a name
+  like ``'42'`` or return an integer key from
+  ``Twig\Extension\GlobalsInterface::getGlobals()``.
+
+  Twig 3.x renumbers integer keys when merging globals. Twig 4.0 preserves
+  those keys and keeps only one value per key.
+
+  A Twig function with ``needs_context`` can observe both changes. For example,
+  if an extension provides ``[42 => 'Pending']`` and you call
+  ``$twig->addGlobal('42', 'Approved')``, the function receives both values at
+  keys ``0`` and ``1`` in Twig 3.x. In Twig 4.0, it receives only ``'Approved'``
+  at key ``42`` because the environment's value takes precedence.
+
+  Use distinct descriptive names for values you need to keep separate. If you
+  need integer keys, put them in an array under a named global. For example,
+  replace ``$twig->addGlobal('42', 'Pending')`` with::
+
+      $twig->addGlobal('status_labels', [42 => 'Pending']);
+
+  Then use the key in your template:
+
+  .. code-block:: twig
+
+      {{ status_labels[42] }}
+
 * The ``Twig\Environment::mergeGlobals()`` method is deprecated as of Twig 3.14
   and will be removed in Twig 4.0:
 

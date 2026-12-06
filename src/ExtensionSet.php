@@ -406,7 +406,14 @@ final class ExtensionSet
                 continue;
             }
 
-            $globals = array_merge($globals, $extension->getGlobals());
+            $extensionGlobals = $extension->getGlobals();
+            foreach ($extensionGlobals as $name => $value) {
+                if (\is_int($name)) {
+                    trigger_deprecation('twig/twig', '3.32', 'Using the integer name "%s" for a global in extension "%s" is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.', $name, get_debug_type($extension));
+                }
+            }
+
+            $globals = array_merge($globals, $extensionGlobals);
         }
 
         if ($this->initialized) {

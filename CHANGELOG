@@ -1,5 +1,6 @@
 # 3.32.0 (2026-XX-XX)
 
+ * Deprecate using an integer name for a global as Twig might reindex it
  * Fix blank text nested in tags outside of blocks in a child template being rendered
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
  * Add the `true` and `false` tests
