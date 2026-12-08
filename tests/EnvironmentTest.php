@@ -229,6 +229,40 @@ class EnvironmentTest extends TestCase
         }
     }
 
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testReindexingIntegerKeysInEnvironmentGlobalsIsDeprecated(): void
+    {
+        $twig = new Environment(new ArrayLoader(['globals' => '{{ _context[0] }} {{ _context["042"] }}']));
+
+        $this->expectDeprecation('Since twig/twig 3.32: Using the integer name "42" for a global is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.');
+        $twig->addGlobal('42', 'reindexed');
+        $twig->addGlobal('042', 'unchanged');
+
+        $this->assertSame('reindexed unchanged', $twig->render('globals'));
+    }
+
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testReindexingIntegerKeysInExtensionGlobalsIsDeprecated(): void
+    {
+        $twig = new Environment(new ArrayLoader(['globals' => '{{ _context[0] }}']));
+        $twig->addExtension(new class extends AbstractExtension implements GlobalsInterface {
+            public function getGlobals(): array
+            {
+                return [-42 => 'reindexed'];
+            }
+        });
+
+        $this->expectDeprecation('Since twig/twig 3.32: Using the integer name "-42" for a global in extension "Twig\Extension\AbstractExtension@anonymous" is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.');
+
+        $this->assertSame('reindexed', $twig->render('globals'));
+    }
+
     public function testExtensionsAreNotInitializedWhenRenderingACompiledTemplate(): void
     {
         $cache = new FilesystemCache($dir = sys_get_temp_dir().'/twig');

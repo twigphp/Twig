@@ -929,6 +929,10 @@ class Environment
             throw new \LogicException(\sprintf('Unable to add global "%s" as the runtime or the extensions have already been initialized.', $name));
         }
 
+        if ((string) (int) $name === $name) {
+            trigger_deprecation('twig/twig', '3.32', 'Using the integer name "%s" for a global is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.', $name);
+        }
+
         if (null !== $this->resolvedGlobals) {
             $this->resolvedGlobals[$name] = $value;
         } else {
