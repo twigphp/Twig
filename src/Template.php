@@ -354,6 +354,22 @@ abstract class Template
     }
 
     /**
+     * Returns the template line of the code compiled at the given PHP line.
+     *
+     * @internal
+     */
+    public function getTemplateLineForCodeLine(int $codeLine): ?int
+    {
+        foreach ($this->getDebugInfo() as $debugLine => $templateLine) {
+            if ($debugLine <= $codeLine) {
+                return $templateLine;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Returns whether getParent() has stopped depending on the context, which
      * only ever happens for a template with no parent or with a constant one.
      */
