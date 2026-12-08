@@ -51,7 +51,7 @@ final class ExtensionSet
     /** @var array<string, TwigFunction> */
     private array $dynamicFunctions;
     private ExpressionParsers $expressionParsers;
-    /** @var array<string, mixed>|null */
+    /** @var array<array-key, mixed>|null */
     private ?array $globals = null;
     /** @var array<callable(string): (TwigFunction|false)> */
     private array $functionCallbacks = [];
@@ -386,7 +386,7 @@ final class ExtensionSet
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function getGlobals(): array
     {
@@ -400,7 +400,9 @@ final class ExtensionSet
                 continue;
             }
 
-            $globals = array_merge($globals, $extension->getGlobals());
+            if ($extensionGlobals = $extension->getGlobals()) {
+                $globals = $globals ? array_replace($globals, $extensionGlobals) : $extensionGlobals;
+            }
         }
 
         if ($this->initialized) {

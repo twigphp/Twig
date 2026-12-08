@@ -206,6 +206,41 @@ class EnvironmentTest extends TestCase
         }
     }
 
+    public function testEnvironmentGlobalsKeepIntegerKeys(): void
+    {
+        $twig = new Environment(new ArrayLoader(['globals' => '{{ _context[42] }} {{ _context["042"] }}']));
+        $twig->addGlobal('42', 'original');
+        $twig->addGlobal('042', 'string');
+
+        $this->assertSame('original string', $twig->render('globals'));
+
+        $twig->addGlobal('42', 'updated');
+
+        $this->assertSame('updated string', $twig->render('globals'));
+        $this->assertSame('context string', $twig->render('globals', [42 => 'context']));
+    }
+
+    public function testExtensionGlobalsKeepIntegerKeysWhenMerged(): void
+    {
+        $twig = new Environment(new ArrayLoader(['globals' => '{{ _context[42] }} {{ _context[-42] }} {{ _context[100] }} {{ site_name }}']));
+        $twig->addExtension(new class extends AbstractExtension implements GlobalsInterface {
+            public function getGlobals(): array
+            {
+                return [42 => 'first', -42 => 'first', 100 => 'first', 'site_name' => 'example'];
+            }
+        });
+        $twig->addExtension(new class extends AbstractExtension implements GlobalsInterface {
+            public function getGlobals(): array
+            {
+                return [42 => 'second', -42 => 'second'];
+            }
+        });
+
+        $twig->addGlobal('42', 'environment');
+
+        $this->assertSame('environment second first example', $twig->render('globals'));
+    }
+
     public function testExtensionsAreNotInitializedWhenRenderingACompiledTemplate(): void
     {
         $cache = new FilesystemCache($dir = sys_get_temp_dir().'/twig');
