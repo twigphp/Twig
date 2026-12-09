@@ -709,6 +709,63 @@ class SandboxTest extends TestCase
         }
     }
 
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testSandboxTagStaysEnabledWhenAnInterleavedStreamLeavesItsSandbox(): void
+    {
+        $twig = $this->getEnvironment(false, [], [
+            'page' => 'header{% sandbox %}{% include tpl %}{% endsandbox %}',
+            'a' => 'a',
+            'b' => 'b{% include "c" %}',
+            'c' => '{{ "c"|upper }}',
+        ], ['include']);
+
+        $b = $twig->load('page')->stream(['tpl' => 'b']);
+        $this->assertSame('header', $b->current());
+
+        $a = $twig->load('page')->stream(['tpl' => 'a']);
+        $a->next();
+        $this->assertSame('a', $a->current());
+
+        $b->next();
+        $this->assertSame('b', $b->current());
+
+        $a->next();
+        $this->assertFalse($a->valid());
+
+        $this->expectException(SecurityNotAllowedFilterError::class);
+        $b->next();
+    }
+
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testSandboxedIncludeFunctionStaysEnabledWhenAnInterleavedRenderLeavesItsSandbox(): void
+    {
+        $twig = $this->getEnvironment(false, ['use_yield' => true], [
+            'page' => '{{ suspend() }}{{ include(tpl, sandboxed: true) }}',
+            'a' => '{{ suspend() }}',
+            'b' => '{{ suspend() }}{{ include("c") }}',
+            'c' => '{{ "c"|upper }}',
+        ], [], [], [], [], ['include', 'suspend']);
+        $twig->addFunction(new TwigFunction('suspend', static fn () => \Fiber::suspend()));
+
+        $a = new \Fiber(static fn () => $twig->render('page', ['tpl' => 'a']));
+        $b = new \Fiber(static fn () => $twig->render('page', ['tpl' => 'b']));
+        $a->start();
+        $b->start();
+        $a->resume();
+        $b->resume();
+        $a->resume();
+        $this->assertTrue($a->isTerminated());
+
+        $this->expectException(SecurityNotAllowedFilterError::class);
+        $b->resume();
+    }
+
     public function testSandboxGloballyFalseUnallowedFilterWithIncludeTemplateFromStringSandboxed(): void
     {
         $twig = $this->getEnvironment(false, [], self::$templates);

@@ -1617,17 +1617,14 @@ final class CoreExtension extends AbstractExtension
             }
         }
 
-        $alreadySandboxed = false;
         $sandbox = null;
         if ($withContext) {
             $variables = array_merge($context, $variables);
         }
 
-        if ($isSandboxed = $sandboxed && $env->hasExtension(SandboxExtension::class)) {
+        if ($sandboxed && $env->hasExtension(SandboxExtension::class)) {
             $sandbox = $env->getExtension(SandboxExtension::class)->getChecker();
-            if (!$alreadySandboxed = $sandbox->isSandboxed()) {
-                $sandbox->setSandboxed(true);
-            }
+            $sandbox->enterSandbox();
         }
 
         try {
@@ -1646,9 +1643,7 @@ final class CoreExtension extends AbstractExtension
 
             return '' === $rendered ? '' : new Markup($rendered, $env->getCharset());
         } finally {
-            if ($isSandboxed && !$alreadySandboxed) {
-                $sandbox->setSandboxed(false);
-            }
+            $sandbox?->leaveSandbox();
         }
     }
 

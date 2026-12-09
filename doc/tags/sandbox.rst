@@ -21,6 +21,14 @@ template, when sandboxing is not enabled globally for the Twig environment:
     The ``sandbox`` tag is only available when the sandbox extension is
     enabled (see the :doc:`Twig for Developers<../api>` chapter).
 
+.. warning::
+
+    The ``sandbox`` tag isn't safe when templates of the same environment are
+    rendered concurrently in one process, like in fibers or in an asynchronous
+    server. While a template is included in a ``sandbox`` tag, every other
+    template rendered by the environment is sandboxed too. Use the
+    ``Twig\Sandbox\Sandbox`` class instead.
+
 .. note::
 
     The ``sandbox`` tag can only be used to sandbox an include tag and it
