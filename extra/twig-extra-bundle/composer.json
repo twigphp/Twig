@@ -14,6 +14,7 @@
                 "symlink": true,
                 "versions": {
                     "twig/cache-extra": "3.x-dev",
+                    "twig/clock-extra": "3.x-dev",
                     "twig/cssinliner-extra": "3.x-dev",
                     "twig/html-extra": "3.x-dev",
                     "twig/inky-extra": "3.x-dev",
@@ -42,6 +43,7 @@
         "league/commonmark": "^2.7",
         "symfony/phpunit-bridge": "^7.4|^8.0",
         "twig/cache-extra": "^3.0",
+        "twig/clock-extra": "^3.0",
         "twig/cssinliner-extra": "^3.0",
         "twig/html-extra": "^3.0",
         "twig/inky-extra": "^3.0",
