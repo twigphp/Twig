@@ -119,6 +119,7 @@ jobs:
                     - '8.5'
                 extension:
                     - 'cache-extra'
+                    - 'clock-extra'
                     - 'cssinliner-extra'
                     - 'html-extra'
                     - 'inky-extra'

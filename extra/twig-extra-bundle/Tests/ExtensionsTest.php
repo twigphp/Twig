@@ -75,7 +75,7 @@ class ExtensionsTest extends TestCase
 
     public static function provideCatalog(): iterable
     {
-        // The catalog duplicates names owned by seven separate packages, so read it back from the constant.
+        // The catalog duplicates names owned by eight separate packages, so read it back from the constant.
         foreach ((new \ReflectionClass(Extensions::class))->getConstants()['EXTENSIONS'] as $name => $entry) {
             yield $name => [$entry];
         }
