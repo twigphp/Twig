@@ -23,6 +23,7 @@ final class SandboxExtension extends AbstractExtension
 {
     private $sandboxedGlobally;
     private $sandboxed;
+    private $sandboxDepth = 0;
     private $policy;
     private $sourcePolicy;
 
@@ -53,9 +54,33 @@ final class SandboxExtension extends AbstractExtension
         $this->sandboxed = false;
     }
 
+    /**
+     * Enters a section sandboxed by the deprecated "sandbox" tag or "sandboxed"
+     * argument of the "include" function.
+     *
+     * Sections are counted, so that a render leaving its section doesn't disable
+     * the sandbox for other renders that run interleaved, for example in fibers.
+     *
+     * To be removed in 4.0 together with the legacy stateful mechanisms.
+     */
+    public function enterSandbox(): void
+    {
+        ++$this->sandboxDepth;
+    }
+
+    /**
+     * Leaves a section entered with enterSandbox().
+     *
+     * To be removed in 4.0 together with the legacy stateful mechanisms.
+     */
+    public function leaveSandbox(): void
+    {
+        --$this->sandboxDepth;
+    }
+
     public function isSandboxed(?Source $source = null): bool
     {
-        return $this->sandboxedGlobally || $this->sandboxed || $this->isSourceSandboxed($source);
+        return $this->sandboxedGlobally || $this->sandboxed || 0 < $this->sandboxDepth || $this->isSourceSandboxed($source);
     }
 
     public function isSandboxedGlobally(): bool
