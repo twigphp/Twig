@@ -112,6 +112,11 @@ abstract class AbstractTwigCallable implements TwigCallableInterface
      */
     public function withDynamicArguments(string $name, string $dynamicName, array $arguments): self
     {
+        $expected = substr_count($dynamicName, '*');
+        if ($expected !== \count($arguments)) {
+            throw new \LogicException(\sprintf('The dynamic argument count does not match the wildcard count for %s "%s": expected %d, got %d.', $this->getType(), $dynamicName, $expected, \count($arguments)));
+        }
+
         $new = clone $this;
         $new->name = $name;
         $new->dynamicName = $dynamicName;
