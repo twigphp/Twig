@@ -24,7 +24,7 @@ class FilesystemLoader implements LoaderInterface
     /** Identifier of the main namespace. */
     public const MAIN_NAMESPACE = '__main__';
 
-    private const MAX_CACHED_KEYS = 1000;
+    private const MAX_CACHED_KEYS = 10000;
 
     /**
      * @var array<string, list<string>>
