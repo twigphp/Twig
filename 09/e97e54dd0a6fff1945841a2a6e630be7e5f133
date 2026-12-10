@@ -1,0 +1,15 @@
+---------------------------------------------------------------------------
+
+by keulinho at 2026-12-04T10:04:55Z
+
+I like the direction here, and the speed up is real and measurable.
+
+For shopware we ended up implementing something like this in a custom loader, see https://github.com/shopware/shopware/pull/23718.
+
+However i'm wondering if changing this in twig generally needs a bit more fine grained invalidation control.
+
+My AI found that basically the same improvement was done in twig over 13 years ago: https://github.com/twigphp/Twig/pull/1071, but that needed to be reverted, because of dynamic `setPath()` calls, after initial lookup, see https://github.com/twigphp/Twig/issues/1251
+
+The approach here is circumventing the exact same issue by adding the memoization on loader level, so when you add a path to filesystem loader, that will reset it's internal cache. However as already mentioned in the PR description when you use chainLoader changes in the chained loaders are not reflected.
+
+So while i think the change in the FilesystemLoader is totally fine, the change in the ChainLoader might introduce some issues downstream. At least i think a way to build custom invalidations is needed for the chainLoader, so that when you have more dynamic use cases in your applications you can hook into the system and invaldate the cache names when needed.
