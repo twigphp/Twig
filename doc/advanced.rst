@@ -278,31 +278,27 @@ Be warned that :ref:`named arguments <named-arguments>` passed to a variadic
 filter cannot be checked for validity as they will automatically end up in the
 option array.
 
+.. _dynamic-filters:
+
 Dynamic Filters
 ~~~~~~~~~~~~~~~
 
-A filter name containing the special ``*`` character is a dynamic filter and
-the ``*`` part will match any string::
+Each ``*`` in a registered filter name supplies one string argument to the PHP
+callable. Twig takes these arguments from the name used in the template, from
+left to right. A name without a ``*`` supplies no dynamic arguments.
 
-    $filter = new \Twig\TwigFilter('*_path', function ($name, $arguments) {
-        // ...
-    });
+For example, register a filter that converts a distance between units::
 
-The following filters are matched by the above defined dynamic filter:
+    $twig->addFilter(new \Twig\TwigFilter('convert_*_to_*',
+        function (string $from, string $to, float $distance) {
+            // ...
+        }
+    ));
 
-* ``product_path``
-* ``category_path``
-
-A dynamic filter can define more than one dynamic parts::
-
-    $filter = new \Twig\TwigFilter('*_path_*', function ($name, $suffix, $arguments) {
-        // ...
-    });
-
-The filter receives all dynamic part values before the normal filter arguments,
-but after the environment and the context. For instance, a call to
-``'Paris'|a_path_b()`` will result in the following arguments to be passed to the
-filter: ``('a', 'b', 'Paris')``.
+In ``{{ 5|convert_km_to_m }}``, the callable receives ``('km', 'm', 5)``.
+Only ``'km'`` and ``'m'`` are dynamic arguments. The filtered value and any
+arguments inside parentheses come after them. If the filter requests the
+environment or context, Twig passes those before the dynamic arguments.
 
 Deprecated Filters
 ~~~~~~~~~~~~~~~~~~
@@ -368,6 +364,8 @@ an instance of ``\Twig\TwigFunction``::
 
 Functions support the same features as filters, except for the ``pre_escape``
 and ``preserves_safety`` options.
+
+Functions support :ref:`wildcards in their names <dynamic-filters>` too.
 
 Tests
 -----
@@ -443,7 +441,7 @@ various other arguments that have been provided to your test.
 
 If you want to pass a variable number of positional or named arguments to the
 test, set the ``is_variadic`` option to ``true``. Tests support dynamic
-names (see dynamic filters for the syntax).
+names (see :ref:`dynamic filters <dynamic-filters>` for the syntax).
 
 Tags
 ----

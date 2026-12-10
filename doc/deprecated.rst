@@ -529,6 +529,11 @@ Environment
 Functions/Filters/Tests
 -----------------------
 
+* As of Twig 3.32, ``withDynamicArguments()`` deprecates passing a list of
+  captures whose length differs from the number of wildcards in the pattern.
+  Pass one entry in ``$arguments`` for each ``*`` in ``$dynamicName``, or an
+  empty list for a fixed name.
+
 * The ``deprecated``, ``deprecating_package``, ``alternative`` options on Twig
   functions/filters/Tests are deprecated as of Twig 3.15, and will be removed
   in Twig 4.0. Use the ``deprecation_info`` option instead:
