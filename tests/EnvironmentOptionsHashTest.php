@@ -14,14 +14,17 @@ namespace Twig\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
+use Twig\Error\SyntaxError;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\EscaperExtension;
 use Twig\Extension\SandboxExtension;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Node;
 use Twig\Node\TextNode;
+use Twig\NodeVisitor\NodeVisitorInterface;
 use Twig\Sandbox\SecurityNotAllowedFilterError;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
+use Twig\Sandbox\SecurityNotAllowedMethodError;
 use Twig\Sandbox\SecurityNotAllowedTagError;
 use Twig\Sandbox\SecurityNotAllowedTestError;
 use Twig\Sandbox\SecurityPolicy;
@@ -297,28 +300,200 @@ class EnvironmentOptionsHashTest extends TestCase
 
         try {
             $first = $this->createSandboxedEnvironment($loader, $cache, ['safe_upper', 'escape'], ['dynamic'], 'html');
-            $first->addFunction(new TwigFunction('dynamic', EnvironmentOptionsHashCallables::first(...)));
+            $first->addFunction(new TwigFunction('dynamic', static fn (): string => 'first'));
             $first->addFilter(new TwigFilter('safe_upper', 'strtoupper', ['is_safe_callback' => static fn (Node $arguments): array => ['html']]));
 
             $second = $this->createSandboxedEnvironment($loader, $cache, ['safe_upper', 'escape'], ['dynamic'], 'html');
-            $second->addFunction(new TwigFunction('dynamic', EnvironmentOptionsHashCallables::equivalent(...)));
+            $second->addFunction(new TwigFunction('dynamic', static fn (): string => 'second'));
             $second->addFilter(new TwigFilter('safe_upper', 'strtoupper', ['is_safe_callback' => static fn (Node $arguments): array => ['html']]));
 
             $this->assertSame($first->getTemplateClass('index'), $second->getTemplateClass('index'));
             $this->assertSame('first <B>', $first->render('index'));
-            $this->assertSame('first <B>', $second->render('index'));
+            $this->assertSame('second <B>', $second->render('index'));
         } finally {
             FilesystemHelper::removeDir($cache);
         }
     }
 
+    /**
+     * @dataProvider provideDirectCallableTargets
+     */
+    #[DataProvider('provideDirectCallableTargets')]
+    public function testStagedDirectCallableTargetsArePartOfTheTemplateClass(\Closure|string $first, \Closure|string $second): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ change_case("Word") }}']);
+        $lower = new Environment($loader);
+        $lower->addFunction(new TwigFunction('change_case', $first));
+        $upper = new Environment($loader);
+        $upper->addFunction(new TwigFunction('change_case', $second));
+
+        $this->assertSame('word', $lower->render('index'));
+        $this->assertSame('WORD', $upper->render('index'));
+    }
+
+    public static function provideDirectCallableTargets(): iterable
+    {
+        yield 'named PHP functions' => ['strtolower', 'strtoupper'];
+        yield 'first-class static method callables' => [EnvironmentOptionsHashCallables::lower(...), EnvironmentOptionsHashCallables::upper(...)];
+    }
+
+    public function testNamedFunctionAndFirstClassCallableCanAcceptDifferentArguments(): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ numbers(low: 1, high: 3)|join(",") }}']);
+        $named = new Environment($loader);
+        $named->addFunction(new TwigFunction('numbers', 'range'));
+        $firstClass = new Environment($loader);
+        $firstClass->addFunction(new TwigFunction('numbers', \range(...)));
+
+        $this->assertSame('1,2,3', $named->render('index'));
+        $this->expectException(SyntaxError::class);
+        $this->expectExceptionMessage('Value for argument "start" is required');
+        $firstClass->render('index');
+    }
+
+    public function testLoadingAnUnrelatedTemplateDoesNotAutoloadNamedTargets(): void
+    {
+        $class = __NAMESPACE__.'\\EnvironmentOptionsHashUnusedRuntime';
+        $autoloaded = [];
+        $autoload = static function (string $name) use (&$autoloaded, $class): void {
+            if ($class === $name) {
+                $autoloaded[] = $name;
+            }
+        };
+        $twig = new Environment(new ArrayLoader(['index' => 'plain text']));
+        $twig->addFunction(new TwigFunction('unused', [$class, 'label']));
+
+        spl_autoload_register($autoload);
+        try {
+            $this->assertSame('plain text', $twig->render('index'));
+            $this->assertSame([], $autoloaded);
+        } finally {
+            spl_autoload_unregister($autoload);
+        }
+    }
+
+    /**
+     * @dataProvider provideStagedDefinitionsThatChangeTheCompiledCode
+     */
+    #[DataProvider('provideStagedDefinitionsThatChangeTheCompiledCode')]
+    public function testStagedDefinitionsArePartOfTheTemplateClass(string $template, \Closure $register, string $first, string $second): void
+    {
+        $loader = new ArrayLoader(['index' => $template]);
+        $firstTwig = new Environment($loader, ['autoescape' => 'html']);
+        $register($firstTwig, true);
+        $secondTwig = new Environment($loader, ['autoescape' => 'html']);
+        $register($secondTwig, false);
+
+        $this->assertNotSame($firstTwig->getTemplateClass('index'), $secondTwig->getTemplateClass('index'));
+        $this->assertSame($first, $firstTwig->render('index', ['value' => '<b>']));
+        $this->assertSame($second, $secondTwig->render('index', ['value' => '<b>']));
+    }
+
+    public static function provideStagedDefinitionsThatChangeTheCompiledCode(): iterable
+    {
+        yield 'is_safe of a filter' => [
+            '{{ value|mark }}',
+            static fn (Environment $twig, bool $safe) => $twig->addFilter(new TwigFilter('mark', 'trim', $safe ? ['is_safe' => ['html']] : [])),
+            '<b>',
+            '&lt;b&gt;',
+        ];
+        yield 'is_safe of a function' => [
+            '{{ markup() }}',
+            static fn (Environment $twig, bool $safe) => $twig->addFunction(new TwigFunction('markup', static fn (): string => '<b>', $safe ? ['is_safe' => ['html']] : [])),
+            '<b>',
+            '&lt;b&gt;',
+        ];
+        yield 'pre_escape of a filter' => [
+            '{{ value|mark }}',
+            static fn (Environment $twig, bool $preEscape) => $twig->addFilter(new TwigFilter('mark', 'trim', ['is_safe' => ['html']] + ($preEscape ? ['pre_escape' => 'html'] : []))),
+            '&lt;b&gt;',
+            '<b>',
+        ];
+        yield 'needs_environment of a function' => [
+            '{{ first_argument() }}',
+            static fn (Environment $twig, bool $needsEnvironment) => $twig->addFunction(new TwigFunction('first_argument', static fn ($argument = null): string => get_debug_type($argument), ['needs_environment' => $needsEnvironment])),
+            Environment::class,
+            'null',
+        ];
+    }
+
+    public function testStagedWildcardRegistrationOrderIsPartOfTheTemplateClass(): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ greet_world() }}']);
+        $prefix = new TwigFunction('greet_*', static fn (string $part): string => 'hello '.$part);
+        $suffix = new TwigFunction('*_world', static fn (string $part): string => $part.' world');
+
+        $prefixFirst = new Environment($loader);
+        $prefixFirst->addFunction($prefix);
+        $prefixFirst->addFunction($suffix);
+        $suffixFirst = new Environment($loader);
+        $suffixFirst->addFunction($suffix);
+        $suffixFirst->addFunction($prefix);
+
+        $this->assertSame('hello world', $prefixFirst->render('index'));
+        $this->assertSame('greet world', $suffixFirst->render('index'));
+    }
+
+    public function testParameterTypesOfStagedCallablesArePartOfTheTemplateClass(): void
+    {
+        $cache = $this->createCacheDirectory();
+        $loader = new ArrayLoader(['index' => '{{ value|show }}']);
+
+        try {
+            $int = $this->createSandboxedEnvironment($loader, $cache, ['show']);
+            $int->addFilter(new TwigFilter('show', static fn (int $value): string => (string) $value));
+            $string = $this->createSandboxedEnvironment($loader, $cache, ['show']);
+            $string->addFilter(new TwigFilter('show', static fn (string $value): string => $value));
+
+            $this->assertNotSame($int->getTemplateClass('index'), $string->getTemplateClass('index'));
+            $this->assertSame('1', $int->render('index', ['value' => 1]));
+
+            $this->expectException(SecurityNotAllowedMethodError::class);
+            $string->render('index', ['value' => new EnvironmentOptionsHashStringable()]);
+        } finally {
+            FilesystemHelper::removeDir($cache);
+        }
+    }
+
+    public function testLoadingAnUnrelatedTemplateDoesNotEvaluateParameterDefaults(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => 'plain text']));
+        $twig->addFunction(new TwigFunction('unused', static fn (EnvironmentOptionsHashUnusedDefault $value = new EnvironmentOptionsHashUnusedDefault()): string => 'unused'));
+
+        $this->assertSame('plain text', $twig->render('index'));
+    }
+
+    public function testStagingADefinitionChangesTheTemplateClass(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => '{{ "<b>"|mark }}']), ['autoescape' => 'html']);
+        $classes = [$twig->getTemplateClass('index')];
+
+        $twig->addFilter(new TwigFilter('mark', 'trim'));
+        $classes[] = $twig->getTemplateClass('index');
+        $twig->addFunction(new TwigFunction('markup', 'trim'));
+        $classes[] = $twig->getTemplateClass('index');
+        $twig->addTest(new TwigTest('marked', 'is_string'));
+        $classes[] = $twig->getTemplateClass('index');
+        $twig->addTokenParser(new EnvironmentOptionsHashTokenParser(false));
+        $classes[] = $twig->getTemplateClass('index');
+        $twig->addNodeVisitor(new EnvironmentOptionsHashNodeVisitor());
+        $classes[] = $twig->getTemplateClass('index');
+
+        $this->assertSame($classes, array_unique($classes));
+    }
+
     public function testEquivalentConfigurationIsDeterministicAcrossProcesses(): void
     {
-        $first = $this->runFixtureProcess();
-        $second = $this->runFixtureProcess();
+        $first = $this->runFixtureProcess('environment_options_hash.php');
+        $second = $this->runFixtureProcess('environment_options_hash.php');
 
         $this->assertSame($first, $second);
         $this->assertMatchesRegularExpression('/^__TwigTemplate_[a-f0-9]+$/', $first);
+    }
+
+    public function testComputingTheTemplateClassDoesNotRequireIniSet(): void
+    {
+        $this->assertSame('plain text', $this->runFixtureProcess('environment_options_hash_without_ini_set.php', ['-d', 'disable_functions=ini_set']));
     }
 
     private function createCacheDirectory(): string
@@ -340,9 +515,9 @@ class EnvironmentOptionsHashTest extends TestCase
         return $twig;
     }
 
-    private function runFixtureProcess(): string
+    private function runFixtureProcess(string $fixture, array $phpOptions = []): string
     {
-        $process = proc_open([\PHP_BINARY, __DIR__.'/Fixtures/environment_options_hash.php'], [
+        $process = proc_open([\PHP_BINARY, ...$phpOptions, __DIR__.'/Fixtures/'.$fixture], [
             ['pipe', 'r'],
             ['pipe', 'w'],
             ['pipe', 'w'],
@@ -373,14 +548,14 @@ final class EnvironmentOptionsHashCallables
         return false;
     }
 
-    public static function first(): string
+    public static function lower(string $value): string
     {
-        return 'first';
+        return strtolower($value);
     }
 
-    public static function equivalent(): string
+    public static function upper(string $value): string
     {
-        return 'first';
+        return strtoupper($value);
     }
 }
 
@@ -542,5 +717,39 @@ final class EnvironmentOptionsHashTokenParser extends AbstractTokenParser
     public function isAlwaysAllowedInSandbox(): bool
     {
         return $this->alwaysAllowed;
+    }
+}
+
+final class EnvironmentOptionsHashStringable
+{
+    public function __toString(): string
+    {
+        return 'secret';
+    }
+}
+
+final class EnvironmentOptionsHashUnusedDefault
+{
+    public function __construct()
+    {
+        throw new \RuntimeException('The unused parameter default must not be evaluated.');
+    }
+}
+
+final class EnvironmentOptionsHashNodeVisitor implements NodeVisitorInterface
+{
+    public function enterNode(Node $node, Environment $env): Node
+    {
+        return $node;
+    }
+
+    public function leaveNode(Node $node, Environment $env): ?Node
+    {
+        return $node;
+    }
+
+    public function getPriority(): int
+    {
+        return 0;
     }
 }
