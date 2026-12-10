@@ -24,6 +24,8 @@ class FilesystemLoader implements LoaderInterface
     /** Identifier of the main namespace. */
     public const MAIN_NAMESPACE = '__main__';
 
+    private const MAX_CACHED_KEYS = 1000;
+
     /**
      * @var array<string, list<string>>
      */
@@ -157,10 +159,14 @@ class FilesystemLoader implements LoaderInterface
         }
         $len = \strlen($this->rootPath);
         if (0 === strncmp($this->rootPath, $path, $len)) {
-            return $this->cacheKeyCache[$name] = substr($path, $len);
+            $path = substr($path, $len);
         }
 
-        return $this->cacheKeyCache[$name] = $path;
+        if (\count($this->cacheKeyCache) < self::MAX_CACHED_KEYS) {
+            $this->cacheKeyCache[$name] = $path;
+        }
+
+        return $path;
     }
 
     /**

@@ -129,6 +129,21 @@ class FilesystemTest extends TestCase
         $this->assertSame('normal_final/index.html', str_replace('\\', '/', $loader->getCacheKey('index.html')));
     }
 
+    public function testGetCacheKeyStopsCachingNewNamesWhenFull(): void
+    {
+        $loader = $this->getMockBuilder(FilesystemLoader::class)->onlyMethods(['findTemplate'])->getMock();
+        $loader->expects($this->exactly(1002))->method('findTemplate')->willReturnArgument(0);
+
+        for ($i = 0; $i < 1000; ++$i) {
+            $loader->getCacheKey('template-'.$i.'.html');
+        }
+
+        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
+        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
+        $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
+        $this->assertSame('template-999.html', $loader->getCacheKey('template-999.html'));
+    }
+
     public static function getBasePaths()
     {
         return [
