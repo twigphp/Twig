@@ -1,0 +1,23 @@
+--TEST--
+"with" tag with "only" does not give access to the loops around it
+--TEMPLATE--
+{% for key, item in [1] %}
+  {%- with {foo: 'foo'} only %}
+    {{- foo }}, {{ key is defined ? 'defined' : 'not defined' }}, {{ item|default('default') }}, {{ loop.index|default('no loop') }}
+    {%- for item in [2] %}, {{ item }} {{ loop.index }}{% endfor %}
+  {%- endwith %}, {{ item }} {{ loop.index }}
+{%- endfor %}
+
+{% for key, item in [1] %}
+  {%- with {foo: 'foo'} only %}{% for foo in [2] %}{{ foo }}, {{ item|default('default') }}{% endfor %}{% endwith %}, {{ item }}
+{%- endfor %}
+
+{% for item in [1] %}
+  {%- with {foo: 'foo'} only %}{% with {bar: item|default('default')} only %}{{ bar }}{% endwith %}{% endwith %}, {{ item }}
+{%- endfor %}
+--DATA--
+return []
+--EXPECT--
+foo, not defined, default, no loop, 2 1, 1 1
+2, default, 1
+default, 1
