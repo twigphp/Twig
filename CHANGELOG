@@ -7,6 +7,7 @@
  * Add the `true` and `false` tests
  * Fix `html_cva()` ignoring default variants when resolving compound variants
  * Add `BlockChain::getBlockSource()` to locate a block's definition
+ * Read a non-null attribute only once with the `??` operator
  * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
  * Fix the `join` filter throwing a `TypeError` for a single `null` element when a last-pair separator is given
 

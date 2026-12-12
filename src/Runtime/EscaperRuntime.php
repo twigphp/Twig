@@ -29,6 +29,13 @@ final class EscaperRuntime implements RuntimeExtensionInterface
         'html_attr_relaxed' => ['html'],
     ];
 
+    /**
+     * Strategies that return non-string values unchanged, null included.
+     *
+     * @internal
+     */
+    public const NON_STRING_PASSTHROUGH_STRATEGIES = ['html', 'js', 'css', 'html_attr', 'html_attr_relaxed', 'url'];
+
     private const HTML_ATTR_RELAXED_SAFE_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.-_:@[]';
     private const HTML_SPECIAL_CHARS = ['&' => '&amp;', '"' => '&quot;', '\'' => '&#039;', '<' => '&lt;', '>' => '&gt;'];
 
@@ -143,7 +150,7 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                 }
 
                 $string = (string) $string;
-            } elseif (\in_array($strategy, ['html', 'js', 'css', 'html_attr', 'html_attr_relaxed', 'url'], true)) {
+            } elseif (\in_array($strategy, self::NON_STRING_PASSTHROUGH_STRATEGIES, true)) {
                 // we return the input as is (which can be of any type)
                 return $string;
             }

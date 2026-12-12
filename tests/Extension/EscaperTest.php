@@ -86,6 +86,14 @@ class EscaperTest extends TestCase
         $this->assertSame('foo**ISO-8859-1**UTF-8**again', $env2->getRuntime(EscaperRuntime::class)->escape('foo', 'foo', 'ISO-8859-1'));
     }
 
+    public function testNullCoalesceChecksForNullBeforeCustomEscaping(): void
+    {
+        $twig = new Environment(new ArrayLoader(), ['autoescape' => 'custom']);
+        $twig->getRuntime(EscaperRuntime::class)->setEscaper('custom', static fn ($value) => '['.$value.']');
+
+        $this->assertSame('[fallback]', $twig->createTemplate('{{ item.name ?? other }}')->render(['item' => ['name' => null], 'other' => 'fallback']));
+    }
+
     /**
      * @group legacy
      */
