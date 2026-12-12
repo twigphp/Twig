@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------
+
+by OskarStark at 2026-12-09T22:04:32Z
+
+Thanks @stof, all three done:
+
+* moved to a new `twig/clock-extra` package (`extra/clock-extra`) that requires `psr/clock`, added to the split config and the CI matrix; `twig/extra-bundle` registers it with the PSR-20 clock of the container and suggests the package for `now`/`today`. As FrameworkBundle only defines that clock when `symfony/clock` is installed, the clock is optional and the extension falls back to the system time without it
+* `ClockExtension` now extends `AttributeExtension`: it still works with `addExtension(new ClockExtension($clock))`, and as `new AttributeExtension(ClockExtension::class)` with a runtime loader it is only created when a template calls one of the functions (covered by a test)
+* the doc now reads "the current day of a PSR-20 clock at midnight in the timezone of the core extension" (same for `now`)
