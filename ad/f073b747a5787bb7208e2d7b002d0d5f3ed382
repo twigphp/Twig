@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------
+
+by Kocal at 2026-11-25T12:12:46Z
+
+PR rebased and conflicts fixed
+
+---------------------------------------------------------------------------
+
+by fabpot at 2026-12-12T17:15:59Z
+
+Thanks for the PR! I dropped the fast paths because the `join()` optimization didn’t show a measurable speedup on the pages I tested. I kept the `join()` tests for sparse keys, a singleton with a distinct `and` separator, and iterators that yield duplicate keys.
