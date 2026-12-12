@@ -11,6 +11,7 @@
 
 namespace Twig\Extra\Clock\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Twig\Environment;
@@ -41,6 +42,29 @@ class ClockExtensionTest extends TestCase
 
         $this->assertSame('2026-03-14T00:00:00.000000+00:00', $twig->getExtension(ClockExtension::class)->today($twig)->format('Y-m-d\TH:i:s.uP'));
         $this->assertSame('2026-03-14 00:00:00', $twig->createTemplate('{{ today()|date("Y-m-d H:i:s") }}')->render());
+    }
+
+    #[DataProvider('provideDaysWithAMidnightTransition')]
+    public function testTodayReturnsTheStartOfTheLocalDay(string $time, string $expected): void
+    {
+        $twig = $this->createEnvironment(new FrozenClock(new \DateTimeImmutable($time)), 'America/Havana');
+
+        $this->assertSame($expected, $twig->createTemplate('{{ today()|date("c") }}')->render());
+    }
+
+    public static function provideDaysWithAMidnightTransition(): iterable
+    {
+        yield 'first midnight' => ['2024-11-03 04:45 UTC', '2024-11-03T00:00:00-04:00'];
+        yield 'second midnight' => ['2024-11-03 05:45 UTC', '2024-11-03T00:00:00-04:00'];
+        yield 'noon after a repeated midnight' => ['2024-11-03 17:00 UTC', '2024-11-03T00:00:00-04:00'];
+        yield 'skipped midnight' => ['2024-03-10 17:00 UTC', '2024-03-10T01:00:00-04:00'];
+    }
+
+    public function testTodaySupportsFixedOffsetTimezones(): void
+    {
+        $twig = $this->createEnvironment(new FrozenClock(new \DateTimeImmutable('2026-03-14 23:30 UTC')), '+05:30');
+
+        $this->assertSame('2026-03-15T00:00:00+05:30', $twig->createTemplate('{{ today()|date("c") }}')->render());
     }
 
     public function testDatesAreReturnedInTheTimezoneOfTwig(): void

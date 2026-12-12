@@ -5,8 +5,8 @@
 
     The ``today`` function was added in Twig 3.32.
 
-The ``today`` function returns, as a ``\DateTimeImmutable``, the current day of
-a `PSR-20`_ clock at midnight in the timezone of the core extension:
+The ``today`` function returns, as a ``\DateTimeImmutable``, the start of the
+current day of a `PSR-20`_ clock in the timezone of the core extension:
 
 .. code-block:: twig
 
@@ -16,6 +16,8 @@ a `PSR-20`_ clock at midnight in the timezone of the core extension:
 
 The timezone of the core extension decides when a day starts: with
 ``Europe/Paris``, ``today()`` already returns the next day at 23:30 UTC.
+If midnight occurs twice, ``today()`` returns the first occurrence. If midnight
+is skipped, it returns the first valid time on that date.
 
 .. note::
 

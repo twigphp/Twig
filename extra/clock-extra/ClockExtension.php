@@ -47,11 +47,26 @@ final class ClockExtension extends AttributeExtension
     }
 
     /**
-     * Returns the current day of the clock, at midnight.
+     * Returns the start of the current day of the clock.
      */
     #[AsTwigFunction('today')]
     public function today(Environment $env): \DateTimeImmutable
     {
-        return $this->now($env)->setTime(0, 0);
+        $now = $this->now($env);
+        $midnight = (new \DateTimeImmutable('@0'))->setDate((int) $now->format('Y'), (int) $now->format('n'), (int) $now->format('j'))->getTimestamp();
+        $nextMidnight = $midnight + 86400;
+
+        // IANA offsets are less than a day, so the first instant must fall within this window
+        $transitions = $now->getTimezone()->getTransitions($midnight - 86400, $nextMidnight);
+        foreach ($transitions ?: [] as $i => $transition) {
+            $start = max($transition['ts'], $midnight - $transition['offset']);
+            $end = min($transitions[$i + 1]['ts'] ?? $nextMidnight, $nextMidnight - $transition['offset']);
+
+            if ($start < $end) {
+                return $now->setTimestamp($start);
+            }
+        }
+
+        return $now->setTime(0, 0);
     }
 }
