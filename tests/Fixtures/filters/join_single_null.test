@@ -1,0 +1,14 @@
+--TEST--
+"join" filter with a single null element and a last-pair separator
+--TEMPLATE--
+[{{ [null]|join(', ') }}]
+[{{ [null]|join(', ', ' and ') }}]
+[{{ {a: null}|join(', ', ' and ') }}]
+[{{ [null, 'a']|join(', ', ' and ') }}]
+--DATA--
+return []
+--EXPECT--
+[]
+[]
+[]
+[ and a]

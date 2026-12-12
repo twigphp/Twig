@@ -854,7 +854,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if (1 === \count($value)) {
-            return $value[0];
+            return (string) $value[0];
         }
 
         return implode($glue, \array_slice($value, 0, -1)).$and.$value[\count($value) - 1];
