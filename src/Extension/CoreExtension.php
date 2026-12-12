@@ -517,9 +517,9 @@ final class CoreExtension extends AbstractExtension
      *
      *   {{ post.published_at|date("m/d/Y") }}
      *
-     * @param \DateTimeInterface|\DateInterval|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param string|null                                      $format   The target format, null to use the default
-     * @param \DateTimeZone|string|false|null                  $timezone The target timezone, null to use the default, false to leave unchanged
+     * @param \DateTimeInterface|\DateInterval|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param string|null                                            $format   The target format, null to use the default
+     * @param \DateTimeZone|string|false|null                        $timezone The target timezone, null to use the default, false to leave unchanged
      */
     public function formatDate($date, $format = null, $timezone = null): string
     {
@@ -540,8 +540,8 @@ final class CoreExtension extends AbstractExtension
      *
      *   {{ post.published_at|date_modify("-1day")|date("m/d/Y") }}
      *
-     * @param \DateTimeInterface|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param string                             $modifier A modifier string
+     * @param \DateTimeInterface|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param string                                   $modifier A modifier string
      *
      * @return \DateTime|\DateTimeImmutable
      *
@@ -579,8 +579,8 @@ final class CoreExtension extends AbstractExtension
      *      {# do something #}
      *    {% endif %}
      *
-     * @param \DateTimeInterface|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param \DateTimeZone|string|false|null    $timezone The target timezone, null to use the default, false to leave unchanged
+     * @param \DateTimeInterface|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param \DateTimeZone|string|false|null          $timezone The target timezone, null to use the default, false to leave unchanged
      *
      * @return \DateTime|\DateTimeImmutable
      */
@@ -618,7 +618,9 @@ final class CoreExtension extends AbstractExtension
         }
 
         $asString = (string) $date;
-        if (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
+        if (\is_float($date) && is_finite($date)) {
+            $date = new \DateTime('@'.number_format($date, 6, '.', ''));
+        } elseif (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
             $date = new \DateTime('@'.$date);
         } else {
             $date = new \DateTime($date);
