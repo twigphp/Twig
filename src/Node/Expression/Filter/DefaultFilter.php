@@ -14,15 +14,17 @@ namespace Twig\Node\Expression\Filter;
 use Twig\Attribute\FirstClassTwigCallableReady;
 use Twig\Compiler;
 use Twig\Extension\CoreExtension;
+use Twig\Extension\SandboxExtension;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\ArrayExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FilterExpression;
 use Twig\Node\Expression\GetAttrExpression;
-use Twig\Node\Expression\Ternary\ConditionalTernary;
 use Twig\Node\Expression\Test\DefinedTest;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
+use Twig\Template;
 use Twig\TwigFilter;
 use Twig\TwigTest;
 
@@ -41,32 +43,79 @@ class DefaultFilter extends FilterExpression
     #[FirstClassTwigCallableReady]
     public function __construct(Node $node, TwigFilter|ConstantExpression $filter, Node $arguments, int $lineno)
     {
-        if (!$node instanceof AbstractExpression) {
-            trigger_deprecation('twig/twig', '3.15', 'Not passing a "%s" instance to the "node" argument of "%s" is deprecated ("%s" given).', AbstractExpression::class, static::class, $node::class);
-        }
-
-        if ($filter instanceof TwigFilter) {
-            $name = $filter->getName();
-            $default = new FilterExpression($node, $filter, $arguments, $node->getTemplateLine());
-        } else {
-            $name = $filter->getAttribute('value');
-            $default = new FilterExpression($node, new TwigFilter('default', [CoreExtension::class, 'default']), $arguments, $node->getTemplateLine());
-        }
-
-        if ('default' === $name && ($node instanceof ContextVariable || $node instanceof GetAttrExpression)) {
-            $test = new DefinedTest(clone $node, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $node->getTemplateLine());
-            $false = \count($arguments) ? clone $arguments->getNode('0') : new ConstantExpression('', $node->getTemplateLine());
-
-            $node = new ConditionalTernary($test, $default, $false, $node->getTemplateLine());
-        } else {
-            $node = $default;
-        }
-
         parent::__construct($node, $filter, $arguments, $lineno);
+
+        if ('default' === $this->getAttribute('name') && ($node instanceof ContextVariable || $node instanceof GetAttrExpression)) {
+            $this->setNode('test', new DefinedTest(clone $node, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $node->getTemplateLine()));
+            $this->setNode('fallback', \count($arguments) ? clone $arguments->getNode('0') : new ConstantExpression('', $node->getTemplateLine()));
+        }
     }
 
     public function compile(Compiler $compiler): void
     {
-        $compiler->subcompile($this->getNode('node'));
+        if (!$this->hasNode('test')) {
+            parent::compile($compiler);
+
+            return;
+        }
+
+        $node = $this->getNode('node');
+        $fallback = $this->getNode('fallback');
+        if (
+            GetAttrExpression::class === $node::class
+            && $node->getAttribute('optimizable')
+            && $node->hasNode('arguments')
+            && $node->getNode('arguments') instanceof ArrayExpression
+            && !\count($node->getNode('arguments'))
+            && Template::ANY_CALL === $node->getAttribute('type')
+            && ContextVariable::class === $node->getNode('node')::class
+            && $node->getNode('attribute') instanceof ConstantExpression
+            && \is_string($node->getNode('attribute')->getAttribute('value'))
+            && $fallback instanceof ConstantExpression
+            && \count($this->getNode('arguments')) <= 1
+            && !$compiler->getEnvironment()->isStrictVariables()
+            && !$compiler->getEnvironment()->hasExtension(SandboxExtension::class)
+            && $this->hasAttribute('twig_callable')
+            && [CoreExtension::class, 'default'] === $this->getAttribute('twig_callable')->getCallable()
+        ) {
+            // Non-strict lookup already returns null for missing attributes. Keep Twig's
+            // normal lookup for objects with getters, including subclasses of stdClass.
+            $var = $node->getNode('node');
+            $key = $node->getNode('attribute');
+            $compiler
+                ->raw('CoreExtension::default(is_array(')
+                ->subcompile($var)
+                ->raw(') ? (')
+                ->subcompile($var)
+                ->raw('[')
+                ->subcompile($key)
+                ->raw('] ?? null) : (\get_debug_type(')
+                ->subcompile($var)
+                ->raw(') === \stdClass::class ? (')
+                ->subcompile($var)
+                ->raw('->{')
+                ->subcompile($key)
+                ->raw('} ?? null) : CoreExtension::getAttribute($this->env, $this->source, ')
+                ->subcompile($var)
+                ->raw(', ')
+                ->subcompile($key)
+                ->raw(', lineno: ')
+                ->repr($var->getTemplateLine())
+                ->raw(')), ')
+                ->subcompile($fallback)
+                ->raw(')')
+            ;
+
+            return;
+        }
+
+        $compiler->raw('((')->subcompile($this->getNode('test'))->raw(') ? (');
+        parent::compile($compiler);
+        $compiler->raw(') : (')->subcompile($fallback)->raw('))');
+    }
+
+    public function getStringCoercedChildNames(): array
+    {
+        return $this->hasNode('fallback') ? ['node', 'arguments', 'fallback'] : ['node', 'arguments'];
     }
 }
