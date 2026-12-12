@@ -1,0 +1,13 @@
+--TEST--
+"include" function accepts an expression for "with_context" in a "for" loop
+--TEMPLATE--
+{% for item in ['a', 'b'] %}{{ include('foo.twig', with_context = flag) }}{% endfor %}
+
+{% for item in ['a', 'b'] %}{{ include('foo.twig', with_context = not flag) }}{% endfor %}
+--TEMPLATE(foo.twig)--
+{{- loop.index|default('-') -}}
+--DATA--
+return ['flag' => true]
+--EXPECT--
+12
+--

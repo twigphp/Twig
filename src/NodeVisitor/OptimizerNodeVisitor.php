@@ -172,6 +172,7 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
         elseif ($node instanceof FunctionExpression
             && 'include' === $node->getAttribute('name')
             && (!$node->getNode('arguments')->hasNode('with_context')
+                 || !$node->getNode('arguments')->getNode('with_context') instanceof ConstantExpression
                  || false !== $node->getNode('arguments')->getNode('with_context')->getAttribute('value')
             )
         ) {
