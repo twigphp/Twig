@@ -174,9 +174,14 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
             $node->setAttribute('always_defined', true);
         }
 
+        // the loop variables can be read from the whole context
+        elseif ($node instanceof ContextVariable && '_context' === $node->getAttribute('name')) {
+            $this->addLoopToAll();
+        }
+
         // block reference
         elseif ($node instanceof BlockReferenceNode || $node instanceof BlockReferenceExpression) {
-            $this->addLoopToCurrent();
+            $this->addLoopToAll();
         }
 
         // include without the only attribute
