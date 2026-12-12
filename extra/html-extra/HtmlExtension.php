@@ -26,11 +26,6 @@ use Twig\TwigFunction;
 
 final class HtmlExtension extends AbstractExtension
 {
-    /**
-     * @var array<string, array<string, string>>
-     */
-    private static array $escapedNameCache = [];
-
     private $mimeTypes;
 
     public function __construct(?MimeTypes $mimeTypes = null)
@@ -203,23 +198,13 @@ final class HtmlExtension extends AbstractExtension
 
         $result = '';
         $runtime = $env->getRuntime(EscaperRuntime::class);
-        $charset = $env->getCharset();
 
         foreach ($attr as $name => $value) {
-            // a string value is already its own rendering, htmlAttrValue() would return it unchanged
             if (!\is_string($value) && null === $value = self::htmlAttrValue($name, $value)) {
                 continue;
             }
 
-            if (null === $escapedName = self::$escapedNameCache[$charset][$name] ?? null) {
-                if (\count(self::$escapedNameCache[$charset] ?? []) >= 1000) {
-                    self::$escapedNameCache[$charset] = [];
-                }
-
-                $escapedName = self::$escapedNameCache[$charset][$name] = $runtime->escape($name, 'html_attr_relaxed');
-            }
-
-            $result .= $escapedName.'="'.$runtime->escape($value).'" ';
+            $result .= $runtime->escape($name, 'html_attr_relaxed').'="'.$runtime->escape($value).'" ';
         }
 
         return trim($result);

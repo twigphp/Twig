@@ -18,6 +18,8 @@ use Twig\Extra\Html\HtmlAttr\AttributeValueInterface;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\HtmlExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\Runtime\EscaperRuntime;
+use Twig\RuntimeLoader\FactoryRuntimeLoader;
 
 class HtmlAttrTest extends TestCase
 {
@@ -29,6 +31,20 @@ class HtmlAttrTest extends TestCase
         $result = HtmlExtension::htmlAttr(new Environment(new ArrayLoader()), ...$inputs);
 
         self::assertEquals($expected, $result);
+    }
+
+    public function testAttributeNamesUseTheEscaperRuntimeCharset(): void
+    {
+        $utf8 = new Environment(new ArrayLoader());
+        $latin1 = new Environment(new ArrayLoader());
+        $latin1->addRuntimeLoader(new FactoryRuntimeLoader([
+            EscaperRuntime::class => static fn () => new EscaperRuntime('ISO-8859-1'),
+        ]));
+
+        $attributes = ['data-café' => 'menu'];
+
+        self::assertSame('data-caf&#x00E9;="menu"', HtmlExtension::htmlAttr($utf8, $attributes));
+        self::assertSame('data-caf&#x00C3;&#x00A9;="menu"', HtmlExtension::htmlAttr($latin1, $attributes));
     }
 
     public static function htmlAttrProvider(): \Generator
