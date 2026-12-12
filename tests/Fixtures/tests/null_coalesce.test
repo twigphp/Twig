@@ -10,6 +10,10 @@ Twig supports the ?? operator
 {{ foo.bar.baz.missing ?? 'OK' }}
 {{ foo['bar'] ?? 'KO' }}
 {{ foo['missing'] ?? 'OK' }}
+{{ values.zero ?? 'KO' }}
+[{{ values.empty ?? 'KO' }}]
+{{ (values.disabled ?? true) ? 'KO' : 'OK' }}
+{{ values.missing ?? values.nothing ?? foo.bar }}
 {{ nope ?? (nada ?? 'OK') }}
 {{ 1 + (nope ?? (nada ?? 2)) }}
 {{ 1 + (nope ?? 3) + (nada ?? 2) }}
@@ -17,7 +21,7 @@ Twig supports the ?? operator
 {{ obj.empty() ?? 'KO' }}
 {{ tag ?? 'KO' }}
 --DATA--
-return ['bar' => 'OK', 'foo' => ['bar' => 'OK'], 'obj' => new Twig\Tests\TwigTestFoo(), 'tag' => '<br>']
+return ['values' => ['zero' => 0, 'empty' => '', 'disabled' => false, 'nothing' => null], 'bar' => 'OK', 'foo' => ['bar' => 'OK'], 'obj' => new Twig\Tests\TwigTestFoo(), 'tag' => '<br>']
 --EXPECT--
 OK
 OK
@@ -26,6 +30,10 @@ OK
 OK
 OK
 OK
+OK
+OK
+0
+[]
 OK
 OK
 OK

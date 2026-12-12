@@ -1,0 +1,37 @@
+--TEST--
+The ?? operator reads a defined attribute once and evaluates the fallback lazily
+--TEMPLATE--
+{{ item.name ?? item.fallback }}
+{{ item.empty ?? item.fallback }}
+{{ item.missing ?? item.fallback }}
+{{ item.calls }}
+--DATA--
+return ['item' => new class {
+    public string $calls = '';
+
+    public function getName(): string
+    {
+        $this->calls .= 'N';
+
+        return '<name>';
+    }
+
+    public function getEmpty(): ?string
+    {
+        $this->calls .= 'E';
+
+        return null;
+    }
+
+    public function getFallback(): string
+    {
+        $this->calls .= 'F';
+
+        return '<fallback>';
+    }
+}]
+--EXPECT--
+&lt;name&gt;
+&lt;fallback&gt;
+&lt;fallback&gt;
+NEFF
