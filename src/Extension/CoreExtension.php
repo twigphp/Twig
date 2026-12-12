@@ -1207,7 +1207,7 @@ final class CoreExtension extends AbstractExtension
 
         // A valid pattern can hit a PCRE limit on the empty subject used during compilation.
         if (false === $result && null === $lineno) {
-            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: %s.', $regexp, preg_last_error_msg()));
+            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: "%s".', $regexp, preg_last_error_msg()));
         }
 
         return (int) $result;
@@ -1291,7 +1291,7 @@ final class CoreExtension extends AbstractExtension
     private static function splitIntoCharacters(string $string, string $name): array
     {
         if (false === preg_match_all('/./us', $string, $matches)) {
-            throw new RuntimeError(\sprintf('Unable to split the string passed to "%s" into characters: %s.', $name, preg_last_error_msg()));
+            throw new RuntimeError(\sprintf('Unable to split the string passed to "%s" into characters: "%s".', $name, preg_last_error_msg()));
         }
 
         return $matches[0] ?: [''];
