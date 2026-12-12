@@ -17,13 +17,19 @@
 {{ {"a": "w", "b": "x", "c": "y", "d": "z"}|join }}
 {{ {"a": "w", "b": "x", "c": "y", "d": "z"}|join(',') }}
 {{ {"a": "w", "b": "x", "c": "y", "d": "z"}|join(',','-') }}
+{{ {8: "first", 2: "middle", 5: "last"}|join(', ', ' and ') }}
+{{ {8: 12}|join(', ', ' and ') }}
+{{ repeated_keys|join(', ', ' and ') }}
 
 {{ "abc"|join(',') }}
 {{ 12|join(',', ' and ') }}
 {{ null|join(',') }}
 {{ false|join(',') }}
 --DATA--
-return ['foo' => new Twig\Tests\TwigTestFoo(), 'bar' => new \ArrayObject([3, 4])]
+return ['foo' => new Twig\Tests\TwigTestFoo(), 'bar' => new \ArrayObject([3, 4]), 'repeated_keys' => (static function (): \Generator {
+    yield 'same' => 'one';
+    yield 'same' => 'two';
+})()]
 --EXPECT--
 foo, bar
 1, 2
@@ -41,6 +47,9 @@ hello
 wxyz
 w,x,y,z
 w,x,y-z
+first, middle and last
+12
+one and two
 
 abc
 12
