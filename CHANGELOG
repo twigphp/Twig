@@ -7,6 +7,7 @@
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
  * Add the `true` and `false` tests
  * Fix `html_cva()` ignoring default variants when resolving compound variants
+ * Fix `IntlExtension` using the style and locale of a number formatter prototype to format currencies, percentages, and numbers of other locales
  * Add `BlockChain::getBlockSource()` to locate a block's definition
  * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
  * Fix the `join` filter throwing a `TypeError` for a single `null` element when a last-pair separator is given
