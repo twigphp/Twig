@@ -193,6 +193,8 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
             )
         ) {
             $this->addLoopToAll();
+        } elseif ($node instanceof ParentExpression) {
+            $this->addLoopToAll();
         }
 
         // the loop variable is referenced via an attribute
