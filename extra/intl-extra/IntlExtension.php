@@ -748,6 +748,11 @@ final class IntlExtension extends AbstractExtension
     {
         $attrs = [];
         foreach (self::NUMBER_ATTRIBUTES as $name => $const) {
+            // these aliases read the minimum but set both bounds, so the bounds are read instead
+            if ('integer_digit' === $name || 'fraction_digit' === $name) {
+                continue;
+            }
+
             $value = $formatter->getAttribute($const);
             if ('rounding_mode' === $name) {
                 $value = array_search($value, self::NUMBER_ROUNDING_ATTRIBUTES, true);

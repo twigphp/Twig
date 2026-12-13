@@ -330,6 +330,17 @@ class IntlExtensionTest extends TestCase
         $this->assertSame("1'234.56", $ext->formatNumber(1234.56));
     }
 
+    public function testNumberFormatterProtoMinimumDigitsKeepTheMaximum(): void
+    {
+        $proto = new \NumberFormatter('en_US', \NumberFormatter::DECIMAL);
+        $proto->setAttribute(\NumberFormatter::MIN_INTEGER_DIGITS, 2);
+        $proto->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 2);
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('07.50', $ext->formatNumber(7.5));
+        $this->assertSame('123.456', $ext->formatNumber(123.456));
+    }
+
     public function testNumberFormatterProtoWithPattern(): void
     {
         $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00 kg'));
