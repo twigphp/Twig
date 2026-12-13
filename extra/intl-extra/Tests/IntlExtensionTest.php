@@ -341,6 +341,19 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('123.456', $ext->formatNumber(123.456));
     }
 
+    public function testNumberFormatterProtoCurrencyCodeIsOnlyUsedAsTheDefaultCurrency(): void
+    {
+        $proto = new \NumberFormatter('en_US', \NumberFormatter::CURRENCY);
+        $proto->setTextAttribute(\NumberFormatter::CURRENCY_CODE, 'EUR');
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('1,234.567', $ext->formatNumber(1234.567));
+        $this->assertSame('26%', $ext->formatNumber(0.256, [], 'percent'));
+        $this->assertSame('-$1,234.50', $ext->formatCurrency(-1234.5, 'USD'));
+        $this->assertSame('€5.00', $ext->formatNumber(5, [], 'currency'));
+        $this->assertSame('€1,234.50', $ext->formatCurrency(1234.5, 'EUR', [], 'en_GB'));
+    }
+
     public function testNumberFormatterProtoWithPattern(): void
     {
         $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00 kg'));
