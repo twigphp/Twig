@@ -11,6 +11,7 @@
 
 namespace Twig\Extra\Intl\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -297,6 +298,41 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('-$1,234.50', $ext->formatCurrency(-1234.5, 'USD'));
         $this->assertSame('€5.00', $ext->formatNumber(5, [], 'currency'));
         $this->assertSame('€1,234.50', $ext->formatCurrency(1234.5, 'EUR', [], 'en_GB'));
+    }
+
+    /**
+     * @dataProvider getCurrencyCodes
+     */
+    #[DataProvider('getCurrencyCodes')]
+    public function testNumberFormatterProtoCurrencyWithoutSymbol(string $currencyCode): void
+    {
+        $proto = new \NumberFormatter('en_US', \NumberFormatter::CURRENCY);
+        $proto->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $currencyCode);
+        $proto->setTextAttribute(\NumberFormatter::POSITIVE_PREFIX, '');
+        $proto->setTextAttribute(\NumberFormatter::NEGATIVE_PREFIX, '-');
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('1.50', $ext->formatCurrency(1.5, 'EUR'));
+        $this->assertSame('-1.50', $ext->formatCurrency(-1.5, 'EUR'));
+        $this->assertSame('1,234.567', $ext->formatNumber(1234.567));
+        $this->assertSame('26%', $ext->formatNumber(0.256, [], 'percent'));
+    }
+
+    public static function getCurrencyCodes(): iterable
+    {
+        yield 'default currency' => ['USD'];
+        yield 'other currency' => ['EUR'];
+    }
+
+    public function testNumberFormatterProtoAffixesOnlyApplyToItsStyle(): void
+    {
+        $proto = new \NumberFormatter('de_DE', \NumberFormatter::CURRENCY);
+        $proto->setTextAttribute(\NumberFormatter::POSITIVE_SUFFIX, '');
+        $proto->setTextAttribute(\NumberFormatter::NEGATIVE_SUFFIX, '');
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('1.234,50', $ext->formatCurrency(1234.5, 'EUR'));
+        $this->assertSame((new \NumberFormatter('de_DE', \NumberFormatter::PERCENT))->format(0.256), $ext->formatNumber(0.256, [], 'percent'));
     }
 
     public function testNumberFormatterProtoWithPattern(): void
