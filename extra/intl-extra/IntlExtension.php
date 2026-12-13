@@ -195,6 +195,7 @@ final class IntlExtension extends AbstractExtension
      * @var array<string, string>
      */
     private array $prototypePatterns = [];
+    private ?array $prototypeNumberSettings = null;
 
     public function __construct(?\IntlDateFormatter $dateFormatterPrototype = null, ?\NumberFormatter $numberFormatterPrototype = null)
     {
@@ -630,37 +631,23 @@ final class IntlExtension extends AbstractExtension
             throw new RuntimeError(\sprintf('The style "%s" does not exist, known styles are: "%s".', $style, implode('", "', array_keys(self::NUMBER_STYLES))));
         }
 
-        if (null === $locale) {
-            $locale = \Locale::getDefault();
-        }
-
         // textAttrs and symbols can only be set on the prototype as there is probably no
         // use case for setting it on each call.
         $textAttrs = [];
         $symbols = [];
+        ksort($attrs);
         if ($this->numberFormatterPrototype) {
-            foreach (self::NUMBER_ATTRIBUTES as $name => $const) {
-                if (!isset($attrs[$name])) {
-                    $value = $this->numberFormatterPrototype->getAttribute($const);
-                    if ('rounding_mode' === $name) {
-                        $value = array_flip(self::NUMBER_ROUNDING_ATTRIBUTES)[$value];
-                    } elseif ('padding_position' === $name) {
-                        $value = array_flip(self::NUMBER_PADDING_ATTRIBUTES)[$value];
-                    }
-                    $attrs[$name] = $value;
-                }
-            }
+            [$prototypeAttrs, $textAttrs, $symbols] = $this->prototypeNumberSettings();
+            // the attributes of the call are set last as some of them change the others, like "fraction_digit" and "min_fraction_digit"
+            $attrs = array_diff_key($prototypeAttrs, $attrs) + $attrs;
 
-            foreach (self::NUMBER_TEXT_ATTRIBUTES as $name => $const) {
-                $textAttrs[$name] = $this->numberFormatterPrototype->getTextAttribute($const);
-            }
-
-            foreach (self::NUMBER_SYMBOLS as $name => $const) {
-                $symbols[$name] = $this->numberFormatterPrototype->getSymbol($const);
-            }
+            $locale ??= $this->numberPrototypeLocale();
         }
 
-        ksort($attrs);
+        if (null === $locale) {
+            $locale = \Locale::getDefault();
+        }
+
         $hash = $locale.'|'.$style.'|'.json_encode($attrs).'|'.json_encode($textAttrs).'|'.json_encode($symbols);
 
         if (\strlen($hash) > self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
@@ -703,6 +690,87 @@ final class IntlExtension extends AbstractExtension
         }
 
         return $formatter;
+    }
+
+    /**
+     * ICU reports "root" for a prototype created with a pattern, and rejects it as an input locale.
+     */
+    private function numberPrototypeLocale(): string
+    {
+        $locale = $this->numberFormatterPrototype->getLocale(\Locale::VALID_LOCALE);
+
+        return \is_string($locale) && '' !== $locale && 'root' !== $locale ? $locale : \Locale::getDefault();
+    }
+
+    /**
+     * Returns the attributes, text attributes, and symbols that were configured on the prototype.
+     *
+     * The other ones are derived by ICU from the locale and the style, like the "%" suffix or the number of fraction
+     * digits, and must not be used for another locale or style. As a formatter does not expose its style, it is the
+     * one with the closest prefixes and suffixes.
+     *
+     * @return array{array<string, int|float|string>, array<string, string>, array<string, string>}
+     */
+    private function prototypeNumberSettings(): array
+    {
+        $locale = $this->numberPrototypeLocale();
+        $settings = $this->readNumberSettings($this->numberFormatterPrototype);
+
+        if ($this->prototypeNumberSettings && $this->prototypeNumberSettings[0] === [$locale, $settings]) {
+            return $this->prototypeNumberSettings[1];
+        }
+
+        $configured = $score = null;
+        foreach (['decimal', 'currency', 'percent'] as $style) {
+            $defaults = $this->readNumberSettings(new \NumberFormatter($locale, self::NUMBER_STYLES[$style]));
+            $differences = array_map('array_diff_assoc', $settings, $defaults);
+            $styleScore = [\count($differences[1]), \count($differences[0]) + \count($differences[2])];
+            if (null === $score || $styleScore < $score) {
+                $configured = $differences;
+                $score = $styleScore;
+            }
+        }
+
+        // the rule-based styles ignore the number of fraction digits without a rounding mode
+        if (isset($configured[0]['max_fraction_digit'], $settings[0]['rounding_mode'])) {
+            $configured[0]['rounding_mode'] = $settings[0]['rounding_mode'];
+        }
+
+        $this->prototypeNumberSettings = [[$locale, $settings], $configured];
+
+        return $configured;
+    }
+
+    /**
+     * @return array{array<string, int|float|string>, array<string, string>, array<string, string>}
+     */
+    private function readNumberSettings(\NumberFormatter $formatter): array
+    {
+        $attrs = [];
+        foreach (self::NUMBER_ATTRIBUTES as $name => $const) {
+            $value = $formatter->getAttribute($const);
+            if ('rounding_mode' === $name) {
+                $value = array_search($value, self::NUMBER_ROUNDING_ATTRIBUTES, true);
+            } elseif ('padding_position' === $name) {
+                $value = array_search($value, self::NUMBER_PADDING_ATTRIBUTES, true);
+            }
+            // rule-based formatters don't support all the attributes
+            if (false !== $value) {
+                $attrs[$name] = $value;
+            }
+        }
+
+        $textAttrs = [];
+        foreach (self::NUMBER_TEXT_ATTRIBUTES as $name => $const) {
+            $textAttrs[$name] = $formatter->getTextAttribute($const);
+        }
+
+        $symbols = [];
+        foreach (self::NUMBER_SYMBOLS as $name => $const) {
+            $symbols[$name] = $formatter->getSymbol($const);
+        }
+
+        return [$attrs, $textAttrs, $symbols];
     }
 
     private function createListFormatter(?string $locale, string $type, string $width): \IntlListFormatter
