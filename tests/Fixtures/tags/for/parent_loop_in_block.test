@@ -1,0 +1,8 @@
+--TEST--
+"for" tag gives access to the loop variable of the enclosing loop in a block
+--TEMPLATE--
+{% for i in ['a', 'b'] %}{% for j in [1, 2] %}{% block content %}{{ loop.parent.loop.index }}{{ loop.index }} {% endblock %}{% endfor %}{% endfor %}
+--DATA--
+return []
+--EXPECT--
+11 12 21 22

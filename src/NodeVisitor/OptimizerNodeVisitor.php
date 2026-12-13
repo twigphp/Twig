@@ -13,6 +13,7 @@ namespace Twig\NodeVisitor;
 
 use Twig\Environment;
 use Twig\Node\BlockReferenceNode;
+use Twig\Node\Expression\AssignNameExpression;
 use Twig\Node\Expression\BlockReferenceExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FunctionExpression;
@@ -169,6 +170,15 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
             $this->addLoopToCurrent();
         }
 
+        // the loop variables can be read from the whole context
+        elseif ($node instanceof ContextVariable
+            && '_context' === $node->getAttribute('name')
+            && !$node instanceof AssignNameExpression
+            && !$node->isDefinedTestEnabled()
+        ) {
+            $this->addLoopToAll();
+        }
+
         // optimize access to loop targets
         elseif ($node instanceof ContextVariable && \in_array($node->getAttribute('name'), $this->loopsTargets, true)) {
             $node->setAttribute('always_defined', true);
@@ -176,7 +186,7 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
 
         // block reference
         elseif ($node instanceof BlockReferenceNode || $node instanceof BlockReferenceExpression) {
-            $this->addLoopToCurrent();
+            $this->addLoopToAll();
         }
 
         // include without the only attribute
