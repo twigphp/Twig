@@ -390,6 +390,27 @@ class IntlExtensionTest extends TestCase
         $this->assertSame((new \NumberFormatter('de_DE', \NumberFormatter::PERCENT))->format(0.256), $ext->formatNumber(0.256, [], 'percent'));
     }
 
+    public function testNumberFormatterProtoPercentWithoutSymbol(): void
+    {
+        $proto = new \NumberFormatter('en_US', \NumberFormatter::PERCENT);
+        $proto->setTextAttribute(\NumberFormatter::POSITIVE_SUFFIX, '');
+        $proto->setTextAttribute(\NumberFormatter::NEGATIVE_SUFFIX, '');
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('26', $ext->formatNumber(0.256, [], 'percent'));
+        $this->assertSame('-26', $ext->formatNumber(-0.256, [], 'percent'));
+        $this->assertSame('1.5', $ext->formatNumber(1.5));
+    }
+
+    public function testNumberFormatterProtoDecimalWithMultiplier(): void
+    {
+        $proto = new \NumberFormatter('en_US', \NumberFormatter::DECIMAL);
+        $proto->setAttribute(\NumberFormatter::MULTIPLIER, 100);
+        $ext = new IntlExtension(null, $proto);
+
+        $this->assertSame('25.6', $ext->formatNumber(0.256));
+    }
+
     public function testNumberFormatterProtoWithPattern(): void
     {
         $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00 kg'));

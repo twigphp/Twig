@@ -711,8 +711,9 @@ final class IntlExtension extends AbstractExtension
      * The other ones are derived by ICU from the locale and the style, like the "%" suffix or the number of fraction
      * digits, and must not be used for another locale or style. As a formatter does not expose its style, it is the
      * currency style when the prototype has a currency code that a decimal formatter does not report (prefixes and
-     * suffixes are often configured on a currency formatter to remove the symbol), else the one with the closest
-     * prefixes and suffixes. The prefixes and suffixes configured on the prototype are only used for its style.
+     * suffixes are often configured on a currency formatter to remove the symbol), or percent style when the
+     * multiplier and maximum fraction digits match its defaults. Otherwise, the style with the closest prefixes and
+     * suffixes is used. Configured prefixes and suffixes are only used for the inferred style.
      *
      * @return array{array<string, int|float|string>, array<string, string>, array<string, string>, string}
      */
@@ -742,7 +743,10 @@ final class IntlExtension extends AbstractExtension
             $defaults = $this->readNumberSettings($formatter);
             $defaults[1]['currency_code'] = $currencyCode;
             $differences = array_map('array_diff_assoc', $settings, $defaults);
-            $styleScore = [\count($differences[1]), \count($differences[0]) + \count($differences[2])];
+            $matchesPercentDefaults = 'percent' === $style
+                && ($settings[0]['multiplier'] ?? null) === $defaults[0]['multiplier']
+                && ($settings[0]['max_fraction_digit'] ?? null) === $defaults[0]['max_fraction_digit'];
+            $styleScore = [$matchesPercentDefaults ? 0 : 1, \count($differences[1]), \count($differences[0]) + \count($differences[2])];
             if (null === $score || $styleScore < $score) {
                 $configured = [...$differences, $style];
                 $score = $styleScore;
