@@ -1,0 +1,27 @@
+--TEST--
+"for" tag does not count the sequence when the loop context is not read
+--TEMPLATE--
+{% for item in items %}{% if _context is defined %}{{ item }}{% endif %}{% endfor %}
+
+{% for item in items %}{% set _context = item %}{{ item }}{% endfor %}
+
+{% for _context in items %}{{ 'item' }}{% endfor %}
+
+{% for item in items %}{% with {name: item} only %}{{ _context.name }}{% endwith %}{% endfor %}
+--DATA--
+return ['items' => new class implements IteratorAggregate, Countable {
+    public function getIterator(): Traversable
+    {
+        yield 'apple';
+    }
+
+    public function count(): int
+    {
+        throw new LogicException('This template should not count the sequence.');
+    }
+}];
+--EXPECT--
+apple
+apple
+item
+apple

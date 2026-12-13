@@ -8,11 +8,17 @@
 {% for i in ['a', 'b'] %}{{ include('loop.twig', _context, with_context = false) }}{% endfor %}
 
 {% for i in ['a', 'b'] %}{% for j in [1] %}{{ _context.loop.parent.loop.index }}{% endfor %}{% endfor %}
+
+{% for _context in ['a', 'b'] %}{{ _context.loop.index }}{% endfor %}
+
+{% for i in ['a', 'b'] %}{% with _context only %}{{ _context.loop.index }}{% endwith %}{% endfor %}
 --TEMPLATE(loop.twig)--
 {{- loop.index -}}
 --DATA--
 return []
 --EXPECT--
+12
+12
 12
 12
 12
