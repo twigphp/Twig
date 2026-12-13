@@ -637,7 +637,10 @@ final class IntlExtension extends AbstractExtension
         $symbols = [];
         ksort($attrs);
         if ($this->numberFormatterPrototype) {
-            [$prototypeAttrs, $textAttrs, $symbols] = $this->prototypeNumberSettings();
+            [$prototypeAttrs, $textAttrs, $symbols, $prototypeStyle] = $this->prototypeNumberSettings();
+            if ($style !== $prototypeStyle) {
+                $textAttrs = array_diff_key($textAttrs, array_flip(['positive_prefix', 'positive_suffix', 'negative_prefix', 'negative_suffix']));
+            }
             // the attributes of the call are set last as some of them change the others, like "fraction_digit" and "min_fraction_digit"
             $attrs = array_diff_key($prototypeAttrs, $attrs) + $attrs;
 
@@ -703,13 +706,15 @@ final class IntlExtension extends AbstractExtension
     }
 
     /**
-     * Returns the attributes, text attributes, and symbols that were configured on the prototype.
+     * Returns the attributes, text attributes, and symbols that were configured on the prototype, and its style.
      *
      * The other ones are derived by ICU from the locale and the style, like the "%" suffix or the number of fraction
      * digits, and must not be used for another locale or style. As a formatter does not expose its style, it is the
-     * one with the closest prefixes and suffixes.
+     * currency style when the prototype has a currency code that a decimal formatter does not report (prefixes and
+     * suffixes are often configured on a currency formatter to remove the symbol), else the one with the closest
+     * prefixes and suffixes. The prefixes and suffixes configured on the prototype are only used for its style.
      *
-     * @return array{array<string, int|float|string>, array<string, string>, array<string, string>}
+     * @return array{array<string, int|float|string>, array<string, string>, array<string, string>, string}
      */
     private function prototypeNumberSettings(): array
     {
@@ -720,8 +725,14 @@ final class IntlExtension extends AbstractExtension
             return $this->prototypeNumberSettings[1];
         }
 
+        $styles = ['decimal', 'currency', 'percent'];
+        $prototypeCurrency = $settings[1]['currency_code'];
+        if (\is_string($prototypeCurrency) && $prototypeCurrency !== (new \NumberFormatter($locale, \NumberFormatter::DECIMAL))->getTextAttribute(\NumberFormatter::CURRENCY_CODE)) {
+            $styles = ['currency'];
+        }
+
         $configured = $score = null;
-        foreach (['decimal', 'currency', 'percent'] as $style) {
+        foreach ($styles as $style) {
             $formatter = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
             $currencyCode = $formatter->getTextAttribute(\NumberFormatter::CURRENCY_CODE);
             // the currency drives the prefixes, suffixes, and currency symbols, but the code itself must be kept
@@ -731,7 +742,7 @@ final class IntlExtension extends AbstractExtension
             $differences = array_map('array_diff_assoc', $settings, $defaults);
             $styleScore = [\count($differences[1]), \count($differences[0]) + \count($differences[2])];
             if (null === $score || $styleScore < $score) {
-                $configured = $differences;
+                $configured = [...$differences, $style];
                 $score = $styleScore;
             }
         }
