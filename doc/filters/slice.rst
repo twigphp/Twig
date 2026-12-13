@@ -54,7 +54,9 @@ negative then the sequence will stop that many elements from the end of the
 variable. If it is omitted, then the sequence will have everything from offset
 up until the end of the variable.
 
-The argument ``preserve_keys`` is used to reset the index during the loop.
+For arrays, ``slice`` renumbers integer keys starting at zero by default.
+Set ``preserve_keys`` to ``true`` to keep the original integer keys. Array keys
+that are strings are preserved in either case.
 
 .. code-block:: twig
 
@@ -78,14 +80,17 @@ The argument ``preserve_keys`` is used to reset the index during the loop.
 
 .. note::
 
-    It also works with objects implementing the `Traversable`_ interface.
+    For objects implementing the `Traversable`_ interface, ``slice`` replaces
+    all keys, including string keys, with consecutive integers starting at
+    zero unless ``preserve_keys`` is ``true``.
 
 Arguments
 ---------
 
 * ``start``:         The start of the slice
 * ``length``:        The size of the slice
-* ``preserve_keys``: Whether to preserve key or not (when the input is an array), by default the value is ``false``.
+* ``preserve_keys``: Whether to keep the original keys for arrays and
+  traversable objects (defaults to ``false``).
 
 .. _`Traversable`: https://www.php.net/manual/en/class.traversable.php
 .. _`array_slice`: https://www.php.net/array_slice
