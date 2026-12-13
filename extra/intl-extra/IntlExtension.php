@@ -735,8 +735,10 @@ final class IntlExtension extends AbstractExtension
         foreach ($styles as $style) {
             $formatter = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
             $currencyCode = $formatter->getTextAttribute(\NumberFormatter::CURRENCY_CODE);
-            // the currency drives the prefixes, suffixes, and currency symbols, but the code itself must be kept
-            $formatter->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $settings[1]['currency_code']);
+            // setting the currency code can change the symbols even if the code is unchanged
+            if (\is_string($prototypeCurrency) && $prototypeCurrency !== $currencyCode) {
+                $formatter->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $prototypeCurrency);
+            }
             $defaults = $this->readNumberSettings($formatter);
             $defaults[1]['currency_code'] = $currencyCode;
             $differences = array_map('array_diff_assoc', $settings, $defaults);

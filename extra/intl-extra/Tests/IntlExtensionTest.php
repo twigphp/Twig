@@ -302,6 +302,7 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('26%', $ext->formatNumber(0.256, [], 'percent'));
         $this->assertSame('€1,234.50', $ext->formatCurrency(1234.5, 'EUR'));
         $this->assertSame('¥5', $ext->formatCurrency(5, 'JPY'));
+        $this->assertSame("5,00\u{A0}€", $ext->formatCurrency(5, 'EUR', [], 'de_DE'));
         $this->assertSame('1.234,567', $ext->formatNumber(1234.567, [], 'decimal', 'default', 'de'));
     }
 
