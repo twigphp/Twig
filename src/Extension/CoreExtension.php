@@ -1177,26 +1177,19 @@ final class CoreExtension extends AbstractExtension
     }
 
     /**
-     * @param bool     $validated Whether the pattern was checked at compile time
-     * @param int|null $lineno    Template line when checking a literal pattern at compile time
+     * @param bool $validated Whether the pattern was checked at compile time
      *
-     * @throws SyntaxError  When a literal pattern is invalid
      * @throws RuntimeError When the regular expression cannot be evaluated
      *
      * @internal
      */
-    public static function matches(string $regexp, ?string $str, bool $validated = false, ?int $lineno = null): int
+    public static function matches(string $regexp, ?string $str, bool $validated = false): int
     {
         if ($validated) {
             $result = preg_match($regexp, $str ?? '');
         } else {
-            set_error_handler(static function ($t, $m) use ($regexp, $lineno) {
-                $message = \sprintf('Regexp "%s" passed to "matches" is not valid', $regexp).substr($m, 12);
-                if (null !== $lineno) {
-                    throw new SyntaxError($message.'.', $lineno);
-                }
-
-                throw new RuntimeError($message);
+            set_error_handler(static function ($t, $m) use ($regexp) {
+                throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" is not valid', $regexp).substr($m, 12));
             });
             try {
                 $result = preg_match($regexp, $str ?? '');
@@ -1205,12 +1198,11 @@ final class CoreExtension extends AbstractExtension
             }
         }
 
-        // A valid pattern can hit a PCRE limit on the empty subject used during compilation.
-        if (false === $result && null === $lineno) {
-            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: "%s".', $regexp, preg_last_error_msg()));
+        if (false === $result) {
+            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: %s.', $regexp, preg_last_error_msg()));
         }
 
-        return (int) $result;
+        return $result;
     }
 
     /**
@@ -1291,7 +1283,7 @@ final class CoreExtension extends AbstractExtension
     private static function splitIntoCharacters(string $string, string $name): array
     {
         if (false === preg_match_all('/./us', $string, $matches)) {
-            throw new RuntimeError(\sprintf('Unable to split the string passed to "%s" into characters: "%s".', $name, preg_last_error_msg()));
+            throw new RuntimeError(\sprintf('Unable to split the string passed to "%s" into characters: %s.', $name, preg_last_error_msg()));
         }
 
         return $matches[0] ?: [''];
@@ -2213,7 +2205,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($isSandboxed) {
-            throw new RuntimeError(\sprintf('The callable passed to the "%s" "%s" must be a Closure in sandbox mode.', $thing, $type));
+            throw new RuntimeError(\sprintf('The callable passed to the "%s" %s must be a Closure in sandbox mode.', $thing, $type));
         }
 
         trigger_deprecation('twig/twig', '3.15', 'Passing a callable that is not a PHP \Closure as an argument to the "%s" %s is deprecated.', $thing, $type);

@@ -12,7 +12,7 @@
 namespace Twig\Node\Expression\Binary;
 
 use Twig\Compiler;
-use Twig\Extension\CoreExtension;
+use Twig\Error\SyntaxError;
 use Twig\Node\CoercesChildrenToStringInterface;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\ConstantExpression;
@@ -31,7 +31,13 @@ class MatchesBinary extends AbstractBinary implements ReturnBoolInterface, Coerc
         }
 
         if ($right instanceof ConstantExpression) {
-            CoreExtension::matches((string) $right->getAttribute('value'), '', lineno: $lineno);
+            $regexp = $right->getAttribute('value');
+            set_error_handler(static fn ($t, $m) => throw new SyntaxError(\sprintf('Regexp "%s" passed to "matches" is not valid: %s.', $regexp, substr($m, 14)), $lineno));
+            try {
+                preg_match($regexp, '');
+            } finally {
+                restore_error_handler();
+            }
         }
 
         parent::__construct($left, $right, $lineno);
