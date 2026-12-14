@@ -45,12 +45,13 @@ class MatchesBinary extends AbstractBinary implements ReturnBoolInterface, Coerc
 
     public function compile(Compiler $compiler): void
     {
+        $regexp = $this->getNode('right');
         $compiler
             ->raw('CoreExtension::matches(')
-            ->subcompile($this->getNode('right'))
+            ->subcompile($regexp)
             ->raw(', ')
             ->subcompile($this->getNode('left'))
-            ->raw(')')
+            ->raw($regexp instanceof ConstantExpression ? ', true)' : ')')
         ;
     }
 
