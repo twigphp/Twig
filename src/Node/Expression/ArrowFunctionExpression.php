@@ -16,6 +16,7 @@ use Twig\Error\SyntaxError;
 use Twig\Node\Expression\Variable\AssignContextVariable;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
+use Twig\Template;
 
 /**
  * Represents an arrow function.
@@ -39,13 +40,35 @@ class ArrowFunctionExpression extends AbstractExpression
 
     public function compile(Compiler $compiler): void
     {
+        $names = $this->getNode('names');
+        $expr = $this->getNode('expr');
         $compiler
             ->addDebugInfo($this)
             ->raw('function (')
-            ->subcompile($this->getNode('names'))
-            ->raw(') use ($context, $macros) { ')
+            ->subcompile($names)
         ;
-        foreach ($this->getNode('names') as $name) {
+
+        if ($this->isParameterLookup($expr, $names)) {
+            // Read the parameter directly for "item => item.name". Only write to
+            // the captured context if an existing entry could be a PHP reference.
+            $expr = clone $expr;
+            $expr->getNode('node')->setAttribute('arrow_parameter', true);
+            $name = $expr->getNode('node')->getAttribute('name');
+            $compiler
+                ->raw(') use ($context) { if (array_key_exists(')
+                ->string($name)
+                ->raw(', $context)) { ')
+                ->subcompile($names->getNode('0'))
+                ->raw(' = $__'.$name.'__; } return ')
+                ->subcompile($expr)
+                ->raw('; }')
+            ;
+
+            return;
+        }
+
+        $compiler->raw(') use ($context, $macros) { ');
+        foreach ($names as $name) {
             $compiler
                 ->raw('$context["')
                 ->raw($name->getAttribute('name'))
@@ -56,8 +79,32 @@ class ArrowFunctionExpression extends AbstractExpression
         }
         $compiler
             ->raw('return ')
-            ->subcompile($this->getNode('expr'))
+            ->subcompile($expr)
             ->raw('; }')
         ;
+    }
+
+    private function isParameterLookup(Node $expr, Node $names): bool
+    {
+        if (ListExpression::class !== $names::class
+            || 1 !== \count($names)
+            || !$names->hasNode('0')
+            || AssignContextVariable::class !== $names->getNode('0')::class
+        ) {
+            return false;
+        }
+
+        $name = $names->getNode('0')->getAttribute('name');
+
+        return GetAttrExpression::class === $expr::class
+            && Template::ANY_CALL === $expr->getAttribute('type')
+            && $expr->getAttribute('optimizable')
+            && ContextVariable::class === $expr->getNode('node')::class
+            && $name === $expr->getNode('node')->getAttribute('name')
+            && !\in_array($name, ['_context', '_self', '_charset'], true)
+            && ConstantExpression::class === $expr->getNode('attribute')::class
+            && $expr->hasNode('arguments')
+            && ArrayExpression::class === $expr->getNode('arguments')::class
+            && !\count($expr->getNode('arguments'));
     }
 }
