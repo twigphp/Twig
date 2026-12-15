@@ -15,6 +15,7 @@
  * Fix the `include` function not compiling in a `for` loop when its `with_context` argument is an expression
  * Fix PHP warnings when the targets of a `for` loop are used in its `else` clause or in a `with` tag with `only`
  * Fix the `loop` variable missing from `_context`, and `loop.parent.loop` missing from blocks, in `for` loops that don't use them directly
+ * Add the `block_data` and `block_export` functions (in the HTML extra package)
 
 # 3.31.1 (2026-11-24)
 
@@ -44,7 +45,6 @@
  * Fix environments with different `optimizations` levels sharing compiled templates
  * Fix reading an attribute through its getter initializing a lazy object when the property is not public
  * Fix compiled float literals depending on the `serialize_precision` ini setting
- * Add the `block_data` and `block_export` functions (in the HTML extra package)
  * Fix the `loop` variable being undefined when used in the sequence of a nested `for` tag
  * Reject a deprecated `Template` instance created by another environment in `Environment::resolveTemplate()`
  * Fix a compilation error inside an `autoescape` tag leaking its escaping strategy into the next compiled template

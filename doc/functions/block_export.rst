@@ -1,9 +1,9 @@
 ``block_export``
 ================
 
-.. versionadded:: 3.31
+.. versionadded:: 3.32
 
-    The ``block_export`` function was added in Twig 3.31.
+    The ``block_export`` function was added in Twig 3.32.
 
 The ``block_export`` function exports data from the block being rendered, so that the :doc:`block_data<block_data>` function can return it:
 

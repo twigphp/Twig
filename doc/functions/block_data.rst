@@ -1,9 +1,9 @@
 ``block_data``
 ==============
 
-.. versionadded:: 3.31
+.. versionadded:: 3.32
 
-    The ``block_data`` function was added in Twig 3.31.
+    The ``block_data`` function was added in Twig 3.32.
 
 The ``block_data`` function renders a block and returns the data that the block exported with :doc:`block_export<block_export>`, instead of its output:
 
