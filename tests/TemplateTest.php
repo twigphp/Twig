@@ -299,6 +299,26 @@ class TemplateTest extends TestCase
         $this->assertFalse(CoreExtension::getAttribute($twig, $source, $object, 'missing1099', [], 'any', true));
     }
 
+    public function testSimpleAttributeOnMixedRows(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => '{% for row in rows %}[{{ row.title }}]{% endfor %}']));
+
+        $this->assertSame('[A &amp; B][0][][][offset][property][getter]', $twig->render('index', ['rows' => [
+            ['title' => 'A & B'],
+            ['title' => 0],
+            ['title' => null],
+            [],
+            new \ArrayObject(['title' => 'offset']),
+            (object) ['title' => 'property'],
+            new class {
+                public function getTitle(): string
+                {
+                    return 'getter';
+                }
+            },
+        ]]));
+    }
+
     public function testGetAttributeOnArrayWithConfusableKey(): void
     {
         $twig = new Environment(new ArrayLoader());

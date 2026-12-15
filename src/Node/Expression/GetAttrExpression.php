@@ -52,6 +52,32 @@ class GetAttrExpression extends AbstractExpression implements SupportDefinedTest
         $arrayAccessSandbox = false;
         $nullSafe = $this->getAttribute('null_safe');
 
+        if (
+            Template::ANY_CALL === $this->getAttribute('type')
+            && $this->getAttribute('optimizable')
+            && !$this->definedTest
+            && !$env->isStrictVariables()
+            && !$env->hasExtension(SandboxExtension::class)
+            && ContextVariable::class === $this->getNode('node')::class
+            && ConstantExpression::class === $this->getNode('attribute')::class
+            && \is_string($this->getNode('attribute')->getAttribute('value'))
+            && $this->hasNode('arguments')
+            && ArrayExpression::class === $this->getNode('arguments')::class
+            && !\count($this->getNode('arguments'))
+        ) {
+            $compiler
+                ->raw('CoreExtension::getSimpleAttribute($this->env, $this->source, ')
+                ->subcompile($this->getNode('node'))
+                ->raw(', ')
+                ->subcompile($this->getNode('attribute'))
+                ->raw(', ')
+                ->repr($this->getNode('node')->getTemplateLine())
+                ->raw(')')
+            ;
+
+            return;
+        }
+
         // optimize array calls
         if (
             $this->getAttribute('optimizable')
