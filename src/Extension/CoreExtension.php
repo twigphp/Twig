@@ -1131,28 +1131,27 @@ final class CoreExtension extends AbstractExtension
      */
     public static function compare($a, $b)
     {
+        // Since PHP 8.0, is_numeric() accepts both leading and trailing ASCII whitespace.
         // int <=> string
         if (\is_int($a) && \is_string($b)) {
-            $bTrim = trim($b, " \t\n\r\v\f");
-            if (!is_numeric($bTrim)) {
+            if (!is_numeric($b)) {
                 return (string) $a <=> $b;
             }
-            if ((int) $bTrim == $bTrim) {
-                return $a <=> (int) $bTrim;
+            if ((int) $b == $b) {
+                return $a <=> (int) $b;
             }
 
-            return (float) $a <=> (float) $bTrim;
+            return (float) $a <=> (float) $b;
         }
         if (\is_string($a) && \is_int($b)) {
-            $aTrim = trim($a, " \t\n\r\v\f");
-            if (!is_numeric($aTrim)) {
+            if (!is_numeric($a)) {
                 return $a <=> (string) $b;
             }
-            if ((int) $aTrim == $aTrim) {
-                return (int) $aTrim <=> $b;
+            if ((int) $a == $a) {
+                return (int) $a <=> $b;
             }
 
-            return (float) $aTrim <=> (float) $b;
+            return (float) $a <=> (float) $b;
         }
 
         // float <=> string
@@ -1160,23 +1159,21 @@ final class CoreExtension extends AbstractExtension
             if (is_nan($a)) {
                 return 1;
             }
-            $bTrim = trim($b, " \t\n\r\v\f");
-            if (!is_numeric($bTrim)) {
+            if (!is_numeric($b)) {
                 return (string) $a <=> $b;
             }
 
-            return $a <=> (float) $bTrim;
+            return $a <=> (float) $b;
         }
         if (\is_string($a) && \is_float($b)) {
             if (is_nan($b)) {
                 return 1;
             }
-            $aTrim = trim($a, " \t\n\r\v\f");
-            if (!is_numeric($aTrim)) {
+            if (!is_numeric($a)) {
                 return $a <=> (string) $b;
             }
 
-            return (float) $aTrim <=> $b;
+            return (float) $a <=> $b;
         }
 
         // fallback to <=>
