@@ -44,6 +44,25 @@ class MacroTest extends NodeTestCase
         $this->assertEquals('foo', $node->getAttribute('name'));
     }
 
+    public function testStaticMacro(): void
+    {
+        $node = new MacroNode('zero', new BodyNode([new TextNode('0', 1)]), new ArrayExpression([], 1), 1);
+
+        foreach ([true, false] as $useYield) {
+            $compiler = $this->getCompiler(new Environment(new ArrayLoader(), ['use_yield' => $useYield]));
+            $this->assertStringContainsString('return new Markup("0", $this->env->getCharset());', $compiler->compile($node)->getSource());
+        }
+    }
+
+    public function testSuppressedTextIsNotReturned(): void
+    {
+        $text = new TextNode('hidden', 1);
+        $text->setAttribute('is_output_suppressed', true);
+        $node = new MacroNode('foo', new BodyNode([$text]), new ArrayExpression([], 1), 1);
+
+        $this->assertStringNotContainsString('hidden', $this->getCompiler()->compile($node)->getSource());
+    }
+
     private static function createNode(): MacroNode
     {
         $arguments = new ArrayExpression([
@@ -55,7 +74,7 @@ class MacroTest extends NodeTestCase
             new ConstantExpression(null, 1),
         ], 1);
 
-        $body = new BodyNode([new TextNode('foo', 1)]);
+        $body = new BodyNode([new TextNode('foo', 1), new TextNode('bar', 1)]);
 
         return new MacroNode('foo', $body, $arguments, 1);
     }
@@ -77,6 +96,7 @@ new \\Twig\\TwigMacro("foo", function (\$foo = null, \$bar = "Foo", \$_underscor
 
     return ('' === \$tmp = implode('', iterator_to_array((function () use (&\$context, \$macros, \$blocks) {
         yield "foo";
+        yield "bar";
         return; yield;
     })(), false))) ? '' : new Markup(\$tmp, \$this->env->getCharset());
 }, ["foo" => true, "bar" => true, "_underscore" => true], false)
@@ -98,6 +118,7 @@ new \\Twig\\TwigMacro("foo", function (\$foo = null, \$bar = "Foo", \$_underscor
 
     return ('' === \$tmp = \\Twig\\Extension\\CoreExtension::captureOutput((function () use (&\$context, \$macros, \$blocks) {
         yield "foo";
+        yield "bar";
         return; yield;
     })())) ? '' : new Markup(\$tmp, \$this->env->getCharset());
 }, ["foo" => true, "bar" => true, "_underscore" => true], false)

@@ -1,0 +1,13 @@
+--TEST--
+Static macros preserve markup and empty strings
+--TEMPLATE--
+{% macro icon() %}<svg title="$5 & more"></svg>{% endmacro %}
+{% macro empty() %}{% endmacro %}
+{% set icon = _self.icon() %}
+{{ icon }}
+{{ _self.empty() is same as('') ? 'empty' : 'unexpected' }}
+--DATA--
+return []
+--EXPECT--
+<svg title="$5 & more"></svg>
+empty
