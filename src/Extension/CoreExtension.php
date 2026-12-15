@@ -1108,7 +1108,12 @@ final class CoreExtension extends AbstractExtension
         }
 
         foreach ($compare as $item) {
-            if (0 === self::compare($value, $item)) {
+            // compare() uses PHP's native comparison for two integers or two strings, including numeric strings.
+            if ((\is_int($value) && \is_int($item)) || (\is_string($value) && \is_string($item))) {
+                if ($value == $item) {
+                    return true;
+                }
+            } elseif (0 === self::compare($value, $item)) {
                 return true;
             }
         }

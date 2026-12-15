@@ -266,6 +266,12 @@ class CoreTest extends TestCase
         return [
             [true, 1, $array],
             [true, '3', $array],
+            [true, '01', ['other', '1']],
+            [true, '1e2', new \ArrayIterator(['0', '100'])],
+            [false, '1a', ['1', '01']],
+            [true, 42, [1, '042', 3]],
+            [true, 'active', [0, 'active']],
+            [false, 0, [1, 'active']],
             [true, '3', 'abc3def'],
             [true, 1, new CoreTestIterator($array, $keys, true, 1)],
             [true, '3', new CoreTestIterator($array, $keys, true, 3)],
