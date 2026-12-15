@@ -33,6 +33,17 @@ class BlockDataSandboxTest extends TestCase
         }
     }
 
+    public function testSandboxChecksThatBlockExportIsAllowed(): void
+    {
+        $twig = $this->getEnvironment('{{ block_export({}) }}', []);
+        try {
+            $twig->load('index')->render([]);
+            $this->fail('Sandbox throws a SecurityError exception if block_export() is not allowed');
+        } catch (SecurityNotAllowedFunctionError $e) {
+            $this->assertEquals('block_export', $e->getFunctionName());
+        }
+    }
+
     public function testSandboxBlocksToStringOnBlockDataFunctionTemplateName(): void
     {
         $twig = $this->getEnvironment('{{ block_data("content", obj) }}', ['block_data']);

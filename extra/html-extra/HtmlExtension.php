@@ -20,6 +20,7 @@ use Twig\Extra\Html\HtmlAttr\InlineStyle;
 use Twig\Extra\Html\HtmlAttr\MergeableInterface;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\Node\BlockDataExpression;
+use Twig\Extra\Html\Node\BlockExportExpression;
 use Twig\Markup;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Node;
@@ -59,7 +60,7 @@ final class HtmlExtension extends AbstractExtension
             new TwigFunction('html_cva', [self::class, 'htmlCva']),
             new TwigFunction('html_attr', [self::class, 'htmlAttr'], ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('block_data', null, ['parser_callable' => [self::class, 'parseBlockDataFunction']]),
-            new TwigFunction('block_export', [$this, 'exportBlockData']),
+            new TwigFunction('block_export', [$this, 'exportBlockData'], ['node_class' => BlockExportExpression::class]),
         ];
     }
 
@@ -90,6 +91,14 @@ final class HtmlExtension extends AbstractExtension
         } finally {
             $this->exportedBlockData = $previous;
         }
+    }
+
+    /**
+     * @internal
+     */
+    public function isExportingBlockData(): bool
+    {
+        return null !== $this->exportedBlockData;
     }
 
     /**
