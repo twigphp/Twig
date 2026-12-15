@@ -771,7 +771,27 @@ final class CoreExtension extends AbstractExtension
 
             if ($start >= 0 && $length >= 0 && $item instanceof \Iterator) {
                 try {
-                    return iterator_to_array(new \LimitIterator($item, $start, $length ?? -1), $preserveKeys);
+                    $iterator = new \LimitIterator($item, $start, $length ?? -1);
+                    if (null === $length) {
+                        return iterator_to_array($iterator, $preserveKeys);
+                    }
+
+                    $limit = (int) $length;
+                    if (0 === $limit) {
+                        return [];
+                    }
+
+                    $result = [];
+                    $i = 0;
+                    foreach ($iterator as $key => $value) {
+                        $result[$preserveKeys ? $key : $i] = $value;
+                        // Letting the iterator advance would fetch one more item from the source.
+                        if (++$i === $limit) {
+                            break;
+                        }
+                    }
+
+                    return $result;
                 } catch (\OutOfBoundsException $e) {
                     return [];
                 }
