@@ -1489,6 +1489,14 @@ EOF
         $twig->render('index', ['rows' => [new ColumnObject()]]);
     }
 
+    public function testSandboxChecksPropertiesInArrowComparisons(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ rows|filter(row => row.bar == "bar")|length }}'], [], ['filter', 'length']);
+
+        $this->expectException(SecurityNotAllowedPropertyError::class);
+        $twig->render('index', ['rows' => [new ColumnObject()]]);
+    }
+
     public function testMultipleClassMatchesViaInheritanceInAllowedMethods(): void
     {
         $twig_child_first = $this->getEnvironment(true, [], self::$templates, [], [], [

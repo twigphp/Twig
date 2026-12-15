@@ -46,6 +46,15 @@ class TemplateTest extends TestCase
         $this->assertSame('A,B B', $twig->render('index', ['rows' => $rows, 'row' => &$row]));
     }
 
+    public function testArrowParametersSharingAContextReference(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => '{{ [2, 3]|reduce((total, value) => total + value, 0) }}']));
+        $shared = null;
+
+        $this->assertSame('6', $twig->render('index', ['total' => &$shared, 'value' => &$shared]));
+        $this->assertSame(3, $shared);
+    }
+
     public function testDisplayBlocksAcceptTemplateOnlyAsBlocks(): void
     {
         $twig = new Environment(new ArrayLoader());

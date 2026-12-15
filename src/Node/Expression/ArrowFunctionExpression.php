@@ -48,21 +48,22 @@ class ArrowFunctionExpression extends AbstractExpression
             ->subcompile($names)
         ;
 
-        if ($this->isParameterLookup($expr, $names)) {
-            // Read the parameter directly for "item => item.name". Only write to
-            // the captured context if an existing entry could be a PHP reference.
-            $expr = clone $expr;
-            $expr->getNode('node')->setAttribute('arrow_parameter', true);
-            $name = $expr->getNode('node')->getAttribute('name');
-            $compiler
-                ->raw(') use ($context) { if (array_key_exists(')
-                ->string($name)
-                ->raw(', $context)) { ')
-                ->subcompile($names->getNode('0'))
-                ->raw(' = $__'.$name.'__; } return ')
-                ->subcompile($expr)
-                ->raw('; }')
-            ;
+        if (null !== $optimized = $this->optimizeParameters($expr, $names)) {
+            $compiler->raw(') use ($context) { ');
+            foreach ($names as $parameter) {
+                // A captured entry can be a PHP reference, even one shared by two parameters.
+                $name = $parameter->getAttribute('name');
+                $compiler
+                    ->raw('if (array_key_exists(')
+                    ->string($name)
+                    ->raw(', $context)) { ')
+                    ->subcompile($parameter)
+                    ->raw(' = $__'.$name.'__; $__'.$name.'__ =& ')
+                    ->subcompile($parameter)
+                    ->raw('; } ')
+                ;
+            }
+            $compiler->raw('return ')->subcompile($optimized)->raw('; }');
 
             return;
         }
@@ -84,24 +85,71 @@ class ArrowFunctionExpression extends AbstractExpression
         ;
     }
 
-    private function isParameterLookup(Node $expr, Node $names): bool
+    private function optimizeParameters(Node $expr, Node $names): ?Node
     {
-        if (ListExpression::class !== $names::class
-            || 1 !== \count($names)
-            || !$names->hasNode('0')
-            || AssignContextVariable::class !== $names->getNode('0')::class
-        ) {
-            return false;
+        if (ListExpression::class !== $names::class || !\count($names) || \count($names) > 2) {
+            return null;
         }
 
-        $name = $names->getNode('0')->getAttribute('name');
+        $parameters = [];
+        foreach ($names as $parameter) {
+            if (AssignContextVariable::class !== $parameter::class) {
+                return null;
+            }
+            $parameters[] = $parameter->getAttribute('name');
+        }
 
+        if (GetAttrExpression::class === $expr::class) {
+            $operands = [$expr];
+        } elseif (\in_array($expr::class, [
+            Binary\EqualBinary::class, Binary\NotEqualBinary::class,
+            Binary\GreaterBinary::class, Binary\GreaterEqualBinary::class,
+            Binary\LessBinary::class, Binary\LessEqualBinary::class,
+            Binary\SpaceshipBinary::class, Binary\AddBinary::class,
+            Binary\SubBinary::class, Binary\MulBinary::class, Binary\DivBinary::class,
+        ], true)) {
+            $operands = ['left' => $expr->getNode('left'), 'right' => $expr->getNode('right')];
+        } else {
+            return null;
+        }
+
+        // Only accept operands that cannot inspect the entire context or call a macro.
+        $locals = [];
+        foreach ($operands as $side => $operand) {
+            if (ConstantExpression::class === $operand::class) {
+                continue;
+            }
+
+            if ($this->isSimpleLookup($operand)) {
+                $operand = $operand->getNode('node');
+            }
+            if (ContextVariable::class !== $operand::class || \in_array($name = $operand->getAttribute('name'), ['_context', '_self', '_charset'], true)) {
+                return null;
+            }
+            if (\in_array($name, $parameters, true)) {
+                $locals[] = $side;
+            }
+        }
+
+        if (!$locals) {
+            return null;
+        }
+
+        $copy = clone $expr;
+        foreach ($locals as $side) {
+            $operand = $copy instanceof GetAttrExpression ? $copy : $copy->getNode($side);
+            $variable = $operand instanceof GetAttrExpression ? $operand->getNode('node') : $operand;
+            $variable->setAttribute('arrow_parameter', true);
+        }
+
+        return $copy;
+    }
+
+    private function isSimpleLookup(Node $expr): bool
+    {
         return GetAttrExpression::class === $expr::class
             && Template::ANY_CALL === $expr->getAttribute('type')
             && $expr->getAttribute('optimizable')
-            && ContextVariable::class === $expr->getNode('node')::class
-            && $name === $expr->getNode('node')->getAttribute('name')
-            && !\in_array($name, ['_context', '_self', '_charset'], true)
             && ConstantExpression::class === $expr->getNode('attribute')::class
             && $expr->hasNode('arguments')
             && ArrayExpression::class === $expr->getNode('arguments')::class
