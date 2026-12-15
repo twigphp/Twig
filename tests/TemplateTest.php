@@ -36,6 +36,16 @@ use Twig\TemplateWrapper;
 
 class TemplateTest extends TestCase
 {
+    public function testArrowParameterShadowingAContextReference(): void
+    {
+        $twig = new Environment(new ArrayLoader(['index' => '{{ rows|map(row => row.name)|join(",") }} {{ row.name }}']));
+        $rows = [['name' => 'A'], ['name' => 'B']];
+        $row = ['name' => 'outer'];
+
+        $this->assertSame('A,B outer', $twig->render('index', ['rows' => $rows, 'row' => $row]));
+        $this->assertSame('A,B B', $twig->render('index', ['rows' => $rows, 'row' => &$row]));
+    }
+
     public function testDisplayBlocksAcceptTemplateOnlyAsBlocks(): void
     {
         $twig = new Environment(new ArrayLoader());
