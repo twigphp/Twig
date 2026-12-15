@@ -131,8 +131,6 @@ class MacroNode extends Node
             ;
         }
 
-        $node = new CaptureNode($this->getNode('body'), $this->getNode('body')->lineno);
-
         $compiler
             ->write('')
             ->string($bucketName)
@@ -142,7 +140,24 @@ class MacroNode extends Node
             ->write("] + \$this->env->getGlobals();\n\n")
             ->write("\$blocks = [];\n\n")
             ->write('return ')
-            ->subcompile($node)
+        ;
+
+        $body = $this->getNode('body');
+        $text = $body->getNodes()[0] ?? null;
+        if (BodyNode::class === $body::class && 1 === \count($body)
+            && null !== $text && TextNode::class === $text::class
+            && !$text->hasAttribute('is_output_suppressed') && '' !== $text->getAttribute('data')
+        ) {
+            $compiler
+                ->raw('new Markup(')
+                ->string($text->getAttribute('data'))
+                ->raw(', $this->env->getCharset());')
+            ;
+        } else {
+            $compiler->subcompile(new CaptureNode($body, $body->getTemplateLine()));
+        }
+
+        $compiler
             ->raw("\n")
             ->outdent()
             ->write('}, ')

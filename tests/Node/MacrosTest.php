@@ -72,10 +72,7 @@ protected function loadDeclaredMacros(): array
 
             \$blocks = [];
 
-            return ('' === \$tmp = implode('', iterator_to_array((function () use (&\$context, \$macros, \$blocks) {
-                yield "foo";
-                return; yield;
-            })(), false))) ? '' : new Markup(\$tmp, \$this->env->getCharset());
+            return new Markup("foo", \$this->env->getCharset());
         }, ["foo" => true], false),
     ];
 }
