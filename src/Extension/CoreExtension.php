@@ -900,6 +900,18 @@ final class CoreExtension extends AbstractExtension
             return [$value];
         }
 
+        // Split in one pass for valid UTF-8. Keep mb_substr()'s handling of malformed input.
+        if ('UTF-8' === $charset && \is_string($value) && \is_int($limit) && preg_match('//u', $value)) {
+            if (\strlen($value) === $length) {
+                return str_split($value, $limit);
+            }
+
+            // Native mb_str_split() rejects chunk sizes above INT_MAX / 2.
+            if (\extension_loaded('mbstring') && $limit <= 0x3FFFFFFF) {
+                return mb_str_split($value, $limit, $charset);
+            }
+        }
+
         $r = [];
         for ($i = 0; $i < $length; $i += $limit) {
             $r[] = mb_substr($value, $i, $limit, $charset);
