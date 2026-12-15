@@ -1481,6 +1481,22 @@ EOF
         $this->assertSame('foo, bar', $twig->load('index')->render([]));
     }
 
+    public function testSandboxChecksPropertiesReadByArrowFunctions(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ rows|map(row => row.bar)|first }}'], [], ['map', 'first']);
+
+        $this->expectException(SecurityNotAllowedPropertyError::class);
+        $twig->render('index', ['rows' => [new ColumnObject()]]);
+    }
+
+    public function testSandboxChecksPropertiesInArrowComparisons(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ rows|filter(row => row.bar == "bar")|length }}'], [], ['filter', 'length']);
+
+        $this->expectException(SecurityNotAllowedPropertyError::class);
+        $twig->render('index', ['rows' => [new ColumnObject()]]);
+    }
+
     public function testMultipleClassMatchesViaInheritanceInAllowedMethods(): void
     {
         $twig_child_first = $this->getEnvironment(true, [], self::$templates, [], [], [

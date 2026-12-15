@@ -61,6 +61,8 @@ class NameExpression extends AbstractExpression implements SupportDefinedTestInt
             }
         } elseif (isset($this->specialVars[$name])) {
             $compiler->raw($this->specialVars[$name]);
+        } elseif ($this->attributes['arrow_parameter'] ?? false) {
+            $compiler->raw('$__'.$name.'__');
         } elseif ($this->getAttribute('always_defined')) {
             $compiler
                 ->raw('$context[')
