@@ -1739,6 +1739,28 @@ final class CoreExtension extends AbstractExtension
     }
 
     /**
+     * Reads a literal attribute in a non-strict, non-sandboxed template.
+     *
+     * @param Environment $env
+     * @param Source      $source
+     * @param mixed       $object
+     * @param string      $item
+     * @param int         $lineno
+     *
+     * @return mixed
+     *
+     * @internal
+     */
+    public static function getSimpleAttribute($env, $source, $object, $item, $lineno)
+    {
+        if (\is_array($object)) {
+            return $object[$item] ?? null;
+        }
+
+        return self::getAttribute($env, $source, $object, $item, [], Template::ANY_CALL, false, false, false, $lineno);
+    }
+
+    /**
      * Returns the attribute value for a given array/object.
      *
      * @param mixed  $object            The object or array from where to get the item
@@ -1764,34 +1786,33 @@ final class CoreExtension extends AbstractExtension
 
         // array
         if (Template::METHOD_CALL !== $type) {
-            $arrayItem = \is_bool($item) || \is_float($item) ? (int) $item : $item;
-
-            if ($arrayItem instanceof \Stringable && ($object instanceof \ArrayObject || $object instanceof \ArrayIterator)) {
-                $arrayItem = (string) $arrayItem;
-            }
-
-            if ($sandboxed && $object instanceof \ArrayAccess && !\in_array($object::class, self::ARRAY_LIKE_CLASSES, true)) {
-                try {
-                    $env->getExtension(SandboxExtension::class)->getChecker()->checkPropertyAllowed($object, $arrayItem, $lineno, $source);
-                } catch (SecurityNotAllowedPropertyError $propertyNotAllowedError) {
-                    // The methodCheck path expects $item to be a string; stringify it here
-                    // to avoid PHP 8.1+ implicit float-to-int deprecations on downstream
-                    // array key lookups (e.g. isset($cache[$class][$item])).
-                    $item = (string) $item;
-                    goto methodCheck;
+            if (\is_array($object)) {
+                $arrayItem = (string) (\is_bool($item) || \is_float($item) ? (int) $item : $item);
+                if (\array_key_exists($arrayItem, $object)) {
+                    return $isDefinedTest ? true : $object[$arrayItem];
                 }
-            }
+            } elseif ($object instanceof \ArrayAccess) {
+                $arrayItem = \is_bool($item) || \is_float($item) ? (int) $item : $item;
 
-            if (match (true) {
-                \is_array($object) => \array_key_exists($arrayItem = (string) $arrayItem, $object),
-                $object instanceof \ArrayAccess => $object->offsetExists($arrayItem),
-                default => false,
-            }) {
-                if ($isDefinedTest) {
-                    return true;
+                if ($arrayItem instanceof \Stringable && ($object instanceof \ArrayObject || $object instanceof \ArrayIterator)) {
+                    $arrayItem = (string) $arrayItem;
                 }
 
-                return $object[$arrayItem];
+                if ($sandboxed && !\in_array($object::class, self::ARRAY_LIKE_CLASSES, true)) {
+                    try {
+                        $env->getExtension(SandboxExtension::class)->getChecker()->checkPropertyAllowed($object, $arrayItem, $lineno, $source);
+                    } catch (SecurityNotAllowedPropertyError $propertyNotAllowedError) {
+                        // The methodCheck path expects $item to be a string; stringify it here
+                        // to avoid PHP 8.1+ implicit float-to-int deprecations on downstream
+                        // array key lookups (e.g. isset($cache[$class][$item])).
+                        $item = (string) $item;
+                        goto methodCheck;
+                    }
+                }
+
+                if ($object->offsetExists($arrayItem)) {
+                    return $isDefinedTest ? true : $object[$arrayItem];
+                }
             }
 
             if (Template::ARRAY_CALL === $type || !\is_object($object)) {
