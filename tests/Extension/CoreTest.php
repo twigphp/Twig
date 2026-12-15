@@ -278,6 +278,21 @@ class CoreTest extends TestCase
         ];
     }
 
+    public function testFirstAndLastFiltersOnArrays(): void
+    {
+        $this->assertFalse(CoreExtension::first('UTF-8', []));
+        $this->assertFalse(CoreExtension::last('UTF-8', []));
+
+        $items = [8 => 'first', 'middle' => 'second', -2 => 'last'];
+        next($items);
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
+        $this->assertSame('last', CoreExtension::last('UTF-8', $items));
+        $this->assertSame('middle', key($items));
+
+        $this->assertNull(CoreExtension::first('UTF-8', ['a' => null]));
+        $this->assertNull(CoreExtension::last('UTF-8', ['a' => null]));
+    }
+
     /**
      * @dataProvider provideSliceFilterCases
      */
