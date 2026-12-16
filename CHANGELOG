@@ -15,6 +15,7 @@
  * Fix the `include` function not compiling in a `for` loop when its `with_context` argument is an expression
  * Fix PHP warnings when the targets of a `for` loop are used in its `else` clause or in a `with` tag with `only`
  * Fix the `loop` variable missing from `_context`, and `loop.parent.loop` missing from blocks, in `for` loops that don't use them directly
+ * Add the `block_data` and `block_export` functions (in the HTML extra package)
 
 # 3.31.1 (2026-11-24)
 

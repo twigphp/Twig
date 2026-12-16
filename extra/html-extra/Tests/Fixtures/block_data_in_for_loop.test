@@ -1,0 +1,14 @@
+--TEST--
+"block_data" function gives the block access to the "loop" variable
+--TEMPLATE--
+{% extends 'base.twig' %}
+{% block row %}{% do block_export({i: loop.index}) %}{% endblock %}
+--TEMPLATE(base.twig)--
+{% for x in [1, 2] %}{{ block_data('row').i }}{% endfor %}
+
+{% for g in [1, 2] %}{{ loop.index }}{% for x in [1, 2] %}{{ block_data('row').i }}{% endfor %}{% endfor %}
+--DATA--
+return []
+--EXPECT--
+12
+112212

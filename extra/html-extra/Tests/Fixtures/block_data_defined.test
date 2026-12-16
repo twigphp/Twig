@@ -1,0 +1,21 @@
+--TEST--
+"block_data" function with the "defined" test and the "??" operator
+--TEMPLATE--
+{{ block_data('foo') is defined ? 'yes' : 'no' }}
+{{ block_data('unknown') is defined ? 'yes' : 'no' }}
+{{ block_data('bar', 'included.twig') is defined ? 'yes' : 'no' }}
+{{ block_data('foo', 'included.twig') is defined ? 'yes' : 'no' }}
+{{ (block_data('foo') ?? {id: 'fallback'}).id }}
+{{ (block_data('unknown') ?? {id: 'fallback'}).id }}
+{%- block foo %}{% do block_export({id: 'foo'}) %}{% endblock -%}
+--TEMPLATE(included.twig)--
+{% block bar %}{% endblock %}
+--DATA--
+return []
+--EXPECT--
+yes
+no
+yes
+no
+foo
+fallback

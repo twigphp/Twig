@@ -19,18 +19,40 @@ use Twig\Extra\Html\HtmlAttr\AttributeValueInterface;
 use Twig\Extra\Html\HtmlAttr\InlineStyle;
 use Twig\Extra\Html\HtmlAttr\MergeableInterface;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
+use Twig\Extra\Html\Node\BlockDataExpression;
+use Twig\Extra\Html\Node\BlockExportExpression;
 use Twig\Markup;
 use Twig\Runtime\EscaperRuntime;
+use Twig\Template;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 final class HtmlExtension extends AbstractExtension
 {
     private $mimeTypes;
+    /**
+     * The data exported by the block being rendered by block_data().
+     */
+    private mixed $exportedBlockData = [];
+    /**
+     * The environment of the current block_data() call, or null outside of a block_data() call.
+     *
+     * Templates of another environment that shares this extension must not export data to this call.
+     */
+    private ?Environment $blockDataEnvironment = null;
 
     public function __construct(?MimeTypes $mimeTypes = null)
     {
         $this->mimeTypes = $mimeTypes;
+    }
+
+    public function getLastModified(): int
+    {
+        return max(
+            parent::getLastModified(),
+            filemtime(__DIR__.'/Node/BlockDataExpression.php'),
+            filemtime(__DIR__.'/Node/BlockExportExpression.php'),
+        );
     }
 
     public function getFilters(): array
@@ -48,7 +70,47 @@ final class HtmlExtension extends AbstractExtension
             new TwigFunction('html_classes', [self::class, 'htmlClasses']),
             new TwigFunction('html_cva', [self::class, 'htmlCva']),
             new TwigFunction('html_attr', [self::class, 'htmlAttr'], ['needs_environment' => true, 'is_safe' => ['html']]),
+            // the callable only declares the arguments, BlockDataExpression compiles the call
+            new TwigFunction('block_data', static fn ($name, $template = null) => null, ['node_class' => BlockDataExpression::class]),
+            new TwigFunction('block_export', [$this, 'exportBlockData'], ['node_class' => BlockExportExpression::class]),
         ];
+    }
+
+    /**
+     * Renders a block and returns the data exported via block_export() instead of the rendered string.
+     *
+     * @internal
+     */
+    public function renderBlockData(Environment $env, Template $template, string $name, array $context, array $blocks = []): mixed
+    {
+        $previousData = $this->exportedBlockData;
+        $previousEnvironment = $this->blockDataEnvironment;
+        $this->exportedBlockData = [];
+        $this->blockDataEnvironment = $env;
+        try {
+            $template->renderBlock($name, $context, $blocks);
+
+            return $this->exportedBlockData;
+        } finally {
+            $this->exportedBlockData = $previousData;
+            $this->blockDataEnvironment = $previousEnvironment;
+        }
+    }
+
+    /**
+     * @internal
+     */
+    public function isExportingBlockData(Environment $env): bool
+    {
+        return $env === $this->blockDataEnvironment;
+    }
+
+    /**
+     * @internal
+     */
+    public function exportBlockData(mixed $data): void
+    {
+        $this->exportedBlockData = $data ?? [];
     }
 
     /**

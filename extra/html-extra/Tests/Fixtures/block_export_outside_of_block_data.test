@@ -1,0 +1,10 @@
+--TEST--
+"block_export" function only evaluates its argument during a "block_data" call
+--TEMPLATE--
+{% block foo %}{% do block_export({value: undefined_variable}) %}rendered{% endblock %}
+{% do block_export({value: undefined_variable}) %}
+-{{ block('foo') }}
+--DATA--
+return []
+--EXPECT--
+rendered-rendered
