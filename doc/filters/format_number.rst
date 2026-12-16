@@ -12,7 +12,7 @@ You can pass attributes to tweak the output:
 .. code-block:: twig
 
     {# 12.34 #}
-    {{ '12.345'|format_number({rounding_mode: 'floor'}) }}
+    {{ '12.345'|format_number({rounding_mode: 'floor', fraction_digit: 2}) }}
 
     {# 1000000.0000 #}
     {{ '1000000'|format_number({fraction_digit: 4}) }}
