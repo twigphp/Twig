@@ -11,6 +11,7 @@
 
 namespace Twig\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\PhpUnit\ExpectDeprecationTrait;
@@ -231,6 +232,98 @@ class CallMacroTest extends TestCase
         $this->expectExceptionMessage('Macros imported in the body of template "index" are not available because the body was not rendered');
 
         $this->callMacro($template, 'row', []);
+    }
+
+    /**
+     * @dataProvider provideConditionalImports
+     */
+    #[DataProvider('provideConditionalImports')]
+    public function testMacrosImportedInARenderAreNotAvailableInTheNextOne(string $index): void
+    {
+        $template = $this->load([
+            'index' => $index,
+            'macros' => '{% macro label() %}label{% endmacro %}',
+        ]);
+
+        $this->assertSame('label', $template->render(['import' => true]));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Macros imported in the body of template "index" are not available because the body was not rendered');
+
+        $template->render(['import' => false]);
+    }
+
+    public static function provideConditionalImports(): iterable
+    {
+        yield 'import used in a block' => ['{% if import %}{% import "macros" as helpers %}{% endif %}{% block field %}{{ helpers.label() }}{% endblock %}'];
+        yield 'from used in the body' => ['{% if import %}{% from "macros" import label %}{% endif %}{{ label() }}'];
+    }
+
+    public function testRenderingABlockAfterTheBodyReportsMacrosImportedInTheTemplateBody(): void
+    {
+        $template = $this->load([
+            'index' => '{% import "macros" as helpers %}{% block field %}{{ helpers.label() }}{% endblock %}',
+            'macros' => '{% macro label() %}label{% endmacro %}',
+        ]);
+
+        $this->assertSame('label', $template->render([]));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Macros imported in the body of template "index" are not available because the body was not rendered');
+
+        $template->renderBlock('field', []);
+    }
+
+    public function testCallingAMacroAfterTheBodyReportsMacrosImportedInTheTemplateBody(): void
+    {
+        $template = $this->load([
+            'index' => '{% from "macros" import label %}{% macro row() %}{{ label() }}{% endmacro %}{{ _self.row() }}',
+            'macros' => '{% macro label() %}label{% endmacro %}',
+        ]);
+
+        $this->assertSame('label', $template->render([]));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Macros imported in the body of template "index" are not available because the body was not rendered');
+
+        $this->callMacro($template, 'row', []);
+    }
+
+    public function testANestedRenderOfTheSameTemplateKeepsTheMacrosImportedByTheEnclosingRender(): void
+    {
+        $template = $this->load([
+            'index' => '{% import "macros" as helpers %}{% macro row(depth) %}{{ helpers.label() }}{{ depth }}{% endmacro %}{% block before %}{% if depth %}{{ include("index", {depth: depth - 1}) }}{% endif %}{% endblock %}{% block after %}{{ _self.row(depth) }}{% endblock %}',
+            'macros' => '{% macro label() %}label{% endmacro %}',
+        ]);
+
+        $this->assertSame('label0label1', $template->render(['depth' => 1]));
+    }
+
+    public function testInterleavedRendersKeepTheirMacroImportsUntilTheLastOneEnds(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'index' => '{% import "macros" as helpers %}{% block first %}{{ helpers.label(name) }}{% endblock %}{% block second %}{{ helpers.label(name) }}{% endblock %}',
+            'macros' => '{% macro label(name) %}[{{ name }}]{% endmacro %}',
+        ]), ['use_yield' => true]);
+        $drain = static function (\Generator $stream): string {
+            for ($output = ''; $stream->valid(); $stream->next()) {
+                $output .= $stream->current();
+            }
+
+            return $output;
+        };
+
+        $first = $twig->load('index')->stream(['name' => 'a']);
+        $second = $twig->load('index')->stream(['name' => 'b']);
+
+        $this->assertSame('[a]', (string) $first->current());
+        $this->assertSame('[b]', (string) $second->current());
+
+        $first->next();
+        $this->assertSame('[a]', $drain($first));
+
+        $second->next();
+        $this->assertSame('[b]', $drain($second));
     }
 
     public function testDeprecatedCoreExtensionCallMacroAcceptsMacroNamespace(): void
