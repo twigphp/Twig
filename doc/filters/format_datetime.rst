@@ -64,7 +64,7 @@ For greater flexibility, you can even define your own pattern
 .. code-block:: twig
 
     {# 11 o'clock PM, GMT #}
-    {{ '2019-08-07 23:39:12'|format_datetime(pattern: "hh 'oclock' a, zzzz") }}
+    {{ '2019-08-07 23:39:12'|format_datetime(pattern: "hh 'o''clock' a, z") }}
 
 When no pattern, date format or time format is provided, Twig uses the
 :ref:`application default pattern <intl-date-format-defaults>`, if any.
