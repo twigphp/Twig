@@ -22,26 +22,37 @@ use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\Node\BlockDataExpression;
 use Twig\Extra\Html\Node\BlockExportExpression;
 use Twig\Markup;
-use Twig\Node\Expression\AbstractExpression;
-use Twig\Node\Node;
-use Twig\Parser;
 use Twig\Runtime\EscaperRuntime;
 use Twig\Template;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
-use Twig\Util\CallableArgumentsExtractor;
 
 final class HtmlExtension extends AbstractExtension
 {
     private $mimeTypes;
     /**
-     * The data exported by the block being rendered by block_data(), or null outside of a block_data() call.
+     * The data exported by the block being rendered by block_data().
      */
-    private mixed $exportedBlockData = null;
+    private mixed $exportedBlockData = [];
+    /**
+     * The environment of the current block_data() call, or null outside of a block_data() call.
+     *
+     * Templates of another environment that shares this extension must not export data to this call.
+     */
+    private ?Environment $blockDataEnvironment = null;
 
     public function __construct(?MimeTypes $mimeTypes = null)
     {
         $this->mimeTypes = $mimeTypes;
+    }
+
+    public function getLastModified(): int
+    {
+        return max(
+            parent::getLastModified(),
+            filemtime(__DIR__.'/Node/BlockDataExpression.php'),
+            filemtime(__DIR__.'/Node/BlockExportExpression.php'),
+        );
     }
 
     public function getFilters(): array
@@ -59,20 +70,10 @@ final class HtmlExtension extends AbstractExtension
             new TwigFunction('html_classes', [self::class, 'htmlClasses']),
             new TwigFunction('html_cva', [self::class, 'htmlCva']),
             new TwigFunction('html_attr', [self::class, 'htmlAttr'], ['needs_environment' => true, 'is_safe' => ['html']]),
-            new TwigFunction('block_data', null, ['parser_callable' => [self::class, 'parseBlockDataFunction']]),
+            // the callable only declares the arguments, BlockDataExpression compiles the call
+            new TwigFunction('block_data', static fn ($name, $template = null) => null, ['node_class' => BlockDataExpression::class]),
             new TwigFunction('block_export', [$this, 'exportBlockData'], ['node_class' => BlockExportExpression::class]),
         ];
-    }
-
-    /**
-     * @internal
-     */
-    public static function parseBlockDataFunction(Parser $parser, Node $fakeNode, $args, int $line): AbstractExpression
-    {
-        $fakeFunction = new TwigFunction('block_data', static fn ($name, $template = null) => null);
-        $args = (new CallableArgumentsExtractor($fakeNode, $fakeFunction))->extractArguments($args);
-
-        return new BlockDataExpression($args[0], $args[1] ?? null, $line);
     }
 
     /**
@@ -80,25 +81,28 @@ final class HtmlExtension extends AbstractExtension
      *
      * @internal
      */
-    public function renderBlockData(Template $template, string $name, array $context, array $blocks = []): mixed
+    public function renderBlockData(Environment $env, Template $template, string $name, array $context, array $blocks = []): mixed
     {
-        $previous = $this->exportedBlockData;
+        $previousData = $this->exportedBlockData;
+        $previousEnvironment = $this->blockDataEnvironment;
         $this->exportedBlockData = [];
+        $this->blockDataEnvironment = $env;
         try {
             $template->renderBlock($name, $context, $blocks);
 
             return $this->exportedBlockData;
         } finally {
-            $this->exportedBlockData = $previous;
+            $this->exportedBlockData = $previousData;
+            $this->blockDataEnvironment = $previousEnvironment;
         }
     }
 
     /**
      * @internal
      */
-    public function isExportingBlockData(): bool
+    public function isExportingBlockData(Environment $env): bool
     {
-        return null !== $this->exportedBlockData;
+        return $env === $this->blockDataEnvironment;
     }
 
     /**
@@ -106,9 +110,7 @@ final class HtmlExtension extends AbstractExtension
      */
     public function exportBlockData(mixed $data): void
     {
-        if (null !== $this->exportedBlockData) {
-            $this->exportedBlockData = $data ?? [];
-        }
+        $this->exportedBlockData = $data ?? [];
     }
 
     /**

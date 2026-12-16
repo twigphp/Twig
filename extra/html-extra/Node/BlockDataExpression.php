@@ -11,11 +11,18 @@
 
 namespace Twig\Extra\Html\Node;
 
+use Twig\Attribute\FirstClassTwigCallableReady;
 use Twig\Compiler;
+use Twig\Error\SyntaxError;
 use Twig\Extra\Html\HtmlExtension;
-use Twig\Node\CoercesChildrenToStringInterface;
-use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\BlockReferenceExpression;
+use Twig\Node\Expression\ConstantExpression;
+use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\SupportDefinedTestTrait;
+use Twig\Node\Expression\Unary\SpreadUnary;
 use Twig\Node\Node;
+use Twig\TwigFunction;
+use Twig\Util\CallableArgumentsExtractor;
 
 /**
  * Represents a block_data() call node.
@@ -23,49 +30,66 @@ use Twig\Node\Node;
  * Returns the structured data exported by a block via block_export(),
  * instead of the rendered string returned by block().
  */
-class BlockDataExpression extends AbstractExpression implements CoercesChildrenToStringInterface
+class BlockDataExpression extends FunctionExpression
 {
-    public function __construct(Node $name, ?Node $template, int $lineno)
-    {
-        $nodes = ['name' => $name];
-        if (null !== $template) {
-            $nodes['template'] = $template;
-        }
+    // FunctionExpression only supports the "defined" test for the "constant" function
+    use SupportDefinedTestTrait;
 
-        parent::__construct($nodes, [], $lineno);
+    #[FirstClassTwigCallableReady]
+    public function __construct(TwigFunction $function, Node $arguments, int $lineno)
+    {
+        parent::__construct($function, $arguments, $lineno);
+
+        // never compiled: tells the optimizer to keep the "loop" variables, as for a block() call
+        $this->setNode('block_reference', new BlockReferenceExpression(new ConstantExpression('', $lineno), null, $lineno));
     }
 
     public function compile(Compiler $compiler): void
     {
-        $compiler->raw(\sprintf('$this->extensions[\'%s\']->renderBlockData(', HtmlExtension::class));
+        foreach ($this->getNode('arguments') as $argument) {
+            if ($argument instanceof SpreadUnary) {
+                throw new SyntaxError('The "block_data" function does not support the spread operator.', $this->getTemplateLine(), $this->getSourceContext());
+            }
+        }
 
-        if (!$this->hasNode('template')) {
-            $compiler->raw('$this');
+        $arguments = (new CallableArgumentsExtractor($this, $this->getAttribute('twig_callable')))->extractArguments($this->getNode('arguments'));
+        $template = $arguments[1] ?? null;
+
+        if ($this->isDefinedTestEnabled()) {
+            $this->compileTemplate($compiler, $template);
+            $compiler->raw('->hasBlock((string) ');
         } else {
-            $compiler
-                ->raw('$this->load(')
-                ->subcompile($this->getNode('template'))
-                ->raw(', ')
-                ->repr($this->getTemplateLine())
-                ->raw(')')
-            ;
+            $compiler->raw(\sprintf('$this->extensions[\'%s\']->renderBlockData($this->env, ', HtmlExtension::class));
+            $this->compileTemplate($compiler, $template);
+            $compiler->raw(', ');
         }
 
         $compiler
-            ->raw(', ')
-            ->subcompile($this->getNode('name'))
+            ->subcompile($arguments[0])
             ->raw(', $context')
         ;
 
-        if (!$this->hasNode('template')) {
+        if (null === $template) {
             $compiler->raw(', $blocks');
         }
 
         $compiler->raw(')');
     }
 
-    public function getStringCoercedChildNames(): array
+    private function compileTemplate(Compiler $compiler, ?Node $template): void
     {
-        return $this->hasNode('template') ? ['name', 'template'] : ['name'];
+        if (null === $template) {
+            $compiler->raw('$this');
+
+            return;
+        }
+
+        $compiler
+            ->raw('$this->load(')
+            ->subcompile($template)
+            ->raw(', ')
+            ->repr($this->getTemplateLine())
+            ->raw(')')
+        ;
     }
 }

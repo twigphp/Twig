@@ -1,0 +1,9 @@
+--TEST--
+"block_data" function does not support the spread operator
+--TEMPLATE--
+{% block foo %}{% endblock %}
+{{ block_data(...['foo']).id }}
+--DATA--
+return []
+--EXCEPTION--
+Twig\Error\SyntaxError: The "block_data" function does not support the spread operator in "index.twig" at line 3.

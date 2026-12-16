@@ -27,6 +27,6 @@ class BlockExportExpressionTest extends NodeTestCase
         $environment->addExtension(new HtmlExtension());
         $node = new BlockExportExpression($environment->getFunction('block_export'), new Nodes([new ConstantExpression('foo', 1)]), 1);
 
-        yield [$node, '($this->extensions[\'Twig\Extra\Html\HtmlExtension\']->isExportingBlockData() ? $this->extensions[\'Twig\Extra\Html\HtmlExtension\']->exportBlockData("foo") : null)', $environment];
+        yield [$node, '($this->extensions[\'Twig\Extra\Html\HtmlExtension\']->isExportingBlockData($this->env) ? $this->extensions[\'Twig\Extra\Html\HtmlExtension\']->exportBlockData("foo") : null)', $environment];
     }
 }

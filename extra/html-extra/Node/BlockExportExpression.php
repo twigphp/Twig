@@ -25,7 +25,7 @@ class BlockExportExpression extends FunctionExpression
 {
     public function compile(Compiler $compiler): void
     {
-        $compiler->raw(\sprintf('($this->extensions[\'%s\']->isExportingBlockData() ? ', HtmlExtension::class));
+        $compiler->raw(\sprintf('($this->extensions[\'%s\']->isExportingBlockData($this->env) ? ', HtmlExtension::class));
         parent::compile($compiler);
         $compiler->raw(' : null)');
     }

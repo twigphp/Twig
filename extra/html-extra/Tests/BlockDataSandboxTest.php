@@ -19,6 +19,7 @@ use Twig\Loader\ArrayLoader;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
 use Twig\Sandbox\SecurityNotAllowedMethodError;
 use Twig\Sandbox\SecurityPolicy;
+use Twig\TwigFunction;
 
 class BlockDataSandboxTest extends TestCase
 {
@@ -62,6 +63,29 @@ class BlockDataSandboxTest extends TestCase
         try {
             $twig->load('index')->render(['obj' => new StringableObject()]);
             $this->fail('Sandbox throws a SecurityError exception if __toString is called on a block_data() block name');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertEquals(StringableObject::class, $e->getClassName());
+            $this->assertEquals('__tostring', $e->getMethodName());
+        }
+    }
+
+    public function testSandboxBlocksToStringOnBlockDataFunctionResult(): void
+    {
+        $extension = new HtmlExtension();
+        $twig = new Environment(new ArrayLoader([
+            'index' => '{% extends "base" %}{% block content %}{{ export_object() }}{% endblock %}',
+            'base' => '{{ block_data("content") }}',
+        ]), ['cache' => false, 'autoescape' => false]);
+        $twig->addExtension($extension);
+        // exports the object from PHP, as the sandbox also checks the argument of block_export()
+        $twig->addFunction(new TwigFunction('export_object', static function () use ($extension): void {
+            $extension->exportBlockData(new StringableObject());
+        }));
+        $twig->addExtension(new SandboxExtension(new SecurityPolicy(['extends', 'block'], [], [], [], ['block_data', 'export_object']), true));
+
+        try {
+            $twig->load('index')->render([]);
+            $this->fail('Sandbox throws a SecurityError exception if __toString is called on the result of block_data()');
         } catch (SecurityNotAllowedMethodError $e) {
             $this->assertEquals(StringableObject::class, $e->getClassName());
             $this->assertEquals('__tostring', $e->getMethodName());
