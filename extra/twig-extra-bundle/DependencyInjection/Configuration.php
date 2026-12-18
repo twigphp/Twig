@@ -89,7 +89,7 @@ class Configuration implements ConfigurationInterface
                                 ->booleanNode('use_underscore')->defaultTrue()->end()
                                 ->arrayNode('unordered_list_markers')
                                     ->scalarPrototype()->end()
-                                    ->defaultValue([['-', '*', '+']])->end()
+                                    ->defaultValue(['-', '*', '+'])->end()
                             ->end()
                         ->end()
                     ->end()

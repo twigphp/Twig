@@ -17,6 +17,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Twig\Extra\Markdown\LeagueMarkdown;
 use Twig\Extra\TwigExtraBundle\DependencyInjection\TwigExtraExtension;
 use Twig\Extra\TwigExtraBundle\Extensions;
+use Twig\Extra\TwigExtraBundle\LeagueCommonMarkConverterFactory;
 
 class TwigExtraExtensionTest extends TestCase
 {
@@ -64,5 +65,19 @@ class TwigExtraExtensionTest extends TestCase
 
         $this->assertSame('twig.markdown.league_common_mark_converter_factory', (string) $commonmarkConverterFactory[0]);
         $this->assertSame('__invoke', $commonmarkConverterFactory[1]);
+    }
+
+    public function testPartialCommonMarkConfigurationKeepsLeagueDefaults(): void
+    {
+        $container = new ContainerBuilder(new ParameterBag(['kernel.debug' => false]));
+        (new TwigExtraExtension())->load([[
+            'commonmark' => ['commonmark' => ['enable_em' => false]],
+        ]], $container);
+
+        $config = $container->getDefinition('twig.markdown.league_common_mark_converter_factory')->getArgument('$config');
+        $this->assertSame(['-', '*', '+'], $config['commonmark']['unordered_list_markers']);
+
+        $converter = (new LeagueCommonMarkConverterFactory([], $config))();
+        $this->assertSame("<p>*a*</p>\n<ul>\n<li>b</li>\n</ul>\n", $converter->convert("*a*\n\n- b")->getContent());
     }
 }
