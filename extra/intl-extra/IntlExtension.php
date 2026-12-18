@@ -427,6 +427,9 @@ final class IntlExtension extends AbstractExtension
         } elseif (\is_string($formatterTimezone)) {
             $formatterTimezone = new \DateTimeZone($timezone);
         }
+        if ($formatterTimezone instanceof \DateTimeZone) {
+            $formatterTimezone = self::toIcuTimezone($formatterTimezone, $date);
+        }
         $formatter = $this->createDateFormatter($locale, $dateFormat, $timeFormat, $pattern, $formatterTimezone, $calendar);
 
         if (false === $ret = $formatter->format($date)) {
@@ -480,6 +483,25 @@ final class IntlExtension extends AbstractExtension
         }
 
         return $ret;
+    }
+
+    /**
+     * The abbreviations of ext/date, like "EDT" or "Z", are unknown to ICU, and some others, like "PST" or "BST",
+     * stand for another time zone, with daylight saving time or another offset. The offset of the date is used then.
+     */
+    private static function toIcuTimezone(\DateTimeZone $timezone, \DateTimeInterface $date): \DateTimeZone
+    {
+        $name = $timezone->getName();
+        if (false !== $timezone->getLocation() || '+' === $name[0] || '-' === $name[0]) {
+            return $timezone;
+        }
+
+        $icuTimezone = \IntlTimeZone::createTimeZone($name);
+        if ($icuTimezone && 'Etc/Unknown' !== $icuTimezone->getID() && $icuTimezone->getOffset($date->getTimestamp() * 1000, false, $rawOffset, $dstOffset) && $date->getOffset() * 1000 === $rawOffset + $dstOffset) {
+            return $timezone;
+        }
+
+        return new \DateTimeZone($date->format('P'));
     }
 
     private function createDateFormatter(?string $locale, ?string $dateFormat, ?string $timeFormat, string $pattern, ?\DateTimeZone $timezone, ?string $calendar): \IntlDateFormatter

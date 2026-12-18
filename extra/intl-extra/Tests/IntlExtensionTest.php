@@ -11,6 +11,7 @@
 
 namespace Twig\Extra\Intl\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -155,6 +156,43 @@ class IntlExtensionTest extends TestCase
         $proto->setCalendar($calendar);
 
         $this->assertSame('2021-01', $ext->formatDate($env, $date, pattern: 'Y-ww', timezone: 'UTC', locale: 'en_US'));
+    }
+
+    #[DataProvider('provideTimezoneAbbreviations')]
+    public function testFormatterWithTimezoneAbbreviation(string $expected, string $date, string|false $timezone): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+
+        $this->assertSame($expected, $ext->formatDateTime($env, new \DateTimeImmutable($date, new \DateTimeZone('UTC')), pattern: 'yyyy-MM-dd HH:mm xxx', timezone: $timezone, locale: 'en_US'));
+    }
+
+    public function testFormatterWithTimezoneAbbreviationAsDefaultTimezone(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $env->getExtension(CoreExtension::class)->setTimezone('EDT');
+        $ext = new IntlExtension();
+
+        $this->assertSame('2020-07-01 12:00 -04:00', $ext->formatDateTime($env, new \DateTimeImmutable('2020-07-01 16:00:00', new \DateTimeZone('UTC')), pattern: 'yyyy-MM-dd HH:mm xxx', locale: 'en_US'));
+    }
+
+    public static function provideTimezoneAbbreviations(): iterable
+    {
+        // unknown to ICU
+        yield 'EDT' => ['2020-07-01 12:00 -04:00', '2020-07-01 12:00:00 EDT', false];
+        yield 'CEST' => ['2020-07-01 12:00 +02:00', '2020-07-01 12:00:00 CEST', false];
+        yield 'Z' => ['2020-07-01 12:00 +00:00', '2020-07-01T12:00:00Z', false];
+        yield 'EDT as a timezone argument' => ['2020-07-01 12:00 -04:00', '2020-07-01 16:00:00', 'EDT'];
+        // known to ICU, with another meaning
+        yield 'PST' => ['2020-07-01 12:00 -08:00', '2020-07-01 12:00:00 PST', false];
+        yield 'BST' => ['2020-07-01 12:00 +01:00', '2020-07-01 12:00:00 BST', false];
+        yield 'IST' => ['2020-07-01 12:00 +02:00', '2020-07-01 12:00:00 IST', false];
+        yield 'CET in summer' => ['2020-07-01 12:00 +01:00', '2020-07-01 12:00:00 CET', false];
+        // known to ICU, with the same meaning
+        yield 'IANA summer' => ['2020-07-01 09:00 -07:00', '2020-07-01 16:00:00', 'America/Los_Angeles'];
+        yield 'IANA winter' => ['2020-01-01 08:00 -08:00', '2020-01-01 16:00:00', 'America/Los_Angeles'];
+        yield 'explicit offset' => ['2020-07-01 21:45 +05:45', '2020-07-01 16:00:00', '+05:45'];
+        yield 'EST' => ['2020-07-01 12:00 -05:00', '2020-07-01 12:00:00 EST', false];
     }
 
     public function testFormatterProtoFormatFailuresFallBackToMedium(): void
