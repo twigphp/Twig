@@ -27,7 +27,7 @@ class SafeAnalysisTest extends TestCase
         $ast = $env->parse($env->tokenize($source));
 
         $refs = [];
-        $collect = static function (Node $node) use (&$collect, &$refs) {
+        $collect = static function (Node $node) use (&$collect, &$refs): void {
             $refs[] = \WeakReference::create($node);
             foreach ($node as $child) {
                 $collect($child);

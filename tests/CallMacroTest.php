@@ -91,7 +91,7 @@ class CallMacroTest extends TestCase
         ]));
 
         $output = null;
-        $deprecations = $this->collectDeprecations(static function () use ($twig, &$output) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, &$output): void {
             $output = $twig->render('index');
         });
 
@@ -109,7 +109,7 @@ class CallMacroTest extends TestCase
         ]);
 
         $output = null;
-        $deprecations = $this->collectDeprecations(static function () use ($template, &$output) {
+        $deprecations = $this->collectDeprecations(static function () use ($template, &$output): void {
             $output = (string) $template->getMacroNamespace()->call('Greet', ['World'], [], 1, new Source('', 'index'));
         });
 
@@ -123,7 +123,7 @@ class CallMacroTest extends TestCase
     {
         $template = $this->load(['index' => '{% macro greet(name) %}Hi {{ name }}{% endmacro %}']);
 
-        $deprecations = $this->collectDeprecations(function () use ($template) {
+        $deprecations = $this->collectDeprecations(function () use ($template): void {
             $namespace = $template->getMacroNamespace();
             $this->assertTrue($namespace->has('greet', []));
             $this->assertTrue($namespace->has('GREET', []));
@@ -140,7 +140,7 @@ class CallMacroTest extends TestCase
         $template = $this->load(['index' => '{% macro greet(name = "") %}Hi {{ name }}{% endmacro %}']);
 
         $output = null;
-        $deprecations = $this->collectDeprecations(static function () use ($template, &$output) {
+        $deprecations = $this->collectDeprecations(static function () use ($template, &$output): void {
             $output = (string) $template->getMacroNamespace()->call('macro_greet', ['World'], [], 1, new Source('', 'index'));
         });
 
@@ -155,7 +155,7 @@ class CallMacroTest extends TestCase
         $template = $this->load(['index' => '{% macro macro_greet(name = "") %}Prefixed {{ name }}{% endmacro %}{% macro greet(name = "") %}Bare {{ name }}{% endmacro %}']);
 
         $output = null;
-        $deprecations = $this->collectDeprecations(static function () use ($template, &$output) {
+        $deprecations = $this->collectDeprecations(static function () use ($template, &$output): void {
             $output = (string) $template->getMacroNamespace()->call('macro_greet', ['World'], [], 1, new Source('', 'index'));
         });
 

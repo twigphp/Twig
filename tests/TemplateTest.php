@@ -825,7 +825,7 @@ class TemplateTest extends TestCase
 
         // like a partial Doctrine entity: only some properties are loaded
         $reflector = new \ReflectionClass(TemplatePartiallyLoadedObject::class);
-        $object = $reflector->newLazyGhost(static function () {
+        $object = $reflector->newLazyGhost(static function (): void {
             throw new \LogicException('The lazy object should not be initialized.');
         });
         $reflector->getProperty('title')->setRawValueWithoutLazyInitialization($object, 'Title');

@@ -207,7 +207,7 @@ EOF, 'index')));
         $twig = new Environment(new ArrayLoader());
         $source = new Source("{% import _self as macros %}{{ $expression }}", 'index');
 
-        $deprecations = $this->collectDeprecations(static function () use ($twig, $source) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, $source): void {
             $twig->parse($twig->tokenize($source));
         });
 
@@ -232,7 +232,7 @@ EOF, 'index')));
         $twig = new Environment(new ArrayLoader());
         $source = new Source("{% import _self as macros %}{{ macros.foo ?: 'x' }}\n{{ macros.foo ?: 'x' }}", 'index');
 
-        $deprecations = $this->collectDeprecations(static function () use ($twig, $source) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, $source): void {
             $twig->parse($twig->tokenize($source));
         });
 
@@ -251,7 +251,7 @@ EOF, 'index')));
         $twig = new Environment(new ArrayLoader());
         $source = new Source('{% import _self as macros %}{{ macros.foo }}{{ macros.bar }}', 'index');
 
-        $deprecations = $this->collectDeprecations(static function () use ($twig, $source) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, $source): void {
             $twig->parse($twig->tokenize($source));
         });
 
@@ -270,7 +270,7 @@ EOF, 'index')));
         $twig = new Environment(new ArrayLoader());
         $source = new Source('{% import _self as macros %}{{ macros.(name) ?: "x" }}', 'index');
 
-        $deprecations = $this->collectDeprecations(static function () use ($twig, $source) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, $source): void {
             $twig->parse($twig->tokenize($source));
         });
 
@@ -288,7 +288,7 @@ EOF, 'index')));
         $twig = new Environment(new ArrayLoader());
         $source = new Source('{% import _self as macros %}{{ macros.foo() }}{{ macros.foo }}', 'index');
 
-        $deprecations = $this->collectDeprecations(static function () use ($twig, $source) {
+        $deprecations = $this->collectDeprecations(static function () use ($twig, $source): void {
             $twig->parse($twig->tokenize($source));
         });
 

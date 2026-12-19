@@ -36,7 +36,7 @@ class TwigMacroTest extends TestCase
     {
         $macro = new TwigMacro('input', static fn () => '', ['name' => false]);
 
-        $deprecations = $this->collectDeprecations(function () use ($macro) {
+        $deprecations = $this->collectDeprecations(function () use ($macro): void {
             try {
                 $macro->callLegacy(['unknown' => 'a', 0 => 'b'], new Source('', 'index.twig'), 7);
 
@@ -75,7 +75,7 @@ class TwigMacroTest extends TestCase
         $captured = null;
         $macro = new TwigMacro('test', $bodyFactory($captured), $signature, $variadic);
 
-        $deprecations = $this->collectDeprecations(static function () use ($macro, $arguments) {
+        $deprecations = $this->collectDeprecations(static function () use ($macro, $arguments): void {
             $macro->callLegacy($arguments, new Source('', 'index.twig'), 7);
         });
 

@@ -578,7 +578,7 @@ bar
     public function testErrorsAtTheEndOfTheStream(string $template): void
     {
         $lexer = new Lexer(new Environment(new ArrayLoader()));
-        set_error_handler(function () {
+        set_error_handler(function (): void {
             $this->fail('Lexer should not emit warnings.');
         });
         try {

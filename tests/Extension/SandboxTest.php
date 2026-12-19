@@ -656,7 +656,7 @@ class SandboxTest extends TestCase
         // float-to-int conversion notice (or any future similar notice) fails
         // the test instead of slipping through error_log and leaking the
         // sandboxed key value.
-        set_error_handler(static function (int $errno, string $msg) {
+        set_error_handler(static function (int $errno, string $msg): void {
             throw new \ErrorException($msg, 0, $errno);
         }, \E_DEPRECATED);
 

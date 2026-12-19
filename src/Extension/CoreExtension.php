@@ -1249,7 +1249,7 @@ final class CoreExtension extends AbstractExtension
      */
     public static function matches(string $regexp, ?string $str): int
     {
-        set_error_handler(static function ($t, $m) use ($regexp) {
+        set_error_handler(static function ($t, $m) use ($regexp): void {
             throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" is not valid', $regexp).substr($m, 12));
         });
         try {
