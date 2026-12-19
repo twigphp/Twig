@@ -1514,7 +1514,8 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($value instanceof \Traversable) {
-            return !iterator_count($value);
+            // Stop at the first valid position so a generator can still be iterated.
+            return 0 === iterator_apply($value, static fn () => false);
         }
 
         if ($value instanceof \Stringable) {
