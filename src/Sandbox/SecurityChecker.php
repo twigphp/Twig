@@ -223,7 +223,7 @@ final class SecurityChecker
     }
 
     /**
-     * Returns the items as an array, or as a generator when an array cannot hold all of them with their keys.
+     * Returns the items as an array, or as a rewindable iterator when an array cannot hold all of them with their keys.
      */
     private static function replay(array $keys, array $values): iterable
     {
@@ -239,11 +239,40 @@ final class SecurityChecker
             return $array;
         }
 
-        return (static function () use ($keys, $values): \Generator {
-            foreach ($keys as $i => $key) {
-                yield $key => $values[$i];
+        return new class($keys, $values) implements \Iterator {
+            private int $position = 0;
+
+            public function __construct(
+                private array $keys,
+                private array $values,
+            ) {
             }
-        })();
+
+            public function current(): mixed
+            {
+                return $this->values[$this->position];
+            }
+
+            public function key(): mixed
+            {
+                return $this->keys[$this->position];
+            }
+
+            public function next(): void
+            {
+                ++$this->position;
+            }
+
+            public function rewind(): void
+            {
+                $this->position = 0;
+            }
+
+            public function valid(): bool
+            {
+                return $this->position < \count($this->keys);
+            }
+        };
     }
 
     private function ensureToStringAllowedForArray(array $obj, int $lineno, ?Source $source, \SplObjectStorage $seen, array &$stack = []): void

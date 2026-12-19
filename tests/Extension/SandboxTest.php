@@ -1973,6 +1973,28 @@ EOF
         }, '1.5:a'];
     }
 
+    public function testCheckedTraversableWithRepeatedKeysCanBeIteratedMoreThanOnce(): void
+    {
+        $twig = $this->getEnvironment(true, ['autoescape' => false], [
+            'index' => '{% set f = items|filter(v => true) %}{{ f|length }}/{{ f|join(",") }}/{{ items|twice }}',
+        ], ['set'], ['filter', 'length', 'join', 'twice']);
+        $twig->addFilter(new TwigFilter('twice', static function ($items) {
+            $pairs = [];
+            foreach ([1, 2] as $pass) {
+                foreach ($items as $key => $value) {
+                    $pairs[] = $key.':'.$value;
+                }
+            }
+
+            return implode(',', $pairs);
+        }));
+        $items = new \AppendIterator();
+        $items->append(new \ArrayIterator(['a', 'b']));
+        $items->append(new \ArrayIterator(['c']));
+
+        $this->assertSame('3/a,b,c/0:a,1:b,0:c,0:a,1:b,0:c', $twig->load('index')->render(['items' => $items]));
+    }
+
     public function testCheckedTraversableWithRepeatedKeysChecksEveryItem(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ items|join }}'], [], ['join']);
