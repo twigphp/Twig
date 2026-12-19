@@ -27,6 +27,7 @@ use Symfony\Bridge\PhpUnit\ExpectDeprecationTrait;
 use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
+use Twig\Flush;
 use Twig\Loader\ArrayLoader;
 use Twig\Template;
 use Twig\TwigFunction;
@@ -129,6 +130,27 @@ class TemplateWrapperTest extends TestCase
         }
 
         $this->assertSame('FOOBAR', $streamed);
+    }
+
+    public function testStreamYieldsFlushMarker(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'index' => 'A{% flush %}{{ empty }}B{% include "included" %}{% block foo %}E{% flush %}F{% endblock %}',
+            'included' => 'C{% flush %}D',
+        ]), ['use_yield' => true]);
+        $template = $twig->load('index');
+
+        $chunks = iterator_to_array($template->stream(['empty' => '']), false);
+        $this->assertSame('A', $chunks[0]);
+        $this->assertInstanceOf(Flush::class, $chunks[1]);
+        $this->assertSame('', $chunks[2]);
+        $this->assertCount(3, array_filter($chunks, static fn ($chunk) => $chunk instanceof Flush));
+        $this->assertSame('ABCDEF', implode('', $chunks));
+
+        $chunks = iterator_to_array($template->streamBlock('foo'), false);
+        $this->assertEquals(['E', new Flush(), 'F'], $chunks);
+
+        $this->assertSame('ABCDEF', $template->render(['empty' => '']));
     }
 
     /**
