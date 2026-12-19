@@ -36,7 +36,7 @@ class NodeTest extends TestCase
     public function testToString(): void
     {
         // callable is not a supported type for a Node attribute, but Drupal uses some apparently
-        $node = new NodeForTest([], ['value' => static function () { return '1'; }], 1);
+        $node = new NodeForTest([], ['value' => static function (): string { return '1'; }], 1);
 
         $this->assertEquals(<<<EOF
 Twig\Tests\Node\NodeForTest

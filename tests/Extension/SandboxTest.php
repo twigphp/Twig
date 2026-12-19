@@ -1348,7 +1348,7 @@ EOF
         $this->assertStringNotContainsString('->macro_foo + 1;', $compiled, 'No raw injection should reach the generated method-call site.');
 
         $triggered = false;
-        set_error_handler(static function ($severity, $message) use (&$triggered) {
+        set_error_handler(static function ($severity, $message) use (&$triggered): bool {
             if (str_contains($message, 'BAD-MACRO-REF')) {
                 $triggered = true;
             }
@@ -1379,7 +1379,7 @@ EOF
         $this->assertStringNotContainsString('trigger_error("BAD-IMPORT-REF")', $compiled, 'Attacker-controlled string must not appear raw in compiled PHP source.');
 
         $triggered = false;
-        set_error_handler(static function ($severity, $message) use (&$triggered) {
+        set_error_handler(static function ($severity, $message) use (&$triggered): bool {
             if (str_contains($message, 'BAD-IMPORT-REF')) {
                 $triggered = true;
             }
@@ -1754,7 +1754,7 @@ EOF
             [],
             ['Twig\Tests\Extension\StringableTraversableObject' => ['__tostring']],
         );
-        $twig->addFunction(new TwigFunction('render_traversable', static function ($obj) {
+        $twig->addFunction(new TwigFunction('render_traversable', static function ($obj): string {
             if (!$obj instanceof StringableTraversableObject) {
                 throw new \RuntimeException(\sprintf('Expected a StringableTraversableObject, got "%s".', get_debug_type($obj)));
             }
@@ -1948,7 +1948,7 @@ EOF
     public function testCheckedTraversableKeepsKeysAnArrayCannotHold(\Closure $items, string $expected): void
     {
         $twig = $this->getEnvironment(true, ['autoescape' => false], ['index' => '{{ items|pairs }}'], [], ['pairs']);
-        $twig->addFilter(new TwigFilter('pairs', static function ($items) {
+        $twig->addFilter(new TwigFilter('pairs', static function ($items): string {
             $pairs = [];
             foreach ($items as $key => $value) {
                 $pairs[] = $key.':'.$value;
@@ -1980,7 +1980,7 @@ EOF
         $twig = $this->getEnvironment(true, ['autoescape' => false], [
             'index' => '{% set f = items|filter(v => true) %}{{ f|length }}/{{ f|join(",") }}/{{ items|twice }}',
         ], ['set'], ['filter', 'length', 'join', 'twice']);
-        $twig->addFilter(new TwigFilter('twice', static function ($items) {
+        $twig->addFilter(new TwigFilter('twice', static function ($items): string {
             $pairs = [];
             foreach ([1, 2] as $pass) {
                 foreach ($items as $key => $value) {
@@ -2601,7 +2601,7 @@ EOF
     public function testNeedsIsSandboxedFilterReceivesTrueWhenSandboxed(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ "foo"|sandbox_aware }}'], [], ['sandbox_aware']);
-        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value): string {
             return $value.':'.($isSandboxed ? 'on' : 'off');
         }, ['needs_is_sandboxed' => true]));
 
@@ -2611,7 +2611,7 @@ EOF
     public function testNeedsIsSandboxedFilterReceivesFalseWhenNotSandboxed(): void
     {
         $twig = $this->getEnvironment(false, [], ['index' => '{{ "foo"|sandbox_aware }}']);
-        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value): string {
             return $value.':'.($isSandboxed ? 'on' : 'off');
         }, ['needs_is_sandboxed' => true]));
 
@@ -2635,7 +2635,7 @@ EOF
                 return 'in' === $source->getName();
             }
         });
-        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addFilter(new TwigFilter('sandbox_aware', static function (bool $isSandboxed, string $value): string {
             return $value.':'.($isSandboxed ? 'on' : 'off');
         }, ['needs_is_sandboxed' => true]));
 
@@ -2647,7 +2647,7 @@ EOF
     {
         $loader = new ArrayLoader(['index' => '{{ sandbox_aware("foo") }}']);
         $twig = new Environment($loader, ['debug' => true, 'cache' => false, 'autoescape' => false]);
-        $twig->addFunction(new TwigFunction('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addFunction(new TwigFunction('sandbox_aware', static function (bool $isSandboxed, string $value): string {
             return $value.':'.($isSandboxed ? 'on' : 'off');
         }, ['needs_is_sandboxed' => true]));
 
@@ -2657,7 +2657,7 @@ EOF
     public function testNeedsIsSandboxedTestReceivesTrueWhenSandboxed(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ "foo" is sandbox_aware ? "on" : "off" }}'], [], [], [], [], [], null, false, ['sandbox_aware']);
-        $twig->addTest(new TwigTest('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addTest(new TwigTest('sandbox_aware', static function (bool $isSandboxed, string $value): bool {
             return $isSandboxed && 'foo' === $value;
         }, ['needs_is_sandboxed' => true]));
 
@@ -2667,7 +2667,7 @@ EOF
     public function testNeedsIsSandboxedTestReceivesFalseWhenNotSandboxed(): void
     {
         $twig = $this->getEnvironment(false, [], ['index' => '{{ "foo" is sandbox_aware ? "on" : "off" }}']);
-        $twig->addTest(new TwigTest('sandbox_aware', static function (bool $isSandboxed, string $value) {
+        $twig->addTest(new TwigTest('sandbox_aware', static function (bool $isSandboxed, string $value): bool {
             return !$isSandboxed && 'foo' === $value;
         }, ['needs_is_sandboxed' => true]));
 
@@ -2754,7 +2754,7 @@ EOF
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ "fabien"|callback_upper }}']);
         $callbackCalled = false;
-        $twig->registerUndefinedFilterCallback(static function (string $name) use (&$callbackCalled) {
+        $twig->registerUndefinedFilterCallback(static function (string $name) use (&$callbackCalled): false|TwigFilter {
             if ($callbackCalled || 'callback_upper' !== $name) {
                 return false;
             }
@@ -2770,7 +2770,7 @@ EOF
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ callback_upper("fabien") }}']);
         $callbackCalled = false;
-        $twig->registerUndefinedFunctionCallback(static function (string $name) use (&$callbackCalled) {
+        $twig->registerUndefinedFunctionCallback(static function (string $name) use (&$callbackCalled): false|TwigFunction {
             if ($callbackCalled || 'callback_upper' !== $name) {
                 return false;
             }
@@ -2786,7 +2786,7 @@ EOF
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ callback_literal() }}']);
         $callbackCalled = false;
-        $twig->registerUndefinedFunctionCallback(static function (string $name) use (&$callbackCalled) {
+        $twig->registerUndefinedFunctionCallback(static function (string $name) use (&$callbackCalled): false|TwigFunction {
             if ($callbackCalled || 'callback_literal' !== $name) {
                 return false;
             }

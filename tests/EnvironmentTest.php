@@ -518,9 +518,9 @@ class EnvironmentTest extends TestCase
     public function testUndefinedFunctionCallback(): void
     {
         $twig = new Environment(new ArrayLoader());
-        $twig->registerUndefinedFunctionCallback(static function (string $name) {
+        $twig->registerUndefinedFunctionCallback(static function (string $name): TwigFunction|false {
             if ('dynamic' === $name) {
-                return new TwigFunction('dynamic', static function () { return 'dynamic'; });
+                return new TwigFunction('dynamic', static function (): string { return 'dynamic'; });
             }
 
             return false;
@@ -534,9 +534,9 @@ class EnvironmentTest extends TestCase
     public function testUndefinedFilterCallback(): void
     {
         $twig = new Environment(new ArrayLoader());
-        $twig->registerUndefinedFilterCallback(static function (string $name) {
+        $twig->registerUndefinedFilterCallback(static function (string $name): TwigFilter|false {
             if ('dynamic' === $name) {
-                return new TwigFilter('dynamic', static function () { return 'dynamic'; });
+                return new TwigFilter('dynamic', static function (): string { return 'dynamic'; });
             }
 
             return false;
@@ -550,9 +550,9 @@ class EnvironmentTest extends TestCase
     public function testUndefinedTestCallback(): void
     {
         $twig = new Environment(new ArrayLoader());
-        $twig->registerUndefinedTestCallback(static function (string $name) {
+        $twig->registerUndefinedTestCallback(static function (string $name): TwigTest|false {
             if ('dynamic' === $name) {
-                return new TwigTest('dynamic', static function () { return 'dynamic'; });
+                return new TwigTest('dynamic', static function (): string { return 'dynamic'; });
             }
 
             return false;

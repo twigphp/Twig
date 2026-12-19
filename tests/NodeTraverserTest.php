@@ -80,7 +80,7 @@ class NodeTraverserTest extends TestCase
         ]);
 
         $visitor = new NodeTraverserTestVisitor('visitor', 0, $log);
-        $visitor->onEnter = static function (Node $node) use ($tree) {
+        $visitor->onEnter = static function (Node $node) use ($tree): Node {
             if ($node === $tree) {
                 $tree->setNode('c', new NodeTraverserTestNode('c'));
             } elseif ('a' === $node->getAttribute('name')) {

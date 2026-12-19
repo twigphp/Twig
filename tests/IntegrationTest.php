@@ -78,7 +78,7 @@ class IntegrationTest extends IntegrationTestCase
     protected function getUndefinedFunctionCallbacks(): array
     {
         return [
-            static function (string $name) {
+            static function (string $name): bool {
                 if ('throwing_undefined_function' === $name) {
                     throw new SyntaxError('This function is undefined in the tests.');
                 }
@@ -91,7 +91,7 @@ class IntegrationTest extends IntegrationTestCase
     protected function getUndefinedTestCallbacks(): array
     {
         return [
-            static function (string $name) {
+            static function (string $name): TwigTest|false {
                 if ('throwing_undefined_test' === $name) {
                     throw new SyntaxError('This test is undefined in the tests.');
                 }
@@ -112,7 +112,7 @@ class IntegrationTest extends IntegrationTestCase
     protected function getUndefinedFilterCallbacks(): array
     {
         return [
-            static function (string $name) {
+            static function (string $name): bool {
                 if ('throwing_undefined_filter' === $name) {
                     throw new SyntaxError('This filter is undefined in the tests.');
                 }
@@ -256,7 +256,7 @@ class TwigTestExtension extends AbstractExtension
             new TwigFilter('*_path', [$this, 'dynamic_path']),
             new TwigFilter('*_foo_*_bar', [$this, 'dynamic_foo']),
             new TwigFilter('not', [$this, 'notFilter']),
-            new TwigFilter('anon_foo', static function ($name) { return '*'.$name.'*'; }),
+            new TwigFilter('anon_foo', static function ($name): string { return '*'.$name.'*'; }),
         ];
     }
 
@@ -270,8 +270,8 @@ class TwigTestExtension extends AbstractExtension
             new TwigFunction('static_call_array', ['Twig\Tests\TwigTestExtension', 'staticCall']),
             new TwigFunction('*_path', [$this, 'dynamic_path']),
             new TwigFunction('*_foo_*_bar', [$this, 'dynamic_foo']),
-            new TwigFunction('anon_foo', static function ($name) { return '*'.$name.'*'; }),
-            new TwigFunction('deprecated_function', static function () { return 'foo'; }, ['deprecation_info' => new DeprecatedCallableInfo('foo/bar', '1.1', 'not_deprecated_function')]),
+            new TwigFunction('anon_foo', static function ($name): string { return '*'.$name.'*'; }),
+            new TwigFunction('deprecated_function', static function (): string { return 'foo'; }, ['deprecation_info' => new DeprecatedCallableInfo('foo/bar', '1.1', 'not_deprecated_function')]),
         ];
     }
 

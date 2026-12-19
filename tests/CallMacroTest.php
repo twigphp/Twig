@@ -341,7 +341,7 @@ class CallMacroTest extends TestCase
     private function collectDeprecations(callable $fn): array
     {
         $deprecations = [];
-        set_error_handler(static function ($type, $message) use (&$deprecations) {
+        set_error_handler(static function ($type, $message) use (&$deprecations): bool {
             if (\E_USER_DEPRECATED === $type) {
                 $deprecations[] = $message;
 

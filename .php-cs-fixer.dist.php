@@ -29,7 +29,7 @@ return (new Config())
         public function getRuleCustomisers(): array
         {
             return [
-                'void_return' => static function (\SplFileInfo $file) {
+                'void_return' => static function (\SplFileInfo $file): bool {
                     $pathname = str_replace('\\', '/', $file->getPathname());
 
                     // These files intentionally omit void return types on extension points to preserve Twig 3.x subclass compatibility.

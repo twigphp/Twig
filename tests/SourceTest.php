@@ -39,7 +39,7 @@ class SourceTest extends TestCase
     public function testGetPathCallsAClosureOnce(): void
     {
         $calls = 0;
-        $source = Source::createWithLazyPath('', 'index', static function () use (&$calls) {
+        $source = Source::createWithLazyPath('', 'index', static function () use (&$calls): string {
             ++$calls;
 
             return '/path/to/index';

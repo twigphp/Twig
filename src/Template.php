@@ -208,7 +208,7 @@ abstract class Template
             if ($this->env->isDebug()) {
                 ob_start();
             } else {
-                ob_start(static function () { return ''; });
+                ob_start(static function (): string { return ''; });
             }
             try {
                 $this->displayParentBlock($name, $context, $blocks);
@@ -251,7 +251,7 @@ abstract class Template
             if ($this->env->isDebug()) {
                 ob_start();
             } else {
-                ob_start(static function () { return ''; });
+                ob_start(static function (): string { return ''; });
             }
             try {
                 $this->displayBlock($name, $context, $blocks, $useBlocks);
@@ -458,7 +458,7 @@ abstract class Template
             if ($this->env->isDebug()) {
                 ob_start();
             } else {
-                ob_start(static function () { return ''; });
+                ob_start(static function (): string { return ''; });
             }
             try {
                 $this->display($context);

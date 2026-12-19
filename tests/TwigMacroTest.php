@@ -86,7 +86,7 @@ class TwigMacroTest extends TestCase
     public static function provideLegacyCalls(): iterable
     {
         $nameOnly = static function (&$captured) {
-            return static function ($name = null, ...$varargs) use (&$captured) {
+            return static function ($name = null, ...$varargs) use (&$captured): string {
                 $captured = [$name, $varargs];
 
                 return '';
@@ -94,7 +94,7 @@ class TwigMacroTest extends TestCase
         };
 
         $nameValueType = static function (&$captured) {
-            return static function ($name = null, $value = 'v', $type = 't', ...$varargs) use (&$captured) {
+            return static function ($name = null, $value = 'v', $type = 't', ...$varargs) use (&$captured): string {
                 $captured = [$name, $value, $type, $varargs];
 
                 return '';
@@ -105,7 +105,7 @@ class TwigMacroTest extends TestCase
             ['name' => false, 'value' => true],
             false,
             static function (&$captured) {
-                return static function ($name = null, $value = null, ...$varargs) use (&$captured) {
+                return static function ($name = null, $value = null, ...$varargs) use (&$captured): string {
                     $captured = [$name, $value, $varargs];
 
                     return '';
@@ -138,7 +138,7 @@ class TwigMacroTest extends TestCase
             ['name' => false, 'value' => false],
             false,
             static function (&$captured) {
-                return static function ($name = null, $value = null, ...$varargs) use (&$captured) {
+                return static function ($name = null, $value = null, ...$varargs) use (&$captured): string {
                     $captured = [$name, $value, $varargs];
 
                     return '';
@@ -156,7 +156,7 @@ class TwigMacroTest extends TestCase
             ['context' => false, 'value' => false],
             false,
             static function (&$captured) {
-                return static function ($͜context = null, $value = null, ...$varargs) use (&$captured) {
+                return static function ($͜context = null, $value = null, ...$varargs) use (&$captured): string {
                     $captured = [$͜context, $value, $varargs];
 
                     return '';
@@ -180,7 +180,7 @@ class TwigMacroTest extends TestCase
             ['name' => true, 'blocks' => true],
             false,
             static function (&$captured) {
-                return static function ($name = null, $͜blocks = 'default', ...$varargs) use (&$captured) {
+                return static function ($name = null, $͜blocks = 'default', ...$varargs) use (&$captured): string {
                     $captured = [$name, $͜blocks, $varargs];
 
                     return '';
@@ -231,7 +231,7 @@ class TwigMacroTest extends TestCase
     private function collectDeprecations(callable $fn): array
     {
         $deprecations = [];
-        set_error_handler(static function ($type, $message) use (&$deprecations) {
+        set_error_handler(static function ($type, $message) use (&$deprecations): bool {
             if (\E_USER_DEPRECATED === $type) {
                 $deprecations[] = $message;
 

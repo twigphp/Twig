@@ -139,7 +139,7 @@ class Environment
         $this->setCache($options['cache']);
         $this->extensionSet = new ExtensionSet();
         $this->defaultRuntimeLoader = new FactoryRuntimeLoader([
-            EscaperRuntime::class => function () { return new EscaperRuntime($this->charset); },
+            EscaperRuntime::class => function (): EscaperRuntime { return new EscaperRuntime($this->charset); },
         ]);
 
         $this->addExtension(new CoreExtension());

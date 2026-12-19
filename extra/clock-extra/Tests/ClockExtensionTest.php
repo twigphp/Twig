@@ -108,7 +108,7 @@ class ClockExtensionTest extends TestCase
         $twig->getExtension(CoreExtension::class)->setTimezone('UTC');
         $twig->addExtension(new AttributeExtension(ClockExtension::class));
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            ClockExtension::class => static function () use (&$created) {
+            ClockExtension::class => static function () use (&$created): ClockExtension {
                 $created = true;
 
                 return new ClockExtension(new FrozenClock(new \DateTimeImmutable('2026-03-14 10:15:30 UTC')));

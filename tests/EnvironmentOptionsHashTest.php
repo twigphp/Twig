@@ -129,7 +129,7 @@ class EnvironmentOptionsHashTest extends TestCase
     public function testResolvedAutoescapeStrategiesAreBounded(): void
     {
         $invocations = 0;
-        $extension = new EscaperExtension(static function (string $name) use (&$invocations) {
+        $extension = new EscaperExtension(static function (string $name) use (&$invocations): string {
             ++$invocations;
 
             return 'strategy'.$name;
