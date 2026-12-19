@@ -873,7 +873,7 @@ class SandboxTest extends TestCase
     public function testSandboxUnallowedToString($template): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => $template], ['if', 'do', 'for', 'set'], ['upper', 'join', 'replace', 'format', 'split'], ['Twig\Tests\Extension\FooObject' => 'getAnotherFooObject'], [], ['random', 'range', 'my_func']);
-        $twig->addFunction(new TwigFunction('my_func', static fn ($a) => (string) $a));
+        $twig->addFunction(new TwigFunction('my_func', static fn ($a): string => (string) $a));
         try {
             $twig->load('index')->render(self::$params);
             $this->fail('Sandbox throws a SecurityError exception if an unallowed method "__toString()" method is called in the template');
@@ -970,7 +970,7 @@ class SandboxTest extends TestCase
     public function testSandboxBlocksToStringOnFunctionReturn(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ make_obj() }}'], [], [], [], [], ['make_obj']);
-        $twig->addFunction(new TwigFunction('make_obj', static fn () => new FooObject()));
+        $twig->addFunction(new TwigFunction('make_obj', static fn (): FooObject => new FooObject()));
         try {
             $twig->load('index')->render([]);
             $this->fail('Sandbox throws a SecurityError exception if __toString is called on the return of an allowed function');
@@ -983,7 +983,7 @@ class SandboxTest extends TestCase
     public function testSandboxBlocksToStringOnFilterReturn(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ "x"|to_obj }}'], [], ['to_obj']);
-        $twig->addFilter(new TwigFilter('to_obj', static fn () => new FooObject()));
+        $twig->addFilter(new TwigFilter('to_obj', static fn (): FooObject => new FooObject()));
         try {
             $twig->load('index')->render([]);
             $this->fail('Sandbox throws a SecurityError exception if __toString is called on the return of an allowed filter');
@@ -1089,8 +1089,8 @@ class SandboxTest extends TestCase
     public function testSandboxChecksCallablesInDynamicEmbedParent(string $template, string $exception): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => $template, 'leak' => 'LEAK'], ['embed', 'extends'], [], [], [], [], null, true);
-        $twig->addFunction(new TwigFunction('leak', static fn () => 'leak'));
-        $twig->addTest(new TwigTest('leak', static fn () => true));
+        $twig->addFunction(new TwigFunction('leak', static fn (): string => 'leak'));
+        $twig->addTest(new TwigTest('leak', static fn (): bool => true));
 
         $this->expectException($exception);
         $twig->load('index')->render([]);
@@ -1119,7 +1119,7 @@ class SandboxTest extends TestCase
     public function testSandboxBlocksToStringOnDeprecatedMessage(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{% deprecated obj %}'], ['deprecated']);
-        $previous = set_error_handler(static fn () => true, \E_USER_DEPRECATED);
+        $previous = set_error_handler(static fn (): bool => true, \E_USER_DEPRECATED);
         try {
             $twig->load('index')->render(self::$params);
             $this->fail('Sandbox throws a SecurityError exception if __toString is called on a deprecated tag message');
@@ -1781,7 +1781,7 @@ EOF
             [],
             ['Twig\Tests\Extension\StringableTraversableObject' => ['__tostring']],
         );
-        $twig->addFunction(new TwigFunction('render_traversable', static fn ($obj) => (string) $obj));
+        $twig->addFunction(new TwigFunction('render_traversable', static fn ($obj): string => (string) $obj));
 
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFunctions(['render_traversable']);
@@ -1819,32 +1819,32 @@ EOF
     {
         yield 'int param' => [
             '{{ safe_fn(n) }}',
-            static fn (int $n) => 'ok',
+            static fn (int $n): string => 'ok',
             ['n' => 42],
         ];
         yield 'float param' => [
             '{{ safe_fn(n) }}',
-            static fn (float $n) => 'ok',
+            static fn (float $n): string => 'ok',
             ['n' => 3.14],
         ];
         yield 'bool param' => [
             '{{ safe_fn(b) }}',
-            static fn (bool $b) => 'ok',
+            static fn (bool $b): string => 'ok',
             ['b' => true],
         ];
         yield 'non-stringable class param' => [
             '{{ safe_fn(obj) }}',
-            static fn (ColumnObject $o) => 'ok',
+            static fn (ColumnObject $o): string => 'ok',
             ['obj' => new ColumnObject()],
         ];
         yield 'nullable int param with null value' => [
             '{{ safe_fn(n) }}',
-            static fn (?int $n) => 'ok',
+            static fn (?int $n): string => 'ok',
             ['n' => null],
         ];
         yield 'int|float union param' => [
             '{{ safe_fn(n) }}',
-            static fn (int|float $n) => 'ok',
+            static fn (int|float $n): string => 'ok',
             ['n' => 7],
         ];
     }
@@ -1875,11 +1875,11 @@ EOF
     public static function getUnsafePhpTypesStillWrap(): iterable
     {
         $params = ['obj' => new FooObject()];
-        yield 'untyped param' => ['{{ unsafe_fn(obj) }}', static fn ($x) => (string) $x, $params];
-        yield 'mixed param' => ['{{ unsafe_fn(obj) }}', static fn (mixed $x) => (string) $x, $params];
-        yield 'string param' => ['{{ unsafe_fn(obj) }}', static fn (string $x) => $x, $params];
-        yield 'object param' => ['{{ unsafe_fn(obj) }}', static fn (object $x) => (string) $x, $params];
-        yield 'Stringable param' => ['{{ unsafe_fn(obj) }}', static fn (\Stringable $x) => (string) $x, $params];
+        yield 'untyped param' => ['{{ unsafe_fn(obj) }}', static fn ($x): string => (string) $x, $params];
+        yield 'mixed param' => ['{{ unsafe_fn(obj) }}', static fn (mixed $x): string => (string) $x, $params];
+        yield 'string param' => ['{{ unsafe_fn(obj) }}', static fn (string $x): string => $x, $params];
+        yield 'object param' => ['{{ unsafe_fn(obj) }}', static fn (object $x): string => (string) $x, $params];
+        yield 'Stringable param' => ['{{ unsafe_fn(obj) }}', static fn (\Stringable $x): string => (string) $x, $params];
     }
 
     /**
@@ -1907,8 +1907,8 @@ EOF
 
     public static function getOpenPhpTypesStillWrap(): iterable
     {
-        yield 'interface param' => [static fn (\Countable $x) => (string) $x, new CountableFooObject(), CountableFooObject::class];
-        yield 'non-final class param' => [static fn (PlainBaseObject $x) => (string) $x, new StringablePlainObject(), StringablePlainObject::class];
+        yield 'interface param' => [static fn (\Countable $x): string => (string) $x, new CountableFooObject(), CountableFooObject::class];
+        yield 'non-final class param' => [static fn (PlainBaseObject $x): string => (string) $x, new StringablePlainObject(), StringablePlainObject::class];
     }
 
     public function testTestArgumentsMapAfterTheTestedValueParameter(): void
@@ -1918,7 +1918,7 @@ EOF
         // first argument to the (safe-typed) value parameter would skip its
         // __toString wrap and bypass the policy.
         $twig = $this->getEnvironment(true, [], ['index' => '{{ 5 is my_test(obj) }}']);
-        $twig->addTest(new TwigTest('my_test', static fn (int $value, $arg) => 'x' === (string) $arg));
+        $twig->addTest(new TwigTest('my_test', static fn (int $value, $arg): bool => 'x' === (string) $arg));
         $twig->getExtension(SandboxExtension::class)->getSecurityPolicy()->setAllowedTests(['my_test']);
 
         try {
@@ -1934,7 +1934,7 @@ EOF
     {
         // PHP-variadic with a safe type: all spilled arguments skip the wrap.
         $twig = $this->getEnvironment(true, [], ['index' => '{{ safe_fn(1, 2, 3) }}']);
-        $twig->addFunction(new TwigFunction('safe_fn', static fn (int ...$x) => 'ok'));
+        $twig->addFunction(new TwigFunction('safe_fn', static fn (int ...$x): string => 'ok'));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFunctions(['safe_fn']);
 
@@ -2019,7 +2019,7 @@ EOF
         // A spread fills an unsafe (untyped) variadic param, so every spilled
         // element must keep its __toString wrap.
         $twig = $this->getEnvironment(true, [], ['index' => '{{ unsafe_fn(...args) }}']);
-        $twig->addFunction(new TwigFunction('unsafe_fn', static fn (...$x) => (string) $x[0]));
+        $twig->addFunction(new TwigFunction('unsafe_fn', static fn (...$x): string => (string) $x[0]));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFunctions(['unsafe_fn']);
 
@@ -2057,12 +2057,12 @@ EOF
     public static function getSpreadsReachingUnsafeParams(): iterable
     {
         yield 'safe first param, string variadic' => ['{{ mixed_fn(...[1, obj]) }}', static fn (int $a, string ...$rest) => $rest[0]];
-        yield 'safe first param, untyped variadic' => ['{{ mixed_fn(...[1, obj]) }}', static fn (int $a, ...$rest) => (string) $rest[0]];
-        yield 'safe first param, optional untyped param' => ['{{ mixed_fn(...[1, obj]) }}', static fn (int $a, $b = null) => (string) $b];
+        yield 'safe first param, untyped variadic' => ['{{ mixed_fn(...[1, obj]) }}', static fn (int $a, ...$rest): string => (string) $rest[0]];
+        yield 'safe first param, optional untyped param' => ['{{ mixed_fn(...[1, obj]) }}', static fn (int $a, $b = null): string => (string) $b];
         yield 'spread of a variable' => ['{{ mixed_fn(...args) }}', static fn (int $a, string ...$rest) => $rest[0]];
-        yield 'spread of a mapping' => ['{{ mixed_fn(...{b: obj}) }}', static fn (int $a = 0, string $b = '') => $b];
+        yield 'spread of a mapping' => ['{{ mixed_fn(...{b: obj}) }}', static fn (int $a = 0, string $b = ''): string => $b];
         yield 'after a positional argument' => ['{{ mixed_fn(1, ...[2, obj]) }}', static fn (int $a, int $b, string ...$rest) => $rest[0]];
-        yield 'safe variadic after an unsafe param' => ['{{ mixed_fn(...[obj, 1]) }}', static fn ($a, int ...$rest) => (string) $a];
+        yield 'safe variadic after an unsafe param' => ['{{ mixed_fn(...[obj, 1]) }}', static fn ($a, int ...$rest): string => (string) $a];
     }
 
     /**
@@ -2072,7 +2072,7 @@ EOF
     public function testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys(string $template, string $expected): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => $template], [], ['join']);
-        $twig->addFunction(new TwigFunction('join_args', static fn (...$args) => implode('', $args)));
+        $twig->addFunction(new TwigFunction('join_args', static fn (...$args): string => implode('', $args)));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFunctions(['join_args']);
 
@@ -2098,7 +2098,7 @@ EOF
         // fall back to the safe typed variadic tail, or it would skip the
         // __toString check on `$fooBar`.
         $twig = $this->getEnvironment(true, [], ['index' => '{{ unsafe_fn(foo_bar: obj) }}']);
-        $twig->addFunction(new TwigFunction('unsafe_fn', static fn ($fooBar, int ...$rest) => (string) $fooBar, ['is_variadic' => true]));
+        $twig->addFunction(new TwigFunction('unsafe_fn', static fn ($fooBar, int ...$rest): string => (string) $fooBar, ['is_variadic' => true]));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFunctions(['unsafe_fn']);
 
@@ -2114,7 +2114,7 @@ EOF
     public function testNormalizedNamedFilterArgumentDoesNotFallThroughToSafeVariadic(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ 1|unsafe_filter(foo_bar: obj) }}']);
-        $twig->addFilter(new TwigFilter('unsafe_filter', static fn ($value, $fooBar, int ...$rest) => (string) $fooBar, ['is_variadic' => true]));
+        $twig->addFilter(new TwigFilter('unsafe_filter', static fn ($value, $fooBar, int ...$rest): string => (string) $fooBar, ['is_variadic' => true]));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFilters(['unsafe_filter']);
 
@@ -2130,7 +2130,7 @@ EOF
     public function testNormalizedNamedTestArgumentDoesNotFallThroughToSafeVariadic(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ 1 is unsafe_test(foo_bar: obj) ? "yes" : "no" }}']);
-        $twig->addTest(new TwigTest('unsafe_test', static fn ($value, $fooBar, int ...$rest) => 'x' === (string) $fooBar, ['is_variadic' => true]));
+        $twig->addTest(new TwigTest('unsafe_test', static fn ($value, $fooBar, int ...$rest): bool => 'x' === (string) $fooBar, ['is_variadic' => true]));
         $twig->getExtension(SandboxExtension::class)->getSecurityPolicy()->setAllowedTests(['unsafe_test']);
 
         try {
@@ -2147,7 +2147,7 @@ EOF
         // A filter whose first PHP param has a safe type also skips the
         // input (`node`) wrap.
         $twig = $this->getEnvironment(true, [], ['index' => '{{ n|safe_filter }}']);
-        $twig->addFilter(new TwigFilter('safe_filter', static fn (int $n) => 'ok'));
+        $twig->addFilter(new TwigFilter('safe_filter', static fn (int $n): string => 'ok'));
         $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
         $policy->setAllowedFilters(['safe_filter']);
 
@@ -2223,7 +2223,7 @@ EOF
     public function testSandboxBlocksToStringOnTestReturnUsedAsTestInput(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ (obj is returns_object) is unsafe_test ? "yes" : "no" }}'], tests: ['returns_object', 'unsafe_test']);
-        $twig->addTest(new TwigTest('returns_object', static fn ($value) => new FooObject()));
+        $twig->addTest(new TwigTest('returns_object', static fn ($value): FooObject => new FooObject()));
         $twig->addTest(new TwigTest('unsafe_test', static fn (string $value): bool => 'foo' === $value));
 
         $this->expectException(SecurityNotAllowedMethodError::class);
@@ -2234,7 +2234,7 @@ EOF
     public function testSafeTestInputTypeDoesNotWrapNestedTestReturn(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ (1 is returns_object) is safe_test ? "yes" : "no" }}'], tests: ['returns_object', 'safe_test']);
-        $twig->addTest(new TwigTest('returns_object', static fn ($value) => new FooObject()));
+        $twig->addTest(new TwigTest('returns_object', static fn ($value): FooObject => new FooObject()));
         $twig->addTest(new TwigTest('safe_test', static fn (int $value): bool => true));
 
         try {
@@ -2708,7 +2708,7 @@ EOF
     public function testAlwaysAllowedInSandboxFunctionBypassesAllowList(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ safe_greet("fabien") }}']);
-        $twig->addFunction(new TwigFunction('safe_greet', static fn (string $name) => "hi $name", ['always_allowed_in_sandbox' => true]));
+        $twig->addFunction(new TwigFunction('safe_greet', static fn (string $name): string => "hi $name", ['always_allowed_in_sandbox' => true]));
 
         $this->assertSame('hi fabien', $twig->load('index')->render([]));
     }
@@ -2716,7 +2716,7 @@ EOF
     public function testAlwaysAllowedInSandboxFunctionStillEnforcedWhenFlagNotSet(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ gated_greet("fabien") }}']);
-        $twig->addFunction(new TwigFunction('gated_greet', static fn (string $name) => "hi $name"));
+        $twig->addFunction(new TwigFunction('gated_greet', static fn (string $name): string => "hi $name"));
 
         $this->expectException(SecurityNotAllowedFunctionError::class);
         $this->expectExceptionMessage('Function "gated_greet" is not allowed');
@@ -2726,7 +2726,7 @@ EOF
     public function testAlwaysAllowedInSandboxTestBypassesAllowList(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ 4 is safe_even ? "yes" : "no" }}'], [], [], [], [], [], null, true);
-        $twig->addTest(new TwigTest('safe_even', static fn ($value) => 0 === $value % 2, ['always_allowed_in_sandbox' => true]));
+        $twig->addTest(new TwigTest('safe_even', static fn ($value): bool => 0 === $value % 2, ['always_allowed_in_sandbox' => true]));
 
         $this->assertSame('yes', $twig->load('index')->render([]));
     }
@@ -2734,7 +2734,7 @@ EOF
     public function testAlwaysAllowedInSandboxTestStillEnforcedWhenFlagNotSet(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ 4 is gated_even ? "yes" : "no" }}'], [], [], [], [], [], null, true);
-        $twig->addTest(new TwigTest('gated_even', static fn ($value) => 0 === $value % 2));
+        $twig->addTest(new TwigTest('gated_even', static fn ($value): bool => 0 === $value % 2));
 
         $this->expectException(SecurityNotAllowedTestError::class);
         $this->expectExceptionMessage('Test "gated_even" is not allowed');
@@ -2822,7 +2822,7 @@ EOF
     public function testAlwaysAllowedInSandboxFilterStillEnforcesToStringPolicyOnArguments(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ obj|safe_upper }}']);
-        $twig->addFilter(new TwigFilter('safe_upper', static fn (string $s) => strtoupper($s), ['always_allowed_in_sandbox' => true]));
+        $twig->addFilter(new TwigFilter('safe_upper', static fn (string $s): string => strtoupper($s), ['always_allowed_in_sandbox' => true]));
 
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "__tostring" method on a "'.FooObject::class.'" object is not allowed');
@@ -2832,7 +2832,7 @@ EOF
     public function testAlwaysAllowedInSandboxFunctionStillEnforcesToStringPolicyOnArguments(): void
     {
         $twig = $this->getEnvironment(true, [], ['index' => '{{ safe_greet(obj) }}']);
-        $twig->addFunction(new TwigFunction('safe_greet', static fn (string $s) => "hi $s", ['always_allowed_in_sandbox' => true]));
+        $twig->addFunction(new TwigFunction('safe_greet', static fn (string $s): string => "hi $s", ['always_allowed_in_sandbox' => true]));
 
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "__tostring" method on a "'.FooObject::class.'" object is not allowed');

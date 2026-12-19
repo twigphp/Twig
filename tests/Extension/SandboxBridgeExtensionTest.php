@@ -124,7 +124,7 @@ class SandboxBridgeExtensionTest extends TestCase
         $twig = new Environment(new ArrayLoader(['index' => $template]));
         $twig->addExtension(new SandboxBridgeExtension());
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            SandboxBridgeRuntime::class => static fn () => new SandboxBridgeRuntime(new Sandbox($sandboxEnvironment, $policy)),
+            SandboxBridgeRuntime::class => static fn (): SandboxBridgeRuntime => new SandboxBridgeRuntime(new Sandbox($sandboxEnvironment, $policy)),
         ]));
 
         return $twig;

@@ -153,7 +153,7 @@ class SandboxTest extends TestCase
     public function testDisallowedTestIsRejected(): void
     {
         $env = self::env(['index' => '{{ 1 is funky ? "y" : "n" }}']);
-        $env->addTest(new TwigTest('funky', static fn ($value) => true));
+        $env->addTest(new TwigTest('funky', static fn ($value): bool => true));
 
         $sandbox = new Sandbox($env, self::strictPolicy());
 
@@ -165,7 +165,7 @@ class SandboxTest extends TestCase
     public function testAllowedTestIsAccepted(): void
     {
         $env = self::env(['index' => '{{ 1 is funky ? "y" : "n" }}']);
-        $env->addTest(new TwigTest('funky', static fn ($value) => true));
+        $env->addTest(new TwigTest('funky', static fn ($value): bool => true));
 
         $sandbox = new Sandbox($env, self::strictPolicy(tests: ['funky']));
 
@@ -389,7 +389,7 @@ class SandboxTest extends TestCase
         $app = new Environment(new ArrayLoader(['trusted' => '{{ value|upper }}']), ['autoescape' => false]);
 
         $env = self::env(['index' => '{{ render_trusted() }}']);
-        $env->addFunction(new TwigFunction('render_trusted', static fn () => $app->render('trusted', ['value' => 'ok'])));
+        $env->addFunction(new TwigFunction('render_trusted', static fn (): string => $app->render('trusted', ['value' => 'ok'])));
 
         $sandbox = new Sandbox($env, self::strictPolicy(functions: ['render_trusted']));
 

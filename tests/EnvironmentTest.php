@@ -465,7 +465,7 @@ class EnvironmentTest extends TestCase
         $twig = new Environment(new ArrayLoader(['index' => '{{ attribute_function("foo") }}']));
         $twig->addExtension(new AttributeExtension(EnvironmentTest_ExtensionWithAttributes::class));
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            EnvironmentTest_ExtensionWithAttributes::class => static fn () => new EnvironmentTest_ExtensionWithAttributes('bar'),
+            EnvironmentTest_ExtensionWithAttributes::class => static fn (): EnvironmentTest_ExtensionWithAttributes => new EnvironmentTest_ExtensionWithAttributes('bar'),
         ]));
 
         $extension = $twig->getExtension(EnvironmentTest_ExtensionWithAttributes::class);
@@ -497,7 +497,7 @@ class EnvironmentTest extends TestCase
         $twig = new Environment(new ArrayLoader());
         $twig->addExtension($extension = new EnvironmentTest_ExtensionWithAttributes('bar'));
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            EnvironmentTest_ExtensionWithAttributes::class => static fn () => new EnvironmentTest_ExtensionWithAttributes('runtime'),
+            EnvironmentTest_ExtensionWithAttributes::class => static fn (): EnvironmentTest_ExtensionWithAttributes => new EnvironmentTest_ExtensionWithAttributes('runtime'),
         ]));
 
         $this->assertSame($extension, $twig->getExtension(EnvironmentTest_ExtensionWithAttributes::class));
@@ -783,7 +783,7 @@ EOF
             $lazy = new Environment($loader, $options);
             $lazy->addExtension(new AttributeExtension(EnvironmentTest_CacheTestExtension::class));
             $lazy->addRuntimeLoader(new FactoryRuntimeLoader([
-                EnvironmentTest_CacheTestExtension::class => static fn () => new EnvironmentTest_CacheTestExtension(),
+                EnvironmentTest_CacheTestExtension::class => static fn (): EnvironmentTest_CacheTestExtension => new EnvironmentTest_CacheTestExtension(),
             ]));
 
             $this->assertSame('ok', $lazy->render('index'));

@@ -21,7 +21,7 @@ class TwigMacroTest extends TestCase
 {
     public function testLegacyCallEnrichesErrorsWithTheCallSiteSourceAndLine(): void
     {
-        $macro = new TwigMacro('input', static fn () => '', ['name' => false]);
+        $macro = new TwigMacro('input', static fn (): string => '', ['name' => false]);
 
         try {
             $macro->callLegacy(['name' => 'a', 0 => 'b'], new Source('', 'index.twig'), 7);
@@ -34,7 +34,7 @@ class TwigMacroTest extends TestCase
 
     public function testLegacyCallDoesNotReportDeprecationsForACallThatThrows(): void
     {
-        $macro = new TwigMacro('input', static fn () => '', ['name' => false]);
+        $macro = new TwigMacro('input', static fn (): string => '', ['name' => false]);
 
         $deprecations = $this->collectDeprecations(function () use ($macro): void {
             try {
@@ -51,7 +51,7 @@ class TwigMacroTest extends TestCase
 
     public function testLegacyCallRejectsAnArgumentDefinedTwice(): void
     {
-        $macro = new TwigMacro('input', static fn () => '', ['name' => false]);
+        $macro = new TwigMacro('input', static fn (): string => '', ['name' => false]);
 
         try {
             $macro->callLegacy([0 => 'a', 'name' => 'b'], new Source('', 'index.twig'), 7);

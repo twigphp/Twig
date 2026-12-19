@@ -32,7 +32,7 @@ class MatchesBinary extends AbstractBinary implements ReturnBoolInterface, Coerc
 
         if ($right instanceof ConstantExpression) {
             $regexp = $right->getAttribute('value');
-            set_error_handler(static fn ($t, $m) => throw new SyntaxError(\sprintf('Regexp "%s" passed to "matches" is not valid: %s.', $regexp, substr($m, 14)), $lineno));
+            set_error_handler(static fn ($t, $m): never => throw new SyntaxError(\sprintf('Regexp "%s" passed to "matches" is not valid: %s.', $regexp, substr($m, 14)), $lineno));
             try {
                 preg_match($regexp, '');
             } finally {

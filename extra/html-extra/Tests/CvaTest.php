@@ -72,7 +72,7 @@ class CvaTest extends TestCase
 
     public function testApplySameRecipesAgain(): void
     {
-        $createRecipe = static fn () => new Cva("font-semibold  border\nrounded border", [
+        $createRecipe = static fn (): Cva => new Cva("font-semibold  border\nrounded border", [
             'colors' => [
                 'primary' => 'text-primary',
                 'secondary' => 'text-secondary',

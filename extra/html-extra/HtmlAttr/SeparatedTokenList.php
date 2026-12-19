@@ -55,7 +55,7 @@ final class SeparatedTokenList implements AttributeValueInterface, MergeableInte
 
     public function getValue(): ?string
     {
-        $filtered = array_filter($this->value, static fn ($v) => null !== $v && false !== $v);
+        $filtered = array_filter($this->value, static fn ($v): bool => null !== $v && false !== $v);
 
         // Omit attribute if list contains only false or null values
         if (!$filtered) {
@@ -63,6 +63,6 @@ final class SeparatedTokenList implements AttributeValueInterface, MergeableInte
         }
 
         // true values are not printed, but result in the attribute not being omitted
-        return trim(implode($this->separator, array_filter($filtered, static fn ($v) => true !== $v)));
+        return trim(implode($this->separator, array_filter($filtered, static fn ($v): bool => true !== $v)));
     }
 }

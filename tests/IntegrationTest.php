@@ -70,7 +70,7 @@ class IntegrationTest extends IntegrationTestCase
     {
         return [
             new FactoryRuntimeLoader([
-                TwigTestLazyExtensionWithAttributes::class => static fn () => new TwigTestLazyExtensionWithAttributes('+'),
+                TwigTestLazyExtensionWithAttributes::class => static fn (): TwigTestLazyExtensionWithAttributes => new TwigTestLazyExtensionWithAttributes('+'),
             ]),
         ];
     }
@@ -101,7 +101,7 @@ class IntegrationTest extends IntegrationTestCase
 
                 // Ensure this does not conflict with `divisible by` and `same as`.
                 if (\in_array($name, ['divisible', 'same'], true)) {
-                    return new TwigTest($name, static fn () => '');
+                    return new TwigTest($name, static fn (): string => '');
                 }
 
                 return false;

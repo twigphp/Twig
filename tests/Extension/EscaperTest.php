@@ -93,7 +93,7 @@ class EscaperTest extends TestCase
     public function testNullCoalescingUsesTheValueItChecked(string $strategy, string $escapedValue, string $escapedFallback): void
     {
         $twig = new Environment(new ArrayLoader(['coalescing-'.$strategy => '{{ item.name ?? fallback }}']), ['autoescape' => $strategy, 'strict_variables' => true]);
-        $twig->getRuntime(EscaperRuntime::class)->setEscaper('custom', static fn ($value) => '['.$value.']');
+        $twig->getRuntime(EscaperRuntime::class)->setEscaper('custom', static fn ($value): string => '['.$value.']');
         $template = $twig->load('coalescing-'.$strategy);
         $item = new class {
             private ?string $name = '<name>';
@@ -127,7 +127,7 @@ class EscaperTest extends TestCase
         $runtime = new EscaperRuntime();
         $twig = new Environment(new ArrayLoader());
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            EscaperRuntime::class => static fn () => $runtime,
+            EscaperRuntime::class => static fn (): EscaperRuntime => $runtime,
         ]));
 
         $escaperExt = $twig->getExtension(EscaperExtension::class);

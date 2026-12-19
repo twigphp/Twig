@@ -53,7 +53,7 @@ class SourceTest extends TestCase
 
     public function testSerializingCallsTheClosure(): void
     {
-        $source = Source::createWithLazyPath('', 'index', static fn () => '/path/to/index');
+        $source = Source::createWithLazyPath('', 'index', static fn (): string => '/path/to/index');
 
         $this->assertSame(serialize(new Source('', 'index', '/path/to/index')), serialize($source));
     }

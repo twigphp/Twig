@@ -143,8 +143,8 @@ class TemplateWrapperTest extends TestCase
         }
 
         foreach ([
-            'block introspection' => static fn () => $twig->load('index')->getBlockNames(),
-            'rendering' => static fn () => $twig->render('index'),
+            'block introspection' => static fn (): array => $twig->load('index')->getBlockNames(),
+            'rendering' => static fn (): string => $twig->render('index'),
         ] as $entryPoint => $call) {
             try {
                 $call();

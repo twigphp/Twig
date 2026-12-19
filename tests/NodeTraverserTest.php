@@ -52,7 +52,7 @@ class NodeTraverserTest extends TestCase
         ]);
 
         $visitor = new NodeTraverserTestVisitor('visitor', 0, $log);
-        $visitor->onEnter = static fn (Node $node) => 'old' === $node->getAttribute('name') ? new NodeTraverserTestNode('new', [new NodeTraverserTestNode('new child')]) : $node;
+        $visitor->onEnter = static fn (Node $node): NodeTraverserTestNode|Node => 'old' === $node->getAttribute('name') ? new NodeTraverserTestNode('new', [new NodeTraverserTestNode('new child')]) : $node;
         $visitor->onLeave = static fn (Node $node) => match ($node->getAttribute('name')) {
             'removed' => null,
             'leaving' => new NodeTraverserTestNode('left'),

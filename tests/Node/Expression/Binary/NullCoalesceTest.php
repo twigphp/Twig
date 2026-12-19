@@ -54,7 +54,7 @@ class NullCoalesceTest extends NodeTestCase
         };
 
         $twig = new Environment(new ArrayLoader(['index' => '{% do item.value ?? false %}{{ is_released() ? "released" : "kept" }}']));
-        $twig->addFunction(new TwigFunction('is_released', static fn () => null === $item->reference->get()));
+        $twig->addFunction(new TwigFunction('is_released', static fn (): bool => null === $item->reference->get()));
 
         $this->assertSame('released', $twig->render('index', ['item' => $item]));
     }

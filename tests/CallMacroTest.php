@@ -77,7 +77,7 @@ class CallMacroTest extends TestCase
             'index' => "{% from _self import greet %}\n{% macro greet(name) %}{% endmacro %}\n{{ greet('a', 'b') }}",
         ]));
 
-        $deprecations = $this->collectDeprecations(static fn () => $twig->render('index'));
+        $deprecations = $this->collectDeprecations(static fn (): string => $twig->render('index'));
 
         $this->assertSame([
             'Since twig/twig 3.29: Passing more arguments than the macro "greet" accepts is deprecated and will throw in Twig 4.0; declare a variadic argument ("...name") in the macro definition to accept extra arguments (in "index" at line 3).',
