@@ -322,6 +322,15 @@ Templates
   deprecated as of Twig 3.28 and will throw in Twig 4.0. These tags have a
   global effect on the template and must be declared at the root of its body.
 
+* Relying on the ``flush`` tag yielding an empty string when the ``use_yield``
+  option is enabled is deprecated as of Twig 3.32. In Twig 4.0, the tag yields
+  a ``Twig\Flush`` instance instead; it converts to an empty string, so echoing
+  or concatenating the streamed chunks still produces the same output, but code
+  that expects every chunk returned by ``TemplateWrapper::stream()`` or
+  ``TemplateWrapper::streamBlock()`` to be a string must handle it. Use
+  ``$chunk instanceof \Twig\Flush`` to detect where a template asks to flush
+  the output.
+
 Macros
 ------
 
