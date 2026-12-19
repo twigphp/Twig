@@ -411,6 +411,21 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('25.6', $ext->formatNumber(0.256));
     }
 
+    public function testNumberFormatterProtoLocaleIsUsedWhenNoLocaleIsGiven(): void
+    {
+        $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::DECIMAL));
+        $default = \Locale::getDefault();
+        \Locale::setDefault('fr_FR');
+
+        try {
+            $this->assertSame('1,234.5', $ext->formatNumber(1234.5));
+            $this->assertSame('forty-two', $ext->formatNumber(42, [], 'spellout'));
+            $this->assertSame((new \NumberFormatter('fr_FR', \NumberFormatter::DECIMAL))->format(1234.5), $ext->formatNumber(1234.5, [], 'decimal', 'default', 'fr_FR'));
+        } finally {
+            \Locale::setDefault($default);
+        }
+    }
+
     public function testNumberFormatterProtoWithPattern(): void
     {
         $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00 kg'));
