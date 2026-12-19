@@ -1,6 +1,7 @@
 # 3.32.0 (2026-XX-XX)
 
  * Fix loop metadata missing from parent blocks called from inside loops
+ * Fix the `empty` test exhausting a non-empty generator
  * Deprecate passing a different number of dynamic arguments than wildcards in a callable name
  * Add the `twig/clock-extra` package, with the `now` and `today` functions that read a PSR-20 clock
  * Deprecate using an integer name for a global as Twig might reindex it
