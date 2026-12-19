@@ -840,6 +840,10 @@ final class CoreExtension extends AbstractExtension
      */
     public static function first(string $charset, $item)
     {
+        if (\is_array($item)) {
+            return $item ? $item[array_key_first($item)] : false;
+        }
+
         $elements = self::slice($charset, $item, 0, 1, false);
 
         return \is_string($elements) ? $elements : current($elements);
@@ -856,6 +860,10 @@ final class CoreExtension extends AbstractExtension
      */
     public static function last(string $charset, $item)
     {
+        if (\is_array($item)) {
+            return $item ? $item[array_key_last($item)] : false;
+        }
+
         $elements = self::slice($charset, $item, -1, 1, false);
 
         return \is_string($elements) ? $elements : current($elements);
