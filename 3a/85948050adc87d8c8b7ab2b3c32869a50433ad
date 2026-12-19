@@ -1,0 +1,31 @@
+---------------------------------------------------------------------------
+
+by jannes-io at 2026-12-15T09:26:09Z
+
+Curious to see if we added an additional check for PHP 8.5, if on 8.5, use `array_first()`/`array_last()`
+
+---------------------------------------------------------------------------
+
+by GromNaN at 2026-12-15T09:54:27Z
+
+This optimisation was part of https://github.com/twigphp/Twig/pull/5030 (https://github.com/twigphp/Twig/pull/5030/changes/87a28596063d3b720244fc1d26af96aa7a3f6af7), but reverted https://github.com/twigphp/Twig/pull/5030/changes/de4b445f9829a60aba5404fe8e973c34bee53861.
+
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-12-15T10:46:27Z
+
+@jannes-io Thanks for the suggestion! I tried `array_first()` and `array_last()` behind a `PHP_VERSION_ID >= 80500` check, keeping the empty-array guard so both filters still return `false`.
+
+I ran the templates from the PR description against d7c9db663 and the version-specific variant, alternating the order over eight runs per variant after warm-up. The table shows the reduction in median render time relative to the current PR. Positive values mean the variant was faster. All output hashes matched.
+
+| Template | PHP 8.5 | PHP 8.6 |
+| --- | ---: | ---: |
+| Route endpoints | +0.7% | +3.4% |
+| First product image | +0.3% | +1.0% |
+| Product image with escaped alt text | −0.4% | +1.3% |
+| Last breadcrumb | +0.7% | +2.5% |
+| First character of a string (control) | −1.0% | +2.0% |
+
+The unchanged string path also measured 2% faster on PHP 8.6. Given that variation and the small differences on 8.5, I’d keep the current implementation across PHP versions.
+
+@GromNaN Thanks for pointing me to #5030. I see that the array fast paths were dropped together. [Fabien’s explanation](https://github.com/twigphp/Twig/pull/5030#issuecomment-7656294857) specifically mentions the results for `join()`. This PR isolates `first` and `last`. On the four array templates above, the current patch reduced median render time by 6.7–14.5% versus 3.x across PHP 8.4–8.6. Those templates call the filters in a 100-row loop, so I’d expect a smaller effect on pages that use them only occasionally.
