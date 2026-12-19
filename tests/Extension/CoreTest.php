@@ -299,6 +299,7 @@ class CoreTest extends TestCase
             [[1], [1, 2, 3, 4], 0, 1],
             [[2, 3], [1, 2, 3, 4], 1, 2],
             [[2, 3], new CoreTestIterator($i, $keys, true), 1, 2],
+            [[2, 3], new CoreTestIterator($i, $keys, true, 3), 1, 2],
             [['c' => 3, 'd' => 4], new CoreTestIteratorAggregate($i, $keys, true), 2, null, true],
             [$i, new CoreTestIterator($i, $keys, true), 0, \count($keys) + 10, true],
             [[], new CoreTestIterator($i, $keys, true), \count($keys) + 10],
@@ -306,6 +307,27 @@ class CoreTest extends TestCase
             [[], new \SimpleXMLElement('<items><item>1</item><item>2</item></items>'), 3],
             [[], new \ArrayIterator([1, 2]), 3],
         ];
+    }
+
+    public function testEmptySliceDoesNotStartAGenerator(): void
+    {
+        $reads = 0;
+        $items = (static function () use (&$reads) {
+            yield ++$reads;
+        })();
+
+        $this->assertSame([], CoreExtension::slice('UTF-8', $items, 0, 0));
+        $this->assertSame(0, $reads);
+    }
+
+    public function testFirstDoesNotReadTheNextItemOfAGenerator(): void
+    {
+        $items = (static function () {
+            yield 'first';
+            throw new \OutOfBoundsException('No second page.');
+        })();
+
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
     }
 
     /**
