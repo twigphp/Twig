@@ -11,6 +11,7 @@
  * Add `BlockChain::getBlockSource()` to locate a block's definition
  * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
  * Fix the `join` filter throwing a `TypeError` for a single `null` element when a last-pair separator is given
+ * Fix the `column` filter dropping rows when a traversable yields repeated keys
  * Fix float timestamps being parsed as date strings when converting dates
  * Fix the `include` function not compiling in a `for` loop when its `with_context` argument is an expression
  * Fix PHP warnings when the targets of a `for` loop are used in its `else` clause or in a `with` tag with `only`
