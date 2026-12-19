@@ -424,6 +424,21 @@ class IntlExtensionTest extends TestCase
         }
     }
 
+    public function testNumberFormatterProtoWithPercentPattern(): void
+    {
+        $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00%'));
+        $default = \Locale::getDefault();
+        \Locale::setDefault('en_US');
+
+        try {
+            $this->assertSame('25.60%', $ext->formatNumber(0.256));
+            $this->assertSame('25.60%', $ext->formatNumber(0.256, [], 'percent'));
+            $this->assertSame('25,60%', $ext->formatNumber(0.256, [], 'decimal', 'default', 'de'));
+        } finally {
+            \Locale::setDefault($default);
+        }
+    }
+
     public function testNumberAttributesOverrideTheFormatterProto(): void
     {
         $proto = new \NumberFormatter('en_US', \NumberFormatter::DECIMAL);

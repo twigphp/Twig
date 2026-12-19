@@ -698,11 +698,11 @@ final class IntlExtension extends AbstractExtension
     /**
      * ICU reports "root" for a prototype created with a pattern, and rejects it as an input locale.
      */
-    private function numberPrototypeLocale(): string
+    private function numberPrototypeLocale(): ?string
     {
         $locale = $this->numberFormatterPrototype->getLocale(\Locale::VALID_LOCALE);
 
-        return \is_string($locale) && '' !== $locale && 'root' !== $locale ? $locale : \Locale::getDefault();
+        return \is_string($locale) && '' !== $locale && 'root' !== $locale ? $locale : null;
     }
 
     /**
@@ -711,15 +711,17 @@ final class IntlExtension extends AbstractExtension
      * The other ones are derived by ICU from the locale and the style, like the "%" suffix or the number of fraction
      * digits, and must not be used for another locale or style. As a formatter does not expose its style, it is the
      * currency style when the prototype has a currency code that a decimal formatter does not report (prefixes and
-     * suffixes are often configured on a currency formatter to remove the symbol), or percent style when the
-     * multiplier and maximum fraction digits match its defaults. Otherwise, the style with the closest prefixes and
-     * suffixes is used. Configured prefixes and suffixes are only used for the inferred style.
+     * suffixes are often configured on a currency formatter to remove the symbol), or decimal style when it was
+     * created with a pattern, or percent style when the multiplier and maximum fraction digits match its defaults.
+     * Otherwise, the style with the closest prefixes and suffixes is used. Configured prefixes and suffixes are only
+     * used for the inferred style.
      *
      * @return array{array<string, int|float|string>, array<string, string>, array<string, string>, string}
      */
     private function prototypeNumberSettings(): array
     {
-        $locale = $this->numberPrototypeLocale();
+        $prototypeLocale = $this->numberPrototypeLocale();
+        $locale = $prototypeLocale ?? \Locale::getDefault();
         $settings = $this->readNumberSettings($this->numberFormatterPrototype);
 
         if ($this->prototypeNumberSettings && $this->prototypeNumberSettings[0] === [$locale, $settings]) {
@@ -730,6 +732,8 @@ final class IntlExtension extends AbstractExtension
         $prototypeCurrency = $settings[1]['currency_code'];
         if (\is_string($prototypeCurrency) && $prototypeCurrency !== (new \NumberFormatter($locale, \NumberFormatter::DECIMAL))->getTextAttribute(\NumberFormatter::CURRENCY_CODE)) {
             $styles = ['currency'];
+        } elseif (null === $prototypeLocale) {
+            $styles = ['decimal'];
         }
 
         $configured = $score = null;
