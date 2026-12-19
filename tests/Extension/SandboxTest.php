@@ -1990,6 +1990,32 @@ EOF
         yield 'safe variadic after an unsafe param' => ['{{ mixed_fn(...[obj, 1]) }}', static fn ($a, int ...$rest) => (string) $a];
     }
 
+    /**
+     * @dataProvider getSpreadsOfATraversableWithRepeatedKeys
+     */
+    #[DataProvider('getSpreadsOfATraversableWithRepeatedKeys')]
+    public function testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys(string $template, string $expected): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => $template], [], ['join']);
+        $twig->addFunction(new TwigFunction('join_args', static fn (...$args) => implode('', $args)));
+        $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
+        $policy->setAllowedFunctions(['join_args']);
+
+        $pages = (static function (): \Generator {
+            yield from ['a', 'b'];
+            yield from ['c'];
+        })();
+
+        $this->assertSame($expected, $twig->load('index')->render(['pages' => $pages]));
+    }
+
+    public static function getSpreadsOfATraversableWithRepeatedKeys(): iterable
+    {
+        yield 'arguments' => ['{{ join_args(...pages) }}', 'abc'];
+        yield 'sequence' => ['{{ ["x", ...pages]|join }}', 'xabc'];
+        yield 'mapping' => ['{{ {x: "x", ...pages}|join }}', 'xabc'];
+    }
+
     public function testNormalizedNamedArgumentDoesNotFallThroughToSafeVariadic(): void
     {
         // The compiler normalizes named arguments (`foo_bar` maps to

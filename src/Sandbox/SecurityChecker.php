@@ -156,7 +156,7 @@ final class SecurityChecker
         $seen = new \SplObjectStorage();
         if ($obj instanceof \Traversable) {
             $seen[$obj] = true;
-            $obj = iterator_to_array($obj);
+            $obj = [...$obj];
         }
 
         $this->ensureToStringAllowedForArray($obj, $lineno, $source, $seen);
