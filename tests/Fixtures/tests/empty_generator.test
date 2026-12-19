@@ -1,0 +1,12 @@
+--TEST--
+The "empty" test allows a non-empty generator to be used in a guarded loop
+--TEMPLATE--
+{% if items is not empty %}{% for item in items %}{{ item }}{% endfor %}{% endif %}
+{{ no_items is empty ? ' empty' : 'error' }}
+--DATA--
+$generate = static function (array $items): \Generator {
+    yield from $items;
+};
+return ['items' => $generate(['one', 'two']), 'no_items' => $generate([])];
+--EXPECT--
+onetwo empty

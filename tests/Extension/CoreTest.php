@@ -225,6 +225,11 @@ class CoreTest extends TestCase
         ];
     }
 
+    public function testEmptyDoesNotReadOrAdvanceAnIterator(): void
+    {
+        $this->assertFalse(CoreExtension::testEmpty(new CoreTestIterator([1], [0], false, 1)));
+    }
+
     /**
      * @dataProvider provideArrayKeyCases
      */
