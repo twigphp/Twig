@@ -370,9 +370,9 @@ Filters
   Twig 4.0.
 
 * Passing a traversable that yields keys other than integers and strings (like
-  ``null``, booleans, or floats) to the ``merge`` and ``reverse`` filters is
-  deprecated as of Twig 3.32. Such keys are converted like PHP array keys in
-  Twig 3.x and are not supported in Twig 4.0.
+  ``null``, booleans, or floats) to the ``merge`` filter, or to the ``reverse``
+  filter without ``preserve_keys``, is deprecated as of Twig 3.32. Such keys are
+  converted like PHP array keys in Twig 3.x and are not supported in Twig 4.0.
 
 Sandbox
 -------
