@@ -45,9 +45,9 @@ class ClockExtensionTest extends TestCase
     }
 
     #[DataProvider('provideDaysWithAMidnightTransition')]
-    public function testTodayReturnsTheStartOfTheLocalDay(string $time, string $expected): void
+    public function testTodayReturnsTheStartOfTheLocalDay(string $time, string $expected, string $timezone = 'America/Havana'): void
     {
-        $twig = $this->createEnvironment(new FrozenClock(new \DateTimeImmutable($time)), 'America/Havana');
+        $twig = $this->createEnvironment(new FrozenClock(new \DateTimeImmutable($time)), $timezone);
 
         $this->assertSame($expected, $twig->createTemplate('{{ today()|date("c") }}')->render());
     }
@@ -58,6 +58,7 @@ class ClockExtensionTest extends TestCase
         yield 'second midnight' => ['2024-11-03 05:45 UTC', '2024-11-03T00:00:00-04:00'];
         yield 'noon after a repeated midnight' => ['2024-11-03 17:00 UTC', '2024-11-03T00:00:00-04:00'];
         yield 'skipped midnight' => ['2024-03-10 17:00 UTC', '2024-03-10T01:00:00-04:00'];
+        yield 'repeated midnight outside of DST' => ['2010-03-04 14:00 UTC', '2010-03-05T00:00:00+11:00', 'Antarctica/Casey'];
     }
 
     public function testTodaySupportsFixedOffsetTimezones(): void

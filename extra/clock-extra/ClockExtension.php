@@ -63,7 +63,8 @@ final class ClockExtension extends AttributeExtension
             $end = min($transitions[$i + 1]['ts'] ?? $nextMidnight, $nextMidnight - $transition['offset']);
 
             if ($start < $end) {
-                return $now->setTimestamp($start);
+                // setTimestamp() on a named timezone may pick the later of two identical local times
+                return $now->setTimezone(new \DateTimeZone('UTC'))->setTimestamp($start)->setTimezone($now->getTimezone());
             }
         }
 
