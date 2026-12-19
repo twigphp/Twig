@@ -706,65 +706,38 @@ final class IntlExtension extends AbstractExtension
     }
 
     /**
-     * Returns the attributes, text attributes, and symbols that were configured on the prototype, and its style.
+     * Returns the attributes, text attributes, and symbols configured on the prototype, and its style.
      *
-     * The other ones are derived by ICU from the locale and the style, like the "%" suffix or the number of fraction
-     * digits, and must not be used for another locale or style. As a formatter does not expose its style, it is the
-     * currency style when the prototype has a currency code that a decimal formatter does not report (prefixes and
-     * suffixes are often configured on a currency formatter to remove the symbol), or decimal style when it was
-     * created with a pattern, or percent style when the multiplier and maximum fraction digits match its defaults.
-     * Otherwise, the style with the closest prefixes and suffixes is used. Configured prefixes and suffixes are only
-     * used for the inferred style.
+     * The configured settings are the ones that differ from a formatter of the same locale and style; the other ones
+     * are derived by ICU and must not be used for another locale or style. As a formatter does not expose its style,
+     * a prototype with a currency code is a currency formatter, and any other one a decimal formatter.
      *
      * @return array{array<string, int|float|string>, array<string, string>, array<string, string>, string}
      */
     private function prototypeNumberSettings(): array
     {
-        $prototypeLocale = $this->numberPrototypeLocale();
-        $locale = $prototypeLocale ?? \Locale::getDefault();
+        if (null !== $this->prototypeNumberSettings) {
+            return $this->prototypeNumberSettings;
+        }
+
+        $locale = $this->numberPrototypeLocale() ?? \Locale::getDefault();
         $settings = $this->readNumberSettings($this->numberFormatterPrototype);
-
-        if ($this->prototypeNumberSettings && $this->prototypeNumberSettings[0] === [$locale, $settings]) {
-            return $this->prototypeNumberSettings[1];
+        $style = 'decimal';
+        $reference = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
+        $currency = $settings[1]['currency_code'] ?? null;
+        if (\is_string($currency) && $currency !== $reference->getTextAttribute(\NumberFormatter::CURRENCY_CODE)) {
+            $style = 'currency';
+            $reference = new \NumberFormatter($locale, \NumberFormatter::CURRENCY);
+            $reference->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $currency);
         }
-
-        $styles = ['decimal', 'currency', 'percent'];
-        $prototypeCurrency = $settings[1]['currency_code'];
-        if (\is_string($prototypeCurrency) && $prototypeCurrency !== (new \NumberFormatter($locale, \NumberFormatter::DECIMAL))->getTextAttribute(\NumberFormatter::CURRENCY_CODE)) {
-            $styles = ['currency'];
-        } elseif (null === $prototypeLocale) {
-            $styles = ['decimal'];
-        }
-
-        $configured = $score = null;
-        foreach ($styles as $style) {
-            $formatter = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
-            $currencyCode = $formatter->getTextAttribute(\NumberFormatter::CURRENCY_CODE);
-            // setting the currency code can change the symbols even if the code is unchanged
-            if (\is_string($prototypeCurrency) && $prototypeCurrency !== $currencyCode) {
-                $formatter->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $prototypeCurrency);
-            }
-            $defaults = $this->readNumberSettings($formatter);
-            $defaults[1]['currency_code'] = $currencyCode;
-            $differences = array_map('array_diff_assoc', $settings, $defaults);
-            $matchesPercentDefaults = 'percent' === $style
-                && ($settings[0]['multiplier'] ?? null) === $defaults[0]['multiplier']
-                && ($settings[0]['max_fraction_digit'] ?? null) === $defaults[0]['max_fraction_digit'];
-            $styleScore = [$matchesPercentDefaults ? 0 : 1, \count($differences[1]), \count($differences[0]) + \count($differences[2])];
-            if (null === $score || $styleScore < $score) {
-                $configured = [...$differences, $style];
-                $score = $styleScore;
-            }
-        }
+        $configured = array_map('array_diff_assoc', $settings, $this->readNumberSettings($reference));
 
         // the rule-based styles ignore the number of fraction digits without a rounding mode
         if (isset($configured[0]['max_fraction_digit'], $settings[0]['rounding_mode'])) {
             $configured[0]['rounding_mode'] = $settings[0]['rounding_mode'];
         }
 
-        $this->prototypeNumberSettings = [[$locale, $settings], $configured];
-
-        return $configured;
+        return $this->prototypeNumberSettings = [...$configured, $style];
     }
 
     /**

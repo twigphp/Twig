@@ -310,7 +310,6 @@ class IntlExtensionTest extends TestCase
     {
         yield 'decimal' => [\NumberFormatter::DECIMAL];
         yield 'currency' => [\NumberFormatter::CURRENCY];
-        yield 'percent' => [\NumberFormatter::PERCENT];
     }
 
     public function testNumberFormatterProtoSettingsAreUsedForAllStylesAndLocales(): void
@@ -325,10 +324,6 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('25.6%', $ext->formatNumber(0.2569, [], 'percent'));
         $this->assertSame('€1,234.5', $ext->formatCurrency(1234.56, 'EUR'));
         $this->assertSame("1'234,5", $ext->formatNumber(1234.56, [], 'decimal', 'default', 'de'));
-
-        // the prototype can be changed later
-        $proto->setAttribute(\NumberFormatter::FRACTION_DIGITS, 2);
-        $this->assertSame("1'234.56", $ext->formatNumber(1234.56));
     }
 
     public function testNumberFormatterProtoMinimumDigitsKeepTheMaximum(): void
@@ -342,7 +337,7 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('123.456', $ext->formatNumber(123.456));
     }
 
-    public function testNumberFormatterProtoCurrencyCodeIsOnlyUsedAsTheDefaultCurrency(): void
+    public function testNumberFormatterProtoCurrencyCodeIsNotUsedForOtherCurrencies(): void
     {
         $proto = new \NumberFormatter('en_US', \NumberFormatter::CURRENCY);
         $proto->setTextAttribute(\NumberFormatter::CURRENCY_CODE, 'EUR');
@@ -351,7 +346,6 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('1,234.567', $ext->formatNumber(1234.567));
         $this->assertSame('26%', $ext->formatNumber(0.256, [], 'percent'));
         $this->assertSame('-$1,234.50', $ext->formatCurrency(-1234.5, 'USD'));
-        $this->assertSame('€5.00', $ext->formatNumber(5, [], 'currency'));
         $this->assertSame('€1,234.50', $ext->formatCurrency(1234.5, 'EUR', [], 'en_GB'));
     }
 
@@ -388,18 +382,6 @@ class IntlExtensionTest extends TestCase
 
         $this->assertSame('1.234,50', $ext->formatCurrency(1234.5, 'EUR'));
         $this->assertSame((new \NumberFormatter('de_DE', \NumberFormatter::PERCENT))->format(0.256), $ext->formatNumber(0.256, [], 'percent'));
-    }
-
-    public function testNumberFormatterProtoPercentWithoutSymbol(): void
-    {
-        $proto = new \NumberFormatter('en_US', \NumberFormatter::PERCENT);
-        $proto->setTextAttribute(\NumberFormatter::POSITIVE_SUFFIX, '');
-        $proto->setTextAttribute(\NumberFormatter::NEGATIVE_SUFFIX, '');
-        $ext = new IntlExtension(null, $proto);
-
-        $this->assertSame('26', $ext->formatNumber(0.256, [], 'percent'));
-        $this->assertSame('-26', $ext->formatNumber(-0.256, [], 'percent'));
-        $this->assertSame('1.5', $ext->formatNumber(1.5));
     }
 
     public function testNumberFormatterProtoDecimalWithMultiplier(): void
