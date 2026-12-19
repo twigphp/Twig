@@ -3,9 +3,15 @@
 --TEMPLATE--
 {{ array|column('foo')|join }}
 {{ traversable|column('foo')|join }}
+{{ pages|column('foo')|join }}
 --DATA--
 $items = [['bar' => 'foo', 'foo' => 'bar'], ['foo' => 'foo', 'bar' => 'bar']];
-return ['array' => $items, 'traversable' => new ArrayIterator($items)];
+$pages = (static function (): \Generator {
+    yield from [['foo' => 'first']];
+    yield from [['foo' => 'second']];
+})();
+return ['array' => $items, 'traversable' => new ArrayIterator($items), 'pages' => $pages];
 --EXPECT--
 barfoo
 barfoo
+firstsecond

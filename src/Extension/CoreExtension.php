@@ -2039,7 +2039,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($array instanceof \Traversable) {
-            $array = iterator_to_array($array);
+            $array = iterator_to_array($array, false);
         }
 
         if ($isSandboxed) {
