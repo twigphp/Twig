@@ -323,7 +323,8 @@ Templates
   global effect on the template and must be declared at the root of its body.
 
 * Relying on the ``flush`` tag yielding an empty string when the ``use_yield``
-  option is enabled is deprecated as of Twig 3.32. In Twig 4.0, the tag yields
+  option is enabled is deprecated as of Twig 3.32, and compiling a template
+  that uses it triggers a deprecation in that case. In Twig 4.0, the tag yields
   a ``Twig\Flush`` instance instead; it converts to an empty string, so echoing
   or concatenating the streamed chunks still produces the same output, but code
   that expects every chunk returned by ``TemplateWrapper::stream()`` or
