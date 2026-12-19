@@ -19,12 +19,14 @@ use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FunctionExpression;
 use Twig\Node\Expression\GetAttrExpression;
 use Twig\Node\Expression\ParentExpression;
+use Twig\Node\Expression\Variable\AssignContextVariable;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\ForNode;
 use Twig\Node\IncludeNode;
 use Twig\Node\Node;
 use Twig\Node\PrintNode;
 use Twig\Node\TextNode;
+use Twig\Node\WithNode;
 use Twig\Runtime\LoopContext;
 
 /**
@@ -54,9 +56,13 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
      */
     private array $loopsTargets = [];
     /**
-     * @var list<array{Node, ForNode, string, string}>
+     * @var list<array{Node, list<ForNode>, list<string>}>
      */
-    private array $suspendedLoops = [];
+    private array $suspendedScopes = [];
+    /**
+     * @var list<Node>
+     */
+    private array $isolatedBodies = [];
     /**
      * The loop variables only read for an attribute that cannot recurse into the loop.
      *
@@ -133,6 +139,16 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
      */
     private function enterOptimizeFor(Node $node): void
     {
+        // the body of a "with" tag with "only" has no access to the loops around it
+        if ($this->isolatedBodies && $node === $this->isolatedBodies[0]) {
+            array_shift($this->isolatedBodies);
+            $this->suspendScope($node, [], []);
+        }
+
+        if ($node instanceof WithNode && $node->getAttribute('only') && $node->hasNode('variables')) {
+            array_unshift($this->isolatedBodies, $node->getNode('body'));
+        }
+
         if ($node instanceof ForNode) {
             // disable the loop variable by default
             $node->setAttribute('with_loop', false);
@@ -144,9 +160,12 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
             return;
         }
 
-        // the sequence of a loop is evaluated in the scope enclosing the loop
         if ($this->loops && $node === $this->loops[0]->getNode('seq')) {
-            array_unshift($this->suspendedLoops, [$node, array_shift($this->loops), array_shift($this->loopsTargets), array_shift($this->loopsTargets)]);
+            // the sequence of a loop is evaluated in the scope enclosing the loop
+            $this->suspendScope($node, \array_slice($this->loops, 1), \array_slice($this->loopsTargets, 2));
+        } elseif ($this->loops && $this->loops[0]->hasNode('else') && $node === $this->loops[0]->getNode('else')) {
+            // the targets of a loop are not defined in its "else" clause
+            $this->suspendScope($node, $this->loops, \array_slice($this->loopsTargets, 2));
         }
 
         if (!$this->loops) {
@@ -169,6 +188,15 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
             }
         }
 
+        // the loop variables can be read from the whole context
+        elseif ($node instanceof ContextVariable
+            && '_context' === $node->getAttribute('name')
+            && !$node instanceof AssignContextVariable
+            && !$node->isDefinedTestEnabled()
+        ) {
+            $this->addLoopToAll();
+        }
+
         // optimize access to loop targets
         elseif ($node instanceof ContextVariable && \in_array($node->getAttribute('name'), $this->loopsTargets, true)) {
             $node->setAttribute('always_defined', true);
@@ -176,8 +204,7 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
 
         // block reference
         elseif ($node instanceof BlockReferenceNode || $node instanceof BlockReferenceExpression) {
-            $this->addLoopToCurrent();
-            $this->addRecursionToAll();
+            $this->addLoopToAll();
         }
 
         // include without the only attribute
@@ -189,9 +216,12 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
         elseif ($node instanceof FunctionExpression
             && 'include' === $node->getAttribute('name')
             && (!$node->getNode('arguments')->hasNode('with_context')
+                 || !$node->getNode('arguments')->getNode('with_context') instanceof ConstantExpression
                  || false !== $node->getNode('arguments')->getNode('with_context')->getAttribute('value')
             )
         ) {
+            $this->addLoopToAll();
+        } elseif ($node instanceof ParentExpression) {
             $this->addLoopToAll();
         }
 
@@ -233,17 +263,28 @@ final class OptimizerNodeVisitor implements NodeVisitorInterface
      */
     private function leaveOptimizeFor(Node $node): void
     {
-        if ($this->suspendedLoops && $node === $this->suspendedLoops[0][0]) {
-            [, $loop, $keyTarget, $valueTarget] = array_shift($this->suspendedLoops);
-            array_unshift($this->loops, $loop);
-            array_unshift($this->loopsTargets, $keyTarget, $valueTarget);
-        }
-
         if ($node instanceof ForNode) {
             array_shift($this->loops);
             array_shift($this->loopsTargets);
             array_shift($this->loopsTargets);
         }
+
+        if ($this->suspendedScopes && $node === $this->suspendedScopes[0][0]) {
+            [, $this->loops, $this->loopsTargets] = array_shift($this->suspendedScopes);
+        }
+    }
+
+    /**
+     * Replaces the loops and their targets until the given node is left.
+     *
+     * @param list<ForNode> $loops
+     * @param list<string>  $loopsTargets
+     */
+    private function suspendScope(Node $node, array $loops, array $loopsTargets): void
+    {
+        array_unshift($this->suspendedScopes, [$node, $this->loops, $this->loopsTargets]);
+        $this->loops = $loops;
+        $this->loopsTargets = $loopsTargets;
     }
 
     private function addLoopToCurrent(): void

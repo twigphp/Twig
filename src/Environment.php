@@ -306,7 +306,7 @@ class Environment
      */
     public function getTemplateClass(string $name, ?int $index = null): string
     {
-        $key = ($this->hotCache[$name] ?? $this->getLoader()->getCacheKey($name)).($this->optionsHash ??= $this->getOptionsHash());
+        $key = ($this->hotCache[$name] ?? $this->getLoader()->getCacheKey($name)).$this->extensionSet->getSignature().':'.($this->optionsHash ??= $this->getOptionsHash());
         if ($this->hasExtension(EscaperExtension::class)) {
             $key .= ':autoescape:'.self::encodeAutoescapeStrategy($this->getExtension(EscaperExtension::class)->getDefaultStrategy($name));
         }
@@ -668,7 +668,6 @@ class Environment
     public function addExtension(ExtensionInterface $extension): void
     {
         $this->extensionSet->addExtension($extension);
-        $this->optionsHash = null;
     }
 
     /**
@@ -677,7 +676,6 @@ class Environment
     public function setExtensions(array $extensions): void
     {
         $this->extensionSet->setExtensions($extensions);
-        $this->optionsHash = null;
     }
 
     /**
@@ -915,7 +913,6 @@ class Environment
     private function getOptionsHash(): string
     {
         return implode(':', [
-            $this->extensionSet->getSignature(),
             \PHP_MAJOR_VERSION,
             \PHP_MINOR_VERSION,
             self::VERSION,

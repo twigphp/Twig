@@ -199,6 +199,7 @@ class __TwigTemplate_%x extends Template
      * @var array<string, MacroNamespace>
      */
     private array \$macros = [];
+    private int \$activeRenders = 0;
 
     public function __construct(Environment \$env)
     {
@@ -219,11 +220,18 @@ class __TwigTemplate_%x extends Template
     protected function doDisplay(array \$context, array \$blocks = []): iterable
     {
         \$macros = \$this->macros;
-        // line 2
-        \$macros["macro"] = \$this->macros["macro"] = \$this->load("foo.twig", 2)->unwrap()->getMacroNamespace();
-        // line 1
-        \$this->parent = \$this->load("layout.twig", 1);
-        yield from \$this->parent->unwrap()->yield(\$context, array_merge(\$this->blocks, \$blocks));
+        ++\$this->activeRenders;
+        try {
+            // line 2
+            \$macros["macro"] = \$this->macros["macro"] = \$this->load("foo.twig", 2)->unwrap()->getMacroNamespace();
+            // line 1
+            \$this->parent = \$this->load("layout.twig", 1);
+            yield from \$this->parent->unwrap()->yield(\$context, array_merge(\$this->blocks, \$blocks));
+        } finally {
+            if (!--\$this->activeRenders) {
+                \$this->macros = [];
+            }
+        }
     }
 
     /**
@@ -247,7 +255,7 @@ class __TwigTemplate_%x extends Template
      */
     public function getDebugInfo(): array
     {
-        return array (  50 => 1,  48 => 2,  41 => 1,);
+        return array (  53 => 1,  51 => 2,  42 => 1,);
     }
 
     public function getSourceContext(): Source

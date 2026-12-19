@@ -1,0 +1,23 @@
+--TEST--
+"date" filter, "date" function and "date_modify" filter with a float timestamp
+--TEMPLATE--
+{{ float|date('Y-m-d H:i:s.u') }}
+{{ negative|date('Y-m-d H:i:s.u') }}
+{{ whole|date('Y-m-d H:i:s.u') }}
+{{ float|date('Y-m-d H:i:s', 'Asia/Hong_Kong') }}
+{{ date(float)|date('Y-m-d H:i:s.u') }}
+{{ float|date_modify('+1 day')|date('Y-m-d H:i:s.u') }}
+--DATA--
+date_default_timezone_set('UTC');
+return [
+    'float' => 1700000000.5,
+    'negative' => -1.25,
+    'whole' => 1700000000.0,
+]
+--EXPECT--
+2023-11-14 22:13:20.500000
+1969-12-31 23:59:58.750000
+2023-11-14 22:13:20.000000
+2023-11-15 06:13:20
+2023-11-14 22:13:20.500000
+2023-11-15 22:13:20.500000

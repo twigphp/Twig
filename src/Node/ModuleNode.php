@@ -15,6 +15,7 @@ namespace Twig\Node;
 use Twig\Compiler;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\ConstantExpression;
+use Twig\Node\Expression\Variable\AssignMacroVariable;
 use Twig\Source;
 
 /**
@@ -189,6 +190,10 @@ final class ModuleNode extends Node implements CoercesChildrenToStringInterface
             ->write("private array \$macros = [];\n")
         ;
 
+        if ($this->importsMacros($this->getNode('body'))) {
+            $compiler->write("private int \$activeRenders = 0;\n");
+        }
+
         if ($this->getAttribute('escaper')) {
             $compiler->write("private \\Twig\\Runtime\\EscaperRuntime \$escaper;\n");
         }
@@ -344,6 +349,18 @@ final class ModuleNode extends Node implements CoercesChildrenToStringInterface
             ->write("protected function doDisplay(array \$context, array \$blocks = []): iterable\n", "{\n")
             ->indent()
             ->write("\$macros = \$this->macros;\n")
+        ;
+
+        // reset the macros imported in the body when no render of the template is in progress anymore
+        if ($importsMacros = $this->importsMacros($this->getNode('body'))) {
+            $compiler
+                ->write("++\$this->activeRenders;\n")
+                ->write("try {\n")
+                ->indent()
+            ;
+        }
+
+        $compiler
             ->subcompile($this->getNode('display_start'))
             ->subcompile($this->getNode('body'))
         ;
@@ -372,6 +389,21 @@ final class ModuleNode extends Node implements CoercesChildrenToStringInterface
         }
 
         $compiler->subcompile($this->getNode('display_end'));
+
+        if ($importsMacros) {
+            $compiler
+                ->outdent()
+                ->write("} finally {\n")
+                ->indent()
+                ->write("if (!--\$this->activeRenders) {\n")
+                ->indent()
+                ->write("\$this->macros = [];\n")
+                ->outdent()
+                ->write("}\n")
+                ->outdent()
+                ->write("}\n")
+            ;
+        }
 
         if (!$this->hasNode('parent')) {
             $compiler->write("return; yield;\n");
@@ -515,5 +547,20 @@ final class ModuleNode extends Node implements CoercesChildrenToStringInterface
             ->outdent()
             ->write("}\n")
         ;
+    }
+
+    private function importsMacros(Node $node): bool
+    {
+        if ($node instanceof AssignMacroVariable && $node->getAttribute('global')) {
+            return true;
+        }
+
+        foreach ($node as $child) {
+            if ($this->importsMacros($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -42,5 +42,6 @@ $policy->setStrict(true);
 $twig = new Environment(new ArrayLoader(['index' => '{{ value()|safe }}']), ['autoescape' => EnvironmentOptionsHashFixtureCallables::autoescape(...)]);
 $twig->addExtension(new SandboxExtension($policy, true));
 $twig->addExtension(new EnvironmentOptionsHashFixtureExtension());
+$twig->addFunction(new TwigFunction('label', static fn (string $value = 'label'): string => $value));
 
 echo $twig->getTemplateClass('index');

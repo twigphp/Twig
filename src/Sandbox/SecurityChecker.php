@@ -131,7 +131,7 @@ final class SecurityChecker
         $seen = new \SplObjectStorage();
         if ($obj instanceof \Traversable) {
             $seen[$obj] = true;
-            $obj = iterator_to_array($obj);
+            $obj = [...$obj];
         }
 
         $this->ensureToStringAllowedForArray($obj, $lineno, $source, $seen);
@@ -184,15 +184,72 @@ final class SecurityChecker
             }
 
             // Single-pass Iterator/Generator: materialize to validate.
-            $array = iterator_to_array($obj);
-            $this->ensureToStringAllowedForArray($array, $lineno, $source, $seen);
+            $keys = $values = [];
+            foreach ($obj as $key => $value) {
+                $keys[] = $key;
+                $values[] = $value;
+            }
+            $this->ensureToStringAllowedForArray($values, $lineno, $source, $seen);
 
             if (!$obj instanceof \Stringable) {
-                return $array;
+                return self::replay($keys, $values);
             }
         }
 
         return $obj;
+    }
+
+    /**
+     * Returns the items as an array, or as a rewindable iterator when an array cannot hold all of them with their keys.
+     */
+    private static function replay(array $keys, array $values): iterable
+    {
+        $array = [];
+        foreach ($keys as $i => $key) {
+            if (!\is_int($key) && !\is_string($key)) {
+                break;
+            }
+            $array[$key] = $values[$i];
+        }
+
+        if (\count($array) === \count($values)) {
+            return $array;
+        }
+
+        return new class($keys, $values) implements \Iterator {
+            private int $position = 0;
+
+            public function __construct(
+                private array $keys,
+                private array $values,
+            ) {
+            }
+
+            public function current(): mixed
+            {
+                return $this->values[$this->position];
+            }
+
+            public function key(): mixed
+            {
+                return $this->keys[$this->position];
+            }
+
+            public function next(): void
+            {
+                ++$this->position;
+            }
+
+            public function rewind(): void
+            {
+                $this->position = 0;
+            }
+
+            public function valid(): bool
+            {
+                return $this->position < \count($this->keys);
+            }
+        };
     }
 
     private function ensureToStringAllowedForArray(array $obj, int $lineno, ?Source $source, \SplObjectStorage $seen, array &$stack = []): void

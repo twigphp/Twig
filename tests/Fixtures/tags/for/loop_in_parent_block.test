@@ -1,0 +1,17 @@
+--TEST--
+"parent()" gives the parent block access to the caller's loops
+--TEMPLATE--
+{% extends 'base.twig' %}
+{% block row %}
+    {%- for i in [1, 2] -%}
+        {%- for j in [1, 2] -%}
+            {{- parent() -}}
+        {%- endfor -%}
+    {%- endfor -%}
+{% endblock %}
+--TEMPLATE(base.twig)--
+{% block row %}{{ loop.parent.loop.index }}{{ loop.index }};{% endblock %}
+--DATA--
+return []
+--EXPECT--
+11;12;21;22;

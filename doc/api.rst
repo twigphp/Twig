@@ -84,8 +84,7 @@ If a template defines blocks, they can be rendered individually via the
     Rendering a block on its own does not run the template body, so macros
     imported at the top level of the template are missing and the block fails
     when it calls one. Move the ``import`` or ``from`` tag inside the block.
-    Rendering the whole template first also makes them available, but they then
-    keep the value they resolved to during that render.
+    Rendering the whole template before doesn't make them available either.
 
 Composing Blocks
 ----------------

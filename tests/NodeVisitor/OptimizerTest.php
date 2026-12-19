@@ -177,6 +177,10 @@ class OptimizerTest extends TestCase
 
             ['{% for i in foo %}{% for j in foo %}{{ loop["parent"].loop.index }}{% endfor %}{% endfor %}', ['i' => true, 'j' => true]],
 
+            ['{% for i in foo %}{{ _context.i }}{% endfor %}', ['i' => true]],
+
+            ['{% for i in foo %}{% for j in foo %}{% block foo %}{% endblock %}{% endfor %}{% endfor %}', ['i' => true, 'j' => true]],
+
             ['{% for i in foo %}{{ include("foo") }}{% endfor %}', ['i' => true]],
 
             ['{% for i in foo %}{{ include("foo", with_context = false) }}{% endfor %}', ['i' => false]],

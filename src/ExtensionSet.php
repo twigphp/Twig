@@ -20,6 +20,7 @@ use Twig\Extension\LastModifiedExtensionInterface;
 use Twig\Extension\StagingExtension;
 use Twig\NodeVisitor\NodeVisitorInterface;
 use Twig\TokenParser\TokenParserInterface;
+use Twig\Util\ReflectionCallable;
 
 /**
  * @author Fabien Potencier <fabien@symfony.com>
@@ -62,6 +63,7 @@ final class ExtensionSet
     /** @var array<callable(string): (TokenParserInterface|false)> */
     private array $parserCallbacks = [];
     private int $lastModified = 0;
+    private ?string $signature = null;
     private ?string $sandboxSignature = null;
 
     public function __construct()
@@ -110,12 +112,90 @@ final class ExtensionSet
 
     public function getSignature(): string
     {
+        return $this->signature ??= $this->computeSignature();
+    }
+
+    private function computeSignature(): string
+    {
         $signature = [];
         foreach ($this->extensions as $class => $extension) {
             $signature[] = $class === $extension::class ? $class : [$class, $extension::class];
         }
+        $signature = serialize($signature);
 
-        return serialize($signature);
+        // like the classes of extensions, the definitions added to the environment change the compiled code
+        $staging = [];
+        foreach (['filters' => $this->staging->getFilters(), 'functions' => $this->staging->getFunctions(), 'tests' => $this->staging->getTests()] as $type => $callables) {
+            foreach ($callables as $name => $callable) {
+                $staging[$type][$name] = self::getCompiledCallableSignature($callable);
+            }
+        }
+        foreach ($this->staging->getTokenParsers() as $tag => $parser) {
+            $staging['tags'][$tag] = $parser::class;
+        }
+        foreach ($this->staging->getNodeVisitors() as $visitor) {
+            $staging['visitors'][] = $visitor::class;
+        }
+
+        if (!$staging) {
+            return $signature;
+        }
+
+        return $signature.':'.hash('sha256', serialize($staging));
+    }
+
+    private static function getCompiledCallableSignature(AbstractTwigCallable $callable): array
+    {
+        $signature = [
+            $callable::class,
+            self::normalizeSignatureValue(\Closure::bind(static fn (AbstractTwigCallable $callable): array => $callable->options, null, AbstractTwigCallable::class)($callable)),
+        ];
+
+        $target = $callable->getCallable();
+        // Named targets are fixed by the deployed code, so hashing them need not trigger autoloading
+        if (null === $target || \is_string($target) || (\is_array($target) && \is_string($target[0]))) {
+            return [...$signature, $target];
+        }
+
+        try {
+            $reflection = new ReflectionCallable($callable);
+        } catch (\LogicException) {
+            return $signature;
+        }
+
+        $target = $reflection->getCallable();
+        $signature[] = match (true) {
+            \is_array($target) && \is_object($target[0]) => ['object_method' => [$target[0]::class, $target[1]]],
+            \is_object($target) => ['object' => $target::class],
+            default => $target,
+        };
+
+        // the sandbox and the named arguments compile differently depending on the parameters
+        $precision = \function_exists('ini_set') ? ini_set('precision', '-1') : false;
+        try {
+            $parameters = [];
+            foreach ($reflection->getReflector()->getParameters() as $parameter) {
+                // Get the declaration without evaluating default expressions
+                $parameters[] = [(string) $parameter, $parameter->getDeclaringClass()?->name];
+            }
+        } finally {
+            if (false !== $precision) {
+                ini_set('precision', $precision);
+            }
+        }
+
+        return [...$signature, $parameters];
+    }
+
+    private static function normalizeSignatureValue(mixed $value): mixed
+    {
+        return match (true) {
+            \is_array($value) => array_map(self::normalizeSignatureValue(...), $value),
+            $value instanceof \UnitEnum => $value::class.'::'.$value->name,
+            \is_object($value) => $value::class,
+            \is_resource($value) => get_resource_type($value),
+            default => $value,
+        };
     }
 
     public function getSandboxSignature(): string
@@ -202,6 +282,7 @@ final class ExtensionSet
         }
 
         $this->extensions[$class] = $extension;
+        $this->signature = null;
     }
 
     public function addFunction(TwigFunction $function): void
@@ -211,6 +292,7 @@ final class ExtensionSet
         }
 
         $this->staging->addFunction($function);
+        $this->signature = null;
     }
 
     /**
@@ -267,6 +349,7 @@ final class ExtensionSet
         }
 
         $this->staging->addFilter($filter);
+        $this->signature = null;
     }
 
     /**
@@ -323,6 +406,7 @@ final class ExtensionSet
         }
 
         $this->staging->addNodeVisitor($visitor);
+        $this->signature = null;
     }
 
     /**
@@ -344,6 +428,7 @@ final class ExtensionSet
         }
 
         $this->staging->addTokenParser($parser);
+        $this->signature = null;
     }
 
     /**
@@ -424,6 +509,7 @@ final class ExtensionSet
         }
 
         $this->staging->addTest($test);
+        $this->signature = null;
     }
 
     /**

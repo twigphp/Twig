@@ -4,7 +4,7 @@ This file steers the [OSS Scanner](https://github.com/anthropics/oss-scanner). V
 
 ## What this project does
 
-`twigphp/Twig` holds Twig, the template engine for PHP (`src`), and the extra packages split from `extra` (`splitsh.json`): `cache-extra`, `cssinliner-extra`, `html-extra`, `inky-extra`, `intl-extra`, `markdown-extra`, `string-extra` and `twig-extra-bundle`. Twig parses a template, compiles it to a PHP class, stores that class in its cache (`FilesystemCache`) and runs it to render.
+`twigphp/Twig` holds Twig, the template engine for PHP (`src`), and the extra packages split from `extra` (`splitsh.json`): `cache-extra`, `clock-extra`, `cssinliner-extra`, `html-extra`, `inky-extra`, `intl-extra`, `markdown-extra`, `string-extra` and `twig-extra-bundle`. Twig parses a template, compiles it to a PHP class, stores that class in its cache (`FilesystemCache`) and runs it to render.
 
 The application is the code that renders templates with Twig: web pages, emails, text. Most applications only render templates written by their developers. Some let their users write templates, and render them in the sandbox.
 
@@ -43,7 +43,7 @@ What is trusted:
 - Loading: `FilesystemLoader`, `ChainLoader`, `ArrayLoader`, `Environment::load()`, the names of the compiled classes, `FilesystemCache`.
 - The extras whose output is declared safe: `html_attr` of `html-extra`, `markdown-extra`, `cssinliner-extra`, `inky-extra`.
 
-Less important but in scope: the other functions and filters of `html-extra`, `intl-extra`, `string-extra`, `cache-extra`, `twig-extra-bundle`, `DebugExtension`, the profiler and its dumpers, `BlockChain`. Deprecated code paths are in scope as long as they ship.
+Less important but in scope: the other functions and filters of `html-extra`, `intl-extra`, `string-extra`, `cache-extra`, `clock-extra`, `twig-extra-bundle`, `DebugExtension`, the profiler and its dumpers, `BlockChain`. Deprecated code paths are in scope as long as they ship.
 
 ## How to exercise it
 

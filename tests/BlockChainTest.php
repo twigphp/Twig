@@ -395,7 +395,7 @@ class BlockChainTest extends TestCase
     public function testImportedMacroNamespacesObserveSandboxPolicyChanges(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends "layout" %}{% import "macros" as macros %}{% block field %}{{ macros.label(value) }}{% endblock %}',
+            'theme' => '{% extends "layout" %}{% block field %}{% import "macros" as macros %}{{ macros.label(value) }}{% endblock %}',
             'layout' => '{{ block("field") }}',
             'macros' => '{% macro label(value) %}{{ value|raw }}{% endmacro %}',
         ]), ['autoescape' => false]);
@@ -460,7 +460,7 @@ class BlockChainTest extends TestCase
     public function testSelfMacroImportsUseTheRenderContextLineage(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends parent %}{% import _self as own %}{% block field %}{{ own.label() }}{% endblock %}',
+            'theme' => '{% extends parent %}{% block field %}{% import _self as own %}{{ own.label() }}{% endblock %}',
             'parent1' => '{% macro label() %}one{% endmacro %}{{ block("field") }}',
             'parent2' => '{% macro label() %}two{% endmacro %}{{ block("field") }}',
         ]), ['autoescape' => false]);
@@ -474,11 +474,9 @@ class BlockChainTest extends TestCase
     public function testFromSelfImportsResolveThroughTheLineage(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends "parent" %}{% from _self import label %}{% macro wrapped() %}{{ label() }}{% endmacro %}{% block field %}{{ label() }}/{{ _self.wrapped() }}{% endblock %}',
+            'theme' => '{% extends "parent" %}{% macro wrapped() %}{% from _self import label %}{{ label() }}{% endmacro %}{% block field %}{% from _self import label %}{{ label() }}/{{ _self.wrapped() }}{% endblock %}',
             'parent' => '{% macro label() %}one{% endmacro %}',
         ]), ['autoescape' => false]);
-        $this->assertSame('', $twig->render('theme'));
-
         $chain = new BlockChain($twig, ['theme']);
 
         $this->assertSame('one/one', $chain->renderBlock('field'));
@@ -487,18 +485,16 @@ class BlockChainTest extends TestCase
     public function testImportedMacroNamespacesKeepTheirOwnLineage(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends parent %}{% import parent as inherited %}{% block field %}{{ inherited.label() }}{% endblock %}',
+            'theme' => '{% extends parent %}{% block field %}{% import macros as inherited %}{{ inherited.label() }}{% endblock %}',
             'parent1' => '{% macro label() %}one{% endmacro %}{{ block("field") }}',
             'parent2' => '{% macro label() %}two{% endmacro %}{{ block("field") }}',
         ]), ['autoescape' => false]);
-        $this->assertSame('two', $twig->render('theme', ['parent' => 'parent2']));
-
-        $chain = new BlockChain($twig, ['theme'], ['parent' => 'parent1']);
+        $chain = new BlockChain($twig, ['theme'], ['parent' => 'parent1', 'macros' => 'parent2']);
 
         $this->assertSame('two', $chain->renderBlock('field'));
     }
 
-    public function testModuleImportsFollowTheDefiningTemplateBodyState(): void
+    public function testModuleImportsAreNotAvailableOnceTheBodyIsRendered(): void
     {
         $twig = new Environment(new ArrayLoader([
             'theme' => '{% extends "layout" %}{% import helper as macros %}{% block field %}{{ macros.label() }}{% endblock %}',
@@ -508,35 +504,30 @@ class BlockChainTest extends TestCase
         ]), ['autoescape' => false]);
         $chain = new BlockChain($twig, ['theme']);
 
-        try {
-            $chain->renderBlock('field', ['helper' => 'macros1']);
-            $this->fail('Rendering an uninitialized import must fail.');
-        } catch (RuntimeError $e) {
-            $this->assertStringContainsString('Macros imported in the body of template "theme" are not available because the body was not rendered', $e->getMessage());
-        }
-
         $this->assertSame('one', $twig->render('theme', ['helper' => 'macros1']));
-        $this->assertSame('one', $chain->renderBlock('field'));
         $this->assertSame('two', $twig->render('theme', ['helper' => 'macros2']));
-        $this->assertSame('two', $chain->renderBlock('field'));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Macros imported in the body of template "theme" are not available because the body was not rendered');
+
+        $chain->renderBlock('field', ['helper' => 'macros1']);
     }
 
     public function testSelfMacroImportsInMacroBodiesResolveThroughTheLineage(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends "parent" %}{% import _self as own %}{% macro wrapped() %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}',
+            'theme' => '{% extends "parent" %}{% macro wrapped() %}{% import _self as own %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}',
             'parent' => '{% macro label() %}one{% endmacro %}',
         ]), ['autoescape' => false]);
         $chain = new BlockChain($twig, ['theme']);
 
-        $this->assertSame('', $twig->render('theme'));
         $this->assertSame('one', $chain->renderBlock('field'));
     }
 
     public function testMacroBodiesCannotResolveADynamicParentJustLikeADirectRender(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends parent %}{% import _self as own %}{% macro wrapped() %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}',
+            'theme' => '{% extends parent %}{% macro wrapped() %}{% import _self as own %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}',
             'parent' => '{% macro label() %}one{% endmacro %}{{ block("field") }}',
         ]), ['autoescape' => false]);
         $chain = new BlockChain($twig, ['theme'], ['parent' => 'parent']);
@@ -561,18 +552,15 @@ class BlockChainTest extends TestCase
             'macros1' => '{% macro label() %}one{% endmacro %}',
             'macros2' => '{% macro label() %}two{% endmacro %}',
         ]), ['autoescape' => false]);
-        $chain = new BlockChain($twig, ['theme']);
 
         $this->assertSame('one', $twig->render('theme', ['helper' => 'macros1']));
-        $this->assertSame('one', $chain->renderBlock('field'));
         $this->assertSame('two', $twig->render('theme', ['helper' => 'macros2']));
-        $this->assertSame('two', $chain->renderBlock('field'));
     }
 
-    public function testPreWarmedExternalMacroImportsAreNotReboundByChainOrder(): void
+    public function testExternalMacroImportsAreNotReboundByChainOrder(): void
     {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '{% extends "layout" %}{% import "macros" as macros %}{% block field %}{{ macros.label() }}{% endblock %}',
+            'theme' => '{% extends "layout" %}{% block field %}{% import "macros" as macros %}{{ macros.label() }}{% endblock %}',
             'layout' => '{{ block("field") }}',
             'macros' => '{% extends macro_parent %}',
             'macros1' => '{% macro label() %}one{% endmacro %}',

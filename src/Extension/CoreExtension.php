@@ -499,7 +499,7 @@ final class CoreExtension extends AbstractExtension
             return $values;
         }
 
-        $values = self::toArray($values);
+        $values = self::toArray($values, false);
 
         if (0 === \count($values)) {
             throw new RuntimeError('The "random" function cannot pick from an empty sequence or mapping.');
@@ -513,9 +513,9 @@ final class CoreExtension extends AbstractExtension
      *
      *   {{ post.published_at|date("m/d/Y") }}
      *
-     * @param \DateTimeInterface|\DateInterval|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param string|null                                      $format   The target format, null to use the default
-     * @param \DateTimeZone|string|false|null                  $timezone The target timezone, null to use the default, false to leave unchanged
+     * @param \DateTimeInterface|\DateInterval|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param string|null                                            $format   The target format, null to use the default
+     * @param \DateTimeZone|string|false|null                        $timezone The target timezone, null to use the default, false to leave unchanged
      */
     public function formatDate($date, $format = null, $timezone = null): string
     {
@@ -536,8 +536,8 @@ final class CoreExtension extends AbstractExtension
      *
      *   {{ post.published_at|date_modify("-1day")|date("m/d/Y") }}
      *
-     * @param \DateTimeInterface|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param string                             $modifier A modifier string
+     * @param \DateTimeInterface|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param string                                   $modifier A modifier string
      *
      * @internal
      */
@@ -573,8 +573,8 @@ final class CoreExtension extends AbstractExtension
      *      {# do something #}
      *    {% endif %}
      *
-     * @param \DateTimeInterface|string|int|null $date     A date, a timestamp or null to use the current time
-     * @param \DateTimeZone|string|false|null    $timezone The target timezone, null to use the default, false to leave unchanged
+     * @param \DateTimeInterface|string|int|float|null $date     A date, a timestamp or null to use the current time
+     * @param \DateTimeZone|string|false|null          $timezone The target timezone, null to use the default, false to leave unchanged
      */
     public function convertDate($date = null, $timezone = null): \DateTimeImmutable
     {
@@ -610,7 +610,9 @@ final class CoreExtension extends AbstractExtension
         }
 
         $asString = (string) $date;
-        if (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
+        if (\is_float($date) && is_finite($date)) {
+            $date = new \DateTimeImmutable('@'.number_format($date, 6, '.', ''));
+        } elseif (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
             $date = new \DateTimeImmutable('@'.$date);
         } else {
             $date = new \DateTimeImmutable($date);
@@ -761,7 +763,23 @@ final class CoreExtension extends AbstractExtension
 
             if ($start >= 0 && $length >= 0 && $item instanceof \Iterator) {
                 try {
-                    return iterator_to_array(new \LimitIterator($item, $start, $length ?? -1), $preserveKeys);
+                    $iterator = new \LimitIterator($item, $start, $length ?? -1);
+                    $limit = (int) ($length ?? -1);
+                    if (0 === $limit) {
+                        return [];
+                    }
+
+                    $result = [];
+                    $i = 0;
+                    foreach ($iterator as $key => $value) {
+                        $result[$preserveKeys ? $key : $i] = $value;
+                        // Letting the iterator advance would fetch one more item from the source.
+                        if (++$i === $limit) {
+                            break;
+                        }
+                    }
+
+                    return $result;
                 } catch (\OutOfBoundsException $e) {
                     return [];
                 }
@@ -788,6 +806,10 @@ final class CoreExtension extends AbstractExtension
      */
     public static function first(string $charset, $item)
     {
+        if (\is_array($item)) {
+            return $item ? $item[array_key_first($item)] : false;
+        }
+
         $elements = self::slice($charset, $item, 0, 1, false);
 
         return \is_string($elements) ? $elements : current($elements);
@@ -804,6 +826,10 @@ final class CoreExtension extends AbstractExtension
      */
     public static function last(string $charset, $item)
     {
+        if (\is_array($item)) {
+            return $item ? $item[array_key_last($item)] : false;
+        }
+
         $elements = self::slice($charset, $item, -1, 1, false);
 
         return \is_string($elements) ? $elements : current($elements);
@@ -846,7 +872,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if (1 === \count($value)) {
-            return $value[0];
+            return (string) $value[0];
         }
 
         return implode($glue, \array_slice($value, 0, -1)).$and.$value[\count($value) - 1];
@@ -975,8 +1001,12 @@ final class CoreExtension extends AbstractExtension
      */
     public static function reverse(string $charset, $item, $preserveKeys = false)
     {
-        if (is_iterable($item)) {
-            return array_reverse(iterator_to_array($item), $preserveKeys);
+        if (\is_array($item)) {
+            return array_reverse($item, $preserveKeys);
+        }
+
+        if ($item instanceof \Traversable) {
+            return array_reverse($preserveKeys ? iterator_to_array($item) : [...$item], $preserveKeys);
         }
 
         $string = (string) $item;
@@ -1413,7 +1443,8 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($value instanceof \Traversable) {
-            return !iterator_count($value);
+            // Stop at the first valid position so a generator can still be iterated.
+            return 0 === iterator_apply($value, static fn () => false);
         }
 
         if ($value instanceof \Stringable) {
@@ -1955,7 +1986,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($array instanceof \Traversable) {
-            $array = iterator_to_array($array);
+            $array = iterator_to_array($array, false);
         }
 
         if ($isSandboxed) {

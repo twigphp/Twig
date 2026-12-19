@@ -21,6 +21,7 @@ namespace Twig\Tests\Loader;
  */
 
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Loader\ArrayLoader;
 use Twig\Loader\ChainLoader;
@@ -67,6 +68,18 @@ class ChainTest extends TestCase
 
         $this->assertEquals('foo:bar', $loader->getCacheKey('foo'));
         $this->assertEquals('bar:foo', $loader->getCacheKey('bar'));
+    }
+
+    public function testRenderUsesUpdatedTemplateFromChildLoader(): void
+    {
+        $loader = new ArrayLoader(['mutable.html.twig' => 'Original']);
+        $twig = new Environment(new ChainLoader([$loader]));
+
+        $this->assertSame('Original', $twig->render('mutable.html.twig'));
+
+        $loader->setTemplate('mutable.html.twig', 'Updated');
+
+        $this->assertSame('Updated', $twig->render('mutable.html.twig'));
     }
 
     public function testGetCacheKeyWhenTemplateDoesNotExist(): void

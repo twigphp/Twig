@@ -134,6 +134,20 @@ class CoreTest extends TestCase
         }
     }
 
+    public function testRandomFunctionPicksAnyItemOfATraversableWithRepeatedKeys(): void
+    {
+        $picks = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $pages = (static function (): \Generator {
+                yield from ['first'];
+                yield from ['second'];
+            })();
+            $picks[CoreExtension::random('UTF-8', $pages)] = true;
+        }
+
+        $this->assertEqualsCanonicalizing(['first', 'second'], array_keys($picks));
+    }
+
     public function testRandomFunctionReturnsAsIs(): void
     {
         $this->assertSame('', CoreExtension::random('UTF-8', ''));
@@ -163,6 +177,18 @@ class CoreTest extends TestCase
         $output = iconv('ISO-8859-1', 'UTF-8', CoreExtension::reverse('ISO-8859-1', $input));
 
         $this->assertEquals($output, 'éÄ');
+    }
+
+    public function testMergeAndReverseRenumberNumericStringKeysOfATraversable(): void
+    {
+        $items = static function (): \Generator {
+            yield '1' => 'a';
+            yield 'x' => 'b';
+            yield '1' => 'c';
+        };
+
+        $this->assertSame(['z', 'a', 'x' => 'b', 'c'], CoreExtension::merge(['z'], $items()));
+        $this->assertSame(['c', 'x' => 'b', 'a'], CoreExtension::reverse('UTF-8', $items()));
     }
 
     #[DataProvider('provideTwigFirstCases')]
@@ -201,6 +227,11 @@ class CoreTest extends TestCase
             ['', ''],
             ['c', new CoreTestIterator($i, array_keys($i), true)],
         ];
+    }
+
+    public function testEmptyDoesNotReadOrAdvanceAnIterator(): void
+    {
+        $this->assertFalse(CoreExtension::testEmpty(new CoreTestIterator([1], [0], false, 1)));
     }
 
     #[DataProvider('provideArrayKeyCases')]
@@ -250,6 +281,21 @@ class CoreTest extends TestCase
         ];
     }
 
+    public function testFirstAndLastFiltersOnArrays(): void
+    {
+        $this->assertFalse(CoreExtension::first('UTF-8', []));
+        $this->assertFalse(CoreExtension::last('UTF-8', []));
+
+        $items = [8 => 'first', 'middle' => 'second', -2 => 'last'];
+        next($items);
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
+        $this->assertSame('last', CoreExtension::last('UTF-8', $items));
+        $this->assertSame('middle', key($items));
+
+        $this->assertNull(CoreExtension::first('UTF-8', ['a' => null]));
+        $this->assertNull(CoreExtension::last('UTF-8', ['a' => null]));
+    }
+
     #[DataProvider('provideSliceFilterCases')]
     public function testSliceFilter($expected, $input, $start, $length = null, $preserveKeys = false): void
     {
@@ -268,6 +314,7 @@ class CoreTest extends TestCase
             [[1], [1, 2, 3, 4], 0, 1],
             [[2, 3], [1, 2, 3, 4], 1, 2],
             [[2, 3], new CoreTestIterator($i, $keys, true), 1, 2],
+            [[2, 3], new CoreTestIterator($i, $keys, true, 3), 1, 2],
             [['c' => 3, 'd' => 4], new CoreTestIteratorAggregate($i, $keys, true), 2, null, true],
             [$i, new CoreTestIterator($i, $keys, true), 0, \count($keys) + 10, true],
             [[], new CoreTestIterator($i, $keys, true), \count($keys) + 10],
@@ -275,6 +322,27 @@ class CoreTest extends TestCase
             [[], new \SimpleXMLElement('<items><item>1</item><item>2</item></items>'), 3],
             [[], new \ArrayIterator([1, 2]), 3],
         ];
+    }
+
+    public function testEmptySliceDoesNotStartAGenerator(): void
+    {
+        $reads = 0;
+        $items = (static function () use (&$reads) {
+            yield ++$reads;
+        })();
+
+        $this->assertSame([], CoreExtension::slice('UTF-8', $items, 0, 0));
+        $this->assertSame(0, $reads);
+    }
+
+    public function testFirstDoesNotReadTheNextItemOfAGenerator(): void
+    {
+        $items = (static function () {
+            yield 'first';
+            throw new \OutOfBoundsException('No second page.');
+        })();
+
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
     }
 
     #[DataProvider('provideCompareCases')]

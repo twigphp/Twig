@@ -1620,6 +1620,79 @@ EOF
         $this->assertSame('ok', $twig->load('index')->render());
     }
 
+    /**
+     * @dataProvider getTraversablesWithKeysAnArrayCannotHold
+     */
+    #[DataProvider('getTraversablesWithKeysAnArrayCannotHold')]
+    public function testCheckedTraversableKeepsKeysAnArrayCannotHold(\Closure $items, string $expected): void
+    {
+        $twig = $this->getEnvironment(true, ['autoescape' => false], ['index' => '{{ items|pairs }}'], [], ['pairs']);
+        $twig->addFilter(new TwigFilter('pairs', static function ($items) {
+            $pairs = [];
+            foreach ($items as $key => $value) {
+                $pairs[] = $key.':'.$value;
+            }
+
+            return implode(',', $pairs);
+        }));
+
+        $this->assertSame($expected, $twig->load('index')->render(['items' => $items()]));
+    }
+
+    public static function getTraversablesWithKeysAnArrayCannotHold(): iterable
+    {
+        yield 'repeated keys' => [static function (): \Generator {
+            yield from ['a', 'b'];
+            yield from ['c'];
+        }, '0:a,1:b,0:c'];
+        yield 'numeric string and integer keys' => [static function (): \Generator {
+            yield '1' => 'a';
+            yield 1 => 'b';
+        }, '1:a,1:b'];
+        yield 'float key' => [static function (): \Generator {
+            yield 1.5 => 'a';
+        }, '1.5:a'];
+    }
+
+    public function testCheckedTraversableWithRepeatedKeysCanBeIteratedMoreThanOnce(): void
+    {
+        $twig = $this->getEnvironment(true, ['autoescape' => false], [
+            'index' => '{% set f = items|filter(v => true) %}{{ f|length }}/{{ f|join(",") }}/{{ items|twice }}',
+        ], ['set'], ['filter', 'length', 'join', 'twice']);
+        $twig->addFilter(new TwigFilter('twice', static function ($items) {
+            $pairs = [];
+            foreach ([1, 2] as $pass) {
+                foreach ($items as $key => $value) {
+                    $pairs[] = $key.':'.$value;
+                }
+            }
+
+            return implode(',', $pairs);
+        }));
+        $items = new \AppendIterator();
+        $items->append(new \ArrayIterator(['a', 'b']));
+        $items->append(new \ArrayIterator(['c']));
+
+        $this->assertSame('3/a,b,c/0:a,1:b,0:c,0:a,1:b,0:c', $twig->load('index')->render(['items' => $items]));
+    }
+
+    public function testCheckedTraversableWithRepeatedKeysChecksEveryItem(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ items|join }}'], [], ['join']);
+        $items = (static function (): \Generator {
+            yield 0 => new FooObject();
+            yield 0 => 'a';
+        })();
+
+        try {
+            $twig->load('index')->render(['items' => $items]);
+            $this->fail('Sandbox must check __toString on every item of a Traversable, including the ones yielded under a repeated key.');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertSame('Twig\Tests\Extension\FooObject', $e->getClassName());
+            $this->assertSame('__tostring', $e->getMethodName());
+        }
+    }
+
     public function testSpreadIntoUnsafeVariadicStillWraps(): void
     {
         // A spread fills an unsafe (untyped) variadic param, so every spilled
@@ -1669,6 +1742,32 @@ EOF
         yield 'spread of a mapping' => ['{{ mixed_fn(...{b: obj}) }}', static fn (int $a = 0, string $b = '') => $b];
         yield 'after a positional argument' => ['{{ mixed_fn(1, ...[2, obj]) }}', static fn (int $a, int $b, string ...$rest) => $rest[0]];
         yield 'safe variadic after an unsafe param' => ['{{ mixed_fn(...[obj, 1]) }}', static fn ($a, int ...$rest) => (string) $a];
+    }
+
+    /**
+     * @dataProvider getSpreadsOfATraversableWithRepeatedKeys
+     */
+    #[DataProvider('getSpreadsOfATraversableWithRepeatedKeys')]
+    public function testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys(string $template, string $expected): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => $template], [], ['join']);
+        $twig->addFunction(new TwigFunction('join_args', static fn (...$args) => implode('', $args)));
+        $policy = $twig->getExtension(SandboxExtension::class)->getSecurityPolicy();
+        $policy->setAllowedFunctions(['join_args']);
+
+        $pages = (static function (): \Generator {
+            yield from ['a', 'b'];
+            yield from ['c'];
+        })();
+
+        $this->assertSame($expected, $twig->load('index')->render(['pages' => $pages]));
+    }
+
+    public static function getSpreadsOfATraversableWithRepeatedKeys(): iterable
+    {
+        yield 'arguments' => ['{{ join_args(...pages) }}', 'abc'];
+        yield 'sequence' => ['{{ ["x", ...pages]|join }}', 'xabc'];
+        yield 'mapping' => ['{{ {x: "x", ...pages}|join }}', 'xabc'];
     }
 
     public function testNormalizedNamedArgumentDoesNotFallThroughToSafeVariadic(): void

@@ -19,6 +19,7 @@ Functions
     include_only
     max
     min
+    now
     parent
     random
     range
@@ -33,3 +34,4 @@ Functions
     timezone_names
     collate
     template_from_string
+    today
