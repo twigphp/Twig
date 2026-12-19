@@ -243,6 +243,39 @@ class CoreTest extends TestCase
     }
 
     /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testMergeConvertsNullAndFloatKeysOfATraversableWithoutPhpDeprecations(): void
+    {
+        $this->expectDeprecation('Since twig/twig 3.32: Passing a traversable that yields a key of type "null" to the "merge" filter is deprecated; only integer and string keys are supported in Twig 4.0.');
+
+        $items = (static function (): \Generator {
+            yield null => 'a';
+            yield 1.5 => 'b';
+        })();
+
+        $phpDeprecations = [];
+        $previous = set_error_handler(static function (int $type, string $message, string $file, int $line) use (&$phpDeprecations, &$previous): bool {
+            if (\E_DEPRECATED !== $type) {
+                return $previous($type, $message, $file, $line);
+            }
+
+            $phpDeprecations[] = $message;
+
+            return true;
+        });
+        try {
+            $result = CoreExtension::merge(['z'], $items);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame(['z', '' => 'a', 1 => 'b'], $result);
+        $this->assertSame([], $phpDeprecations);
+    }
+
+    /**
      * @dataProvider provideTwigFirstCases
      */
     #[DataProvider('provideTwigFirstCases')]

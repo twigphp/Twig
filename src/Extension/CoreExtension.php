@@ -757,13 +757,19 @@ final class CoreExtension extends AbstractExtension
     {
         $deprecated = false;
         foreach ($traversable as $key => $value) {
-            if (!\is_int($key)) {
-                if (!\is_string($key) && !$deprecated) {
+            if (\is_string($key)) {
+                $key = array_key_first([$key => null]);
+            } elseif (!\is_int($key)) {
+                if (!$deprecated) {
                     trigger_deprecation('twig/twig', '3.32', 'Passing a traversable that yields a key of type "%s" to the "%s" filter is deprecated; only integer and string keys are supported in Twig 4.0.', get_debug_type($key), $filter);
                     $deprecated = true;
                 }
 
-                $key = array_key_first([$key => null]);
+                $key = match (true) {
+                    null === $key => '',
+                    \is_bool($key), \is_float($key) => 0,
+                    default => $key,
+                };
             }
 
             if (\is_int($key)) {
