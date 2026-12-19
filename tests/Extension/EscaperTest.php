@@ -87,6 +87,38 @@ class EscaperTest extends TestCase
     }
 
     /**
+     * @dataProvider provideNullCoalescingEscaperCases
+     */
+    #[DataProvider('provideNullCoalescingEscaperCases')]
+    public function testNullCoalescingUsesTheValueItChecked(string $strategy, string $escapedValue, string $escapedFallback): void
+    {
+        $twig = new Environment(new ArrayLoader(['coalescing-'.$strategy => '{{ item.name ?? fallback }}']), ['autoescape' => $strategy, 'strict_variables' => true]);
+        $twig->getRuntime(EscaperRuntime::class)->setEscaper('custom', static fn ($value) => '['.$value.']');
+        $template = $twig->load('coalescing-'.$strategy);
+        $item = new class {
+            private ?string $name = '<name>';
+
+            public function getName(): ?string
+            {
+                $name = $this->name;
+                $this->name = null;
+
+                return $name;
+            }
+        };
+
+        $this->assertSame($escapedValue, $template->render(['item' => $item, 'fallback' => '<fallback>']));
+        $this->assertSame($escapedFallback, $template->render(['item' => $item, 'fallback' => '<fallback>']));
+        $this->assertSame($escapedFallback, $template->render(['fallback' => '<fallback>']));
+    }
+
+    public static function provideNullCoalescingEscaperCases(): iterable
+    {
+        yield 'HTML escaping' => ['html', '&lt;name&gt;', '&lt;fallback&gt;'];
+        yield 'custom escaping' => ['custom', '[<name>]', '[<fallback>]'];
+    }
+
+    /**
      * @group legacy
      */
     #[Group('legacy')]

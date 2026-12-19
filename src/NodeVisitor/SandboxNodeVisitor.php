@@ -21,6 +21,7 @@ use Twig\Node\Expression\Binary\ObjectDestructuringSetBinary;
 use Twig\Node\Expression\Binary\RangeBinary;
 use Twig\Node\Expression\Binary\SequenceDestructuringSetBinary;
 use Twig\Node\Expression\Binary\SetBinary;
+use Twig\Node\Expression\CoalescedValueExpression;
 use Twig\Node\Expression\FilterExpression;
 use Twig\Node\Expression\FunctionExpression;
 use Twig\Node\Expression\GetAttrExpression;
@@ -216,7 +217,7 @@ final class SandboxNodeVisitor implements NodeVisitorInterface
         if ($expr instanceof ContextVariable && '_self' === $expr->getAttribute('name')) {
             return;
         }
-        if (($expr instanceof ContextVariable || $expr instanceof GetAttrExpression) && !$expr->isGenerator()) {
+        if (($expr instanceof ContextVariable || $expr instanceof GetAttrExpression || $expr instanceof CoalescedValueExpression) && !$expr->isGenerator()) {
             $node->setNode($name, new CheckToStringNode($expr));
         } elseif ($expr instanceof SpreadUnary) {
             $expr->setNode('node', new CheckToStringNode($expr->getNode('node'), true));

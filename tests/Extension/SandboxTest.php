@@ -918,6 +918,8 @@ class SandboxTest extends TestCase
             'ternary_filter_input' => ['{{ (true ? obj : "")|upper }}'],
             'elvis_filter_input' => ['{{ (obj ?: "")|upper }}'],
             'nullcoalesce_filter_input' => ['{{ (obj ?? "")|upper }}'],
+            'nullcoalesce_attribute' => ['{{ arr.obj ?? "" }}'],
+            'nullcoalesce_attribute_filter_input' => ['{{ (arr.obj ?? "")|upper }}'],
             'function_arg_with_ternary' => ['{{ random(true ? obj : "") }}'],
             'filter_arg_with_ternary' => ['{{ "%s"|format(true ? obj : "") }}'],
             'matches_in_print' => ['{{ obj matches "/foo/" ? "1" : "0" }}'],
