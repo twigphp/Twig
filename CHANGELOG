@@ -1,4 +1,4 @@
-# 3.32.0 (2026-XX-XX)
+# 3.32.0 (2026-12-19)
 
  * Fix the `??` operator reading a non-null attribute twice
  * Fix macros imported in a template body staying available after its render
