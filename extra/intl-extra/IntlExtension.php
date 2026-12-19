@@ -764,15 +764,8 @@ final class IntlExtension extends AbstractExtension
             }
         }
 
-        $textAttrs = [];
-        foreach (self::NUMBER_TEXT_ATTRIBUTES as $name => $const) {
-            $textAttrs[$name] = $formatter->getTextAttribute($const);
-        }
-
-        $symbols = [];
-        foreach (self::NUMBER_SYMBOLS as $name => $const) {
-            $symbols[$name] = $formatter->getSymbol($const);
-        }
+        $textAttrs = array_filter(array_map($formatter->getTextAttribute(...), self::NUMBER_TEXT_ATTRIBUTES), 'is_string');
+        $symbols = array_filter(array_map($formatter->getSymbol(...), self::NUMBER_SYMBOLS), 'is_string');
 
         return [$attrs, $textAttrs, $symbols];
     }

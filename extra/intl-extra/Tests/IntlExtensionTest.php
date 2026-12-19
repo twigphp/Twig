@@ -384,6 +384,14 @@ class IntlExtensionTest extends TestCase
         $this->assertSame((new \NumberFormatter('de_DE', \NumberFormatter::PERCENT))->format(0.256), $ext->formatNumber(0.256, [], 'percent'));
     }
 
+    public function testNumberFormatterProtoWithRuleBasedStyle(): void
+    {
+        $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::SPELLOUT));
+
+        $this->assertSame('1,234.567', $ext->formatNumber(1234.567));
+        $this->assertSame('forty-two', $ext->formatNumber(42, [], 'spellout'));
+    }
+
     public function testNumberFormatterProtoDecimalWithMultiplier(): void
     {
         $proto = new \NumberFormatter('en_US', \NumberFormatter::DECIMAL);
