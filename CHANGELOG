@@ -1,5 +1,6 @@
 # 3.32.0 (2026-XX-XX)
 
+ * Make the `flush` tag yield a `Twig\Flush` instance instead of an empty string when streaming a template
  * Fix macros imported in a template body staying available after its render
  * Fix the `slice` and `first` filters reading one item past the requested length of an iterator
  * Fix loop metadata missing from parent blocks called from inside loops
