@@ -1,3 +1,7 @@
+# 3.32.1 (2026-XX-XX)
+
+ * n/a
+
 # 3.32.0 (2026-12-19)
 
  * Fix the `??` operator reading a non-null attribute twice
