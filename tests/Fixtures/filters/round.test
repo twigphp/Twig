@@ -11,6 +11,11 @@
 {{ 21.3|round(-1, 'floor')}}
 {{ '21.3'|round(-1, 'floor')}}
 
+{{ 19.99|round(2, 'floor') }}
+{{ 0.29|round(2, 'floor') }}
+{{ 0.07|round(2, 'ceil') }}
+{{ (-40864.2)|round(2, 'ceil') }}
+
 {{ ''|round(-1, 'floor')}}
 {{ null|round(-1, 'floor')}}
 {{ null|round }}
@@ -27,6 +32,11 @@ return []
 30
 20
 20
+
+19.99
+0.29
+0.07
+-40864.2
 
 0
 0
