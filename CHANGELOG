@@ -1,5 +1,6 @@
 # 4.0.0 (2026-XX-XX)
 
+ * Make the `flush` tag yield a `Twig\Flush` instance instead of an empty string when streaming a template
  * Preserve integer keys when merging globals
 
 # 4.0.0 beta 1 (2026-11-24)

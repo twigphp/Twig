@@ -154,6 +154,8 @@ blocks it composes itself, resolved with its own default variables. Chaining a
 chain never modifies it, so the same chain can be reused in as many others as
 needed.
 
+.. _streaming-templates:
+
 Streaming Templates
 -------------------
 
@@ -168,6 +170,22 @@ To stream a specific template block, call the ``streamBlock()`` method::
 .. note::
 
     The ``stream()`` and ``streamBlock()`` methods return an iterable.
+
+When the template uses the :doc:`flush<tags/flush>` tag, the iterable yields a
+``Twig\Flush`` instance at that point. It converts to an empty string, so
+echoing every chunk still produces the template output, but you can also use it
+to send the output you buffered so far::
+
+    $buffer = '';
+    foreach ($template->stream(['the' => 'variables', 'go' => 'here']) as $chunk) {
+        if ($chunk instanceof \Twig\Flush) {
+            $connection->write($buffer);
+            $buffer = '';
+        } else {
+            $buffer .= $chunk;
+        }
+    }
+    $connection->write($buffer);
 
 .. _environment_options:
 

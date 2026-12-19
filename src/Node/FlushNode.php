@@ -29,7 +29,7 @@ class FlushNode extends Node
     {
         $compiler
             ->addDebugInfo($this)
-            ->write("yield '';\n")
+            ->write("yield new \\Twig\\Flush();\n")
             ->write("flush();\n")
         ;
     }
