@@ -744,7 +744,33 @@ final class CoreExtension extends AbstractExtension
                 throw new RuntimeError(\sprintf('The "merge" filter expects a sequence or a mapping, got "%s" for argument %d.', get_debug_type($array), $argNumber + 1));
             }
 
-            $result = array_merge($result, self::toArray($array));
+            $result = \is_array($array) ? array_merge($result, $array) : self::mergeTraversable($result, $array, 'merge');
+        }
+
+        return $result;
+    }
+
+    /**
+     * Appends the items of a traversable like array_merge() without losing the ones yielded under repeated integer keys.
+     */
+    private static function mergeTraversable(array $result, \Traversable $traversable, string $filter): array
+    {
+        $deprecated = false;
+        foreach ($traversable as $key => $value) {
+            if (!\is_int($key)) {
+                if (!\is_string($key) && !$deprecated) {
+                    trigger_deprecation('twig/twig', '3.32', 'Passing a traversable that yields a key of type "%s" to the "%s" filter is deprecated; only integer and string keys are supported in Twig 4.0.', get_debug_type($key), $filter);
+                    $deprecated = true;
+                }
+
+                $key = array_key_first([$key => null]);
+            }
+
+            if (\is_int($key)) {
+                $result[] = $value;
+            } else {
+                $result[$key] = $value;
+            }
         }
 
         return $result;
@@ -1002,7 +1028,7 @@ final class CoreExtension extends AbstractExtension
     public static function reverse(string $charset, $item, $preserveKeys = false)
     {
         if ($item instanceof \Traversable) {
-            return array_reverse(iterator_to_array($item), $preserveKeys);
+            return array_reverse($preserveKeys ? iterator_to_array($item) : self::mergeTraversable([], $item, 'reverse'), $preserveKeys);
         }
 
         if (\is_array($item)) {

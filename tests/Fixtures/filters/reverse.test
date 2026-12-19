@@ -7,10 +7,17 @@
 {{ {'a': 'c', 'b': 'a'}|reverse()|join(',') }}
 {{ {'a': 'c', 'b': 'a'}|reverse(preserveKeys=true)|join(glue=',') }}
 {{ {'a': 'c', 'b': 'a'}|reverse(preserve_keys=true)|join(glue=',') }}
+{{ pages|reverse|map((value, key) => key ~ ':' ~ value)|join(' ') }}
 *{{ ''|reverse }}*
 *{{ null|reverse }}*
 --DATA--
-return ['arr' => new \ArrayObject([1, 2, 3, 4])]
+return [
+    'arr' => new \ArrayObject([1, 2, 3, 4]),
+    'pages' => (static function (): \Generator {
+        yield from [1, 'x' => 2];
+        yield from [3];
+    })(),
+]
 --EXPECT--
 4321
 tnemenèvé4321
@@ -18,5 +25,6 @@ tnemenèvé4321
 a,c
 a,c
 a,c
+0:3 x:2 1:1
 **
 **
