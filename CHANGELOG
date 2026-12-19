@@ -14,6 +14,7 @@
  * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
  * Fix the `join` filter throwing a `TypeError` for a single `null` element when a last-pair separator is given
  * Fix the `column` filter dropping rows when a traversable yields repeated keys
+ * Fix the `random` function ignoring items of a traversable that yields repeated keys
  * Fix float timestamps being parsed as date strings when converting dates
  * Fix the Intl date filters failing or showing the wrong time for dates whose timezone is an abbreviation like `EDT`, `Z` or `PST`
  * Fix the `include` function not compiling in a `for` loop when its `with_context` argument is an expression

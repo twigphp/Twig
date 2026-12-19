@@ -503,7 +503,7 @@ final class CoreExtension extends AbstractExtension
             return $values;
         }
 
-        $values = self::toArray($values);
+        $values = self::toArray($values, false);
 
         if (0 === \count($values)) {
             throw new RuntimeError('The "random" function cannot pick from an empty sequence or mapping.');

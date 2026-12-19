@@ -150,6 +150,20 @@ class CoreTest extends TestCase
         }
     }
 
+    public function testRandomFunctionPicksAnyItemOfATraversableWithRepeatedKeys(): void
+    {
+        $picks = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $pages = (static function (): \Generator {
+                yield from ['first'];
+                yield from ['second'];
+            })();
+            $picks[CoreExtension::random('UTF-8', $pages)] = true;
+        }
+
+        $this->assertEqualsCanonicalizing(['first', 'second'], array_keys($picks));
+    }
+
     public function testRandomFunctionReturnsAsIs(): void
     {
         $this->assertSame('', CoreExtension::random('UTF-8', ''));
