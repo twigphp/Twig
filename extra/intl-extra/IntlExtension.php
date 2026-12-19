@@ -427,10 +427,7 @@ final class IntlExtension extends AbstractExtension
         } elseif (\is_string($formatterTimezone)) {
             $formatterTimezone = new \DateTimeZone($timezone);
         }
-        if ($formatterTimezone instanceof \DateTimeZone) {
-            $formatterTimezone = self::toIcuTimezone($formatterTimezone, $date);
-        }
-        $formatter = $this->createDateFormatter($locale, $dateFormat, $timeFormat, $pattern, $formatterTimezone, $calendar);
+        $formatter = $this->createDateFormatter($locale, $dateFormat, $timeFormat, $pattern, self::toIcuTimezone($formatterTimezone, $date), $calendar);
 
         if (false === $ret = $formatter->format($date)) {
             throw new RuntimeError('Unable to format the given date.');
