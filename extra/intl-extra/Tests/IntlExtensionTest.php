@@ -293,6 +293,7 @@ class IntlExtensionTest extends TestCase
     /**
      * @dataProvider getNumberFormatterStyles
      */
+    #[DataProvider('getNumberFormatterStyles')]
     public function testNumberFormatterProtoStyleAndLocaleAreNotInherited(int $style): void
     {
         $proto = new \NumberFormatter('en_US', $style);
