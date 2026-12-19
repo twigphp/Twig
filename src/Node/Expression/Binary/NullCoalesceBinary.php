@@ -15,10 +15,13 @@ use Twig\Compiler;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\BlockReferenceExpression;
+use Twig\Node\Expression\CoalescedValueExpression;
+use Twig\Node\Expression\GetAttrExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
 use Twig\Node\Expression\Test\DefinedTest;
 use Twig\Node\Expression\Test\NullTest;
 use Twig\Node\Expression\Unary\NotUnary;
+use Twig\Node\Expression\Variable\LocalVariable;
 use Twig\Node\Node;
 use Twig\TwigTest;
 
@@ -32,17 +35,26 @@ final class NullCoalesceBinary extends AbstractBinary implements OperatorEscapeI
     {
         parent::__construct($left, $right, $lineno);
 
-        $test = new DefinedTest(clone $left, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $left->getTemplateLine());
+        $leftLine = $left->getTemplateLine();
+        $test = new DefinedTest(clone $left, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $leftLine);
+        $left->setAttribute('always_defined', true);
+
+        $value = $left;
+        if (GetAttrExpression::class === $left::class) {
+            $variable = new LocalVariable(null, $leftLine);
+            $value = new CoalescedValueExpression($variable, $leftLine, $left);
+            $this->setNode('left', new CoalescedValueExpression($variable, $leftLine));
+        }
+
         // for "block()", we don't need the null test as the return value is always a string
         if (!$left instanceof BlockReferenceExpression) {
             $test = new AndBinary(
                 $test,
-                new NotUnary(new NullTest($left, new TwigTest('null', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $left->getTemplateLine()), $left->getTemplateLine()),
-                $left->getTemplateLine(),
+                new NotUnary(new NullTest($value, new TwigTest('null', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $leftLine), $leftLine),
+                $leftLine,
             );
         }
 
-        $left->setAttribute('always_defined', true);
         $this->setNode('test', $test);
     }
 

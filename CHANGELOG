@@ -1,5 +1,6 @@
 # 3.32.0 (2026-XX-XX)
 
+ * Fix the `??` operator reading a non-null attribute twice
  * Fix macros imported in a template body staying available after its render
  * Fix the `slice` and `first` filters reading one item past the requested length of an iterator
  * Fix loop metadata missing from parent blocks called from inside loops
