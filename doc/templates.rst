@@ -1221,8 +1221,8 @@ Whitespace Control
 ------------------
 
 The first newline after a template tag is removed automatically (like in PHP).
-Whitespace is not further modified by the template engine, so each whitespace
-(spaces, tabs, newlines etc.) is returned unchanged.
+The :doc:`verbatim <tags/verbatim>` and ``endverbatim`` tags, however, preserve
+the following newline by default. Twig leaves all other whitespace unchanged.
 
 You can also control whitespace on a per tag level. By using the whitespace
 control modifiers on your tags, you can trim leading and or trailing whitespace.

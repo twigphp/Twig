@@ -13,8 +13,8 @@ a `PSR-20`_ clock in the timezone of the core extension:
     {{ now()|date('Y-m-d H:i') }}
 
 Unlike ``date()`` and ``"now"|date``, which read the system time, ``now`` reads
-the clock your PHP code reads. A clock frozen in a test freezes the templates
-too, and a single request never sees two different "now".
+the clock your PHP code reads, so a clock frozen in a test freezes the templates
+too.
 
 .. note::
 

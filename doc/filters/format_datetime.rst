@@ -59,7 +59,7 @@ For greater flexibility, you can even define your own pattern
 
 .. code-block:: twig
 
-    {# 11 o'clock PM, GMT #}
+    {# 11 o'clock PM, UTC #}
     {{ '2019-08-07 23:39:12'|format_datetime(pattern: "hh 'o''clock' a, z") }}
 
 When no pattern, date format or time format is provided, Twig uses the
