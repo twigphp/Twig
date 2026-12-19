@@ -21,6 +21,7 @@ namespace Twig\Tests\Extension;
  */
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -294,6 +295,21 @@ class CoreTest extends TestCase
 
         $this->assertNull(CoreExtension::first('UTF-8', ['a' => null]));
         $this->assertNull(CoreExtension::last('UTF-8', ['a' => null]));
+    }
+
+    #[RequiresPhp('>= 8.5')]
+    public function testFirstAndLastFiltersOnArraysWithNumericStringKeys(): void
+    {
+        // unlike in an array literal, the keys stay numeric strings
+        $items = (static function (): array {
+            ${'1'} = 'first';
+            ${'2'} = 'last';
+
+            return get_defined_vars();
+        })();
+
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
+        $this->assertSame('last', CoreExtension::last('UTF-8', $items));
     }
 
     #[DataProvider('provideSliceFilterCases')]
