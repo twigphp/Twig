@@ -18,6 +18,7 @@
  * Fix the Intl date filters failing or showing the wrong time for dates whose timezone is an abbreviation like `EDT`, `Z` or `PST`
  * Fix the `include` function not compiling in a `for` loop when its `with_context` argument is an expression
  * Fix PHP warnings when the targets of a `for` loop are used in its `else` clause or in a `with` tag with `only`
+ * Fix the spread operator dropping items of a traversable that yields repeated integer keys in sandboxed templates
  * Fix the `loop` variable missing from `_context`, and `loop.parent.loop` missing from blocks, in `for` loops that don't use them directly
  * Fix the `twig_extra.commonmark.commonmark` options of `twig/extra-bundle` failing validation because of an invalid `unordered_list_markers` default
 
