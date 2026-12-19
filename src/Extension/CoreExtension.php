@@ -772,11 +772,7 @@ final class CoreExtension extends AbstractExtension
             if ($start >= 0 && $length >= 0 && $item instanceof \Iterator) {
                 try {
                     $iterator = new \LimitIterator($item, $start, $length ?? -1);
-                    if (null === $length) {
-                        return iterator_to_array($iterator, $preserveKeys);
-                    }
-
-                    $limit = (int) $length;
+                    $limit = (int) ($length ?? -1);
                     if (0 === $limit) {
                         return [];
                     }
