@@ -22,6 +22,7 @@ namespace Twig\Tests\Extension;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\PhpUnit\ExpectDeprecationTrait;
 use Twig\Environment;
@@ -356,6 +357,24 @@ class CoreTest extends TestCase
 
         $this->assertNull(CoreExtension::first('UTF-8', ['a' => null]));
         $this->assertNull(CoreExtension::last('UTF-8', ['a' => null]));
+    }
+
+    /**
+     * @requires PHP >= 8.5
+     */
+    #[RequiresPhp('>= 8.5')]
+    public function testFirstAndLastFiltersOnArraysWithNumericStringKeys(): void
+    {
+        // unlike in an array literal, the keys stay numeric strings
+        $items = (static function (): array {
+            ${'1'} = 'first';
+            ${'2'} = 'last';
+
+            return get_defined_vars();
+        })();
+
+        $this->assertSame('first', CoreExtension::first('UTF-8', $items));
+        $this->assertSame('last', CoreExtension::last('UTF-8', $items));
     }
 
     /**

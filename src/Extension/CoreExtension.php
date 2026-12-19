@@ -841,7 +841,11 @@ final class CoreExtension extends AbstractExtension
     public static function first(string $charset, $item)
     {
         if (\is_array($item)) {
-            return $item ? $item[array_key_first($item)] : false;
+            if (!$item) {
+                return false;
+            }
+
+            return \PHP_VERSION_ID >= 80500 ? array_first($item) : $item[array_key_first($item)];
         }
 
         $elements = self::slice($charset, $item, 0, 1, false);
@@ -861,7 +865,11 @@ final class CoreExtension extends AbstractExtension
     public static function last(string $charset, $item)
     {
         if (\is_array($item)) {
-            return $item ? $item[array_key_last($item)] : false;
+            if (!$item) {
+                return false;
+            }
+
+            return \PHP_VERSION_ID >= 80500 ? array_last($item) : $item[array_key_last($item)];
         }
 
         $elements = self::slice($charset, $item, -1, 1, false);
