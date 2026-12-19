@@ -207,15 +207,43 @@ final class SecurityChecker
             }
 
             // Single-pass Iterator/Generator: materialize to validate.
-            $array = iterator_to_array($obj);
-            $this->ensureToStringAllowedForArray($array, $lineno, $source, $seen);
+            $keys = $values = [];
+            foreach ($obj as $key => $value) {
+                $keys[] = $key;
+                $values[] = $value;
+            }
+            $this->ensureToStringAllowedForArray($values, $lineno, $source, $seen);
 
             if (!$obj instanceof \Stringable) {
-                return $array;
+                return self::replay($keys, $values);
             }
         }
 
         return $obj;
+    }
+
+    /**
+     * Returns the items as an array, or as a generator when an array cannot hold all of them with their keys.
+     */
+    private static function replay(array $keys, array $values): iterable
+    {
+        $array = [];
+        foreach ($keys as $i => $key) {
+            if (!\is_int($key) && !\is_string($key)) {
+                break;
+            }
+            $array[$key] = $values[$i];
+        }
+
+        if (\count($array) === \count($values)) {
+            return $array;
+        }
+
+        return (static function () use ($keys, $values): \Generator {
+            foreach ($keys as $i => $key) {
+                yield $key => $values[$i];
+            }
+        })();
     }
 
     private function ensureToStringAllowedForArray(array $obj, int $lineno, ?Source $source, \SplObjectStorage $seen, array &$stack = []): void

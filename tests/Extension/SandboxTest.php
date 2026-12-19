@@ -1939,6 +1939,57 @@ EOF
         $this->assertSame('ok', $twig->load('index')->render());
     }
 
+    /**
+     * @dataProvider getTraversablesWithKeysAnArrayCannotHold
+     */
+    #[DataProvider('getTraversablesWithKeysAnArrayCannotHold')]
+    public function testCheckedTraversableKeepsKeysAnArrayCannotHold(\Closure $items, string $expected): void
+    {
+        $twig = $this->getEnvironment(true, ['autoescape' => false], ['index' => '{{ items|pairs }}'], [], ['pairs']);
+        $twig->addFilter(new TwigFilter('pairs', static function ($items) {
+            $pairs = [];
+            foreach ($items as $key => $value) {
+                $pairs[] = $key.':'.$value;
+            }
+
+            return implode(',', $pairs);
+        }));
+
+        $this->assertSame($expected, $twig->load('index')->render(['items' => $items()]));
+    }
+
+    public static function getTraversablesWithKeysAnArrayCannotHold(): iterable
+    {
+        yield 'repeated keys' => [static function (): \Generator {
+            yield from ['a', 'b'];
+            yield from ['c'];
+        }, '0:a,1:b,0:c'];
+        yield 'numeric string and integer keys' => [static function (): \Generator {
+            yield '1' => 'a';
+            yield 1 => 'b';
+        }, '1:a,1:b'];
+        yield 'float key' => [static function (): \Generator {
+            yield 1.5 => 'a';
+        }, '1.5:a'];
+    }
+
+    public function testCheckedTraversableWithRepeatedKeysChecksEveryItem(): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => '{{ items|join }}'], [], ['join']);
+        $items = (static function (): \Generator {
+            yield 0 => new FooObject();
+            yield 0 => 'a';
+        })();
+
+        try {
+            $twig->load('index')->render(['items' => $items]);
+            $this->fail('Sandbox must check __toString on every item of a Traversable, including the ones yielded under a repeated key.');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertSame('Twig\Tests\Extension\FooObject', $e->getClassName());
+            $this->assertSame('__tostring', $e->getMethodName());
+        }
+    }
+
     public function testSpreadIntoUnsafeVariadicStillWraps(): void
     {
         // A spread fills an unsafe (untyped) variadic param, so every spilled
