@@ -6,6 +6,7 @@
  * Deprecate passing a different number of dynamic arguments than wildcards in a callable name
  * Add the `twig/clock-extra` package, with the `now` and `today` functions that read a PSR-20 clock
  * Deprecate using an integer name for a global as Twig might reindex it
+ * Fix filters and functions dropping items of a traversable that yields repeated keys in sandboxed templates
  * Fix blank text nested in tags outside of blocks in a child template being rendered
  * Fix compiled template cache collisions between regular extensions and their attribute wrappers
  * Add the `true` and `false` tests
