@@ -430,6 +430,22 @@ class IntlExtensionTest extends TestCase
         }
     }
 
+    public function testNumberFormatterProtoWithPatternDoesNotDependOnTheDefaultLocaleOfThePreviousCalls(): void
+    {
+        $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '#,##0.00 kg'));
+        $default = \Locale::getDefault();
+
+        try {
+            \Locale::setDefault('fr_FR');
+            $ext->formatNumber(1234.5);
+            \Locale::setDefault('en_US');
+
+            $this->assertSame('1.234,50 kg', $ext->formatNumber(1234.5, [], 'decimal', 'default', 'de'));
+        } finally {
+            \Locale::setDefault($default);
+        }
+    }
+
     public function testNumberFormatterProtoWithPercentPattern(): void
     {
         $ext = new IntlExtension(null, new \NumberFormatter('en_US', \NumberFormatter::PATTERN_DECIMAL, '0.00%'));

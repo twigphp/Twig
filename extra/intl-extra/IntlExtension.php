@@ -195,7 +195,10 @@ final class IntlExtension extends AbstractExtension
      * @var array<string, string>
      */
     private array $prototypePatterns = [];
-    private ?array $prototypeNumberSettings = null;
+    /**
+     * @var array<string, array{array<string, int|float|string>, array<string, string>, array<string, string>, string}>
+     */
+    private array $prototypeNumberSettings = [];
 
     public function __construct(?\IntlDateFormatter $dateFormatterPrototype = null, ?\NumberFormatter $numberFormatterPrototype = null)
     {
@@ -716,11 +719,11 @@ final class IntlExtension extends AbstractExtension
      */
     private function prototypeNumberSettings(): array
     {
-        if (null !== $this->prototypeNumberSettings) {
-            return $this->prototypeNumberSettings;
+        $locale = $this->numberPrototypeLocale() ?? \Locale::getDefault();
+        if (isset($this->prototypeNumberSettings[$locale])) {
+            return $this->prototypeNumberSettings[$locale];
         }
 
-        $locale = $this->numberPrototypeLocale() ?? \Locale::getDefault();
         $settings = $this->readNumberSettings($this->numberFormatterPrototype);
         $style = 'decimal';
         $reference = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
@@ -737,7 +740,7 @@ final class IntlExtension extends AbstractExtension
             $configured[0]['rounding_mode'] = $settings[0]['rounding_mode'];
         }
 
-        return $this->prototypeNumberSettings = [...$configured, $style];
+        return $this->prototypeNumberSettings[$locale] = [...$configured, $style];
     }
 
     /**
