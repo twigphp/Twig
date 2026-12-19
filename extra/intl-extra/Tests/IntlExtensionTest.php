@@ -195,6 +195,23 @@ class IntlExtensionTest extends TestCase
         yield 'EST' => ['2020-07-01 12:00 -05:00', '2020-07-01 12:00:00 EST', false];
     }
 
+    #[DataProvider('provideTimezoneAbbreviationNames')]
+    public function testFormatterWithTimezoneAbbreviationKeepsTheIcuNameWhenTheOffsetMatches(string $expected, string $date): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+
+        $this->assertSame($expected, $ext->formatDateTime($env, new \DateTimeImmutable($date), pattern: 'HH:mm z', timezone: false, locale: 'en_US'));
+    }
+
+    public static function provideTimezoneAbbreviationNames(): iterable
+    {
+        yield 'EST' => ['12:00 EST', '2020-07-01 12:00:00 EST'];
+        yield 'PST in winter' => ['12:00 PST', '2020-01-01 12:00:00 PST'];
+        yield 'PST in summer' => ['12:00 GMT-8', '2020-07-01 12:00:00 PST'];
+        yield 'EDT' => ['12:00 GMT-4', '2020-07-01 12:00:00 EDT'];
+    }
+
     public function testFormatterProtoFormatFailuresFallBackToMedium(): void
     {
         $env = new Environment(new ArrayLoader());
