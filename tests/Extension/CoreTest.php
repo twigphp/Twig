@@ -195,6 +195,52 @@ class CoreTest extends TestCase
         $this->assertEquals($output, 'éÄ');
     }
 
+    public function testMergeAndReverseRenumberNumericStringKeysOfATraversable(): void
+    {
+        $items = static function (): \Generator {
+            yield '1' => 'a';
+            yield 'x' => 'b';
+            yield '1' => 'c';
+        };
+
+        $this->assertSame(['z', 'a', 'x' => 'b', 'c'], CoreExtension::merge(['z'], $items()));
+        $this->assertSame(['c', 'x' => 'b', 'a'], CoreExtension::reverse('UTF-8', $items()));
+    }
+
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testMergeWithATraversableYieldingANonIntegerNonStringKey(): void
+    {
+        $this->expectDeprecation('Since twig/twig 3.32: Passing a traversable that yields a key of type "bool" to the "merge" filter is deprecated; only integer and string keys are supported in Twig 4.0.');
+
+        $items = (static function (): \Generator {
+            yield true => 'a';
+            yield 'x' => 'b';
+            yield true => 'c';
+        })();
+
+        $this->assertSame([0 => 'a', 'x' => 'b', 1 => 'c'], CoreExtension::merge($items));
+    }
+
+    /**
+     * @group legacy
+     */
+    #[Group('legacy')]
+    public function testReverseWithATraversableYieldingANonIntegerNonStringKey(): void
+    {
+        $this->expectDeprecation('Since twig/twig 3.32: Passing a traversable that yields a key of type "bool" to the "reverse" filter is deprecated; only integer and string keys are supported in Twig 4.0.');
+
+        $items = (static function (): \Generator {
+            yield 'x' => 'a';
+            yield true => 'b';
+            yield false => 'c';
+        })();
+
+        $this->assertSame([0 => 'c', 1 => 'b', 'x' => 'a'], CoreExtension::reverse('UTF-8', $items));
+    }
+
     /**
      * @dataProvider provideTwigFirstCases
      */
