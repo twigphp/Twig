@@ -14,6 +14,8 @@
  * Fix `html_cva()` ignoring default variants when resolving compound variants
  * Fix the `merge` and `reverse` filters dropping items when a traversable yields repeated integer keys
  * Deprecate passing a traversable that yields keys other than integers and strings to the `merge` and `reverse` filters
+ * Fix `IntlExtension` applying the style and locale settings of a number formatter prototype to other styles and locales
+ * Use the locale of a number formatter prototype when no locale is given, as for date formatter prototypes
  * Add `BlockChain::getBlockSource()` to locate a block's definition
  * Fix compiled template cache collisions for the filters, functions, tests, tags and node visitors added to the environment
  * Fix the `join` filter throwing a `TypeError` for a single `null` element when a last-pair separator is given
