@@ -17,6 +17,7 @@ use Twig\Node\CheckSecurityNode;
 use Twig\Node\CheckToStringNode;
 use Twig\Node\CoercesChildrenToStringInterface;
 use Twig\Node\Expression\ArrayExpression;
+use Twig\Node\Expression\Binary\AbstractBinary;
 use Twig\Node\Expression\Binary\ObjectDestructuringSetBinary;
 use Twig\Node\Expression\Binary\RangeBinary;
 use Twig\Node\Expression\Binary\SequenceDestructuringSetBinary;
@@ -26,7 +27,10 @@ use Twig\Node\Expression\FilterExpression;
 use Twig\Node\Expression\FunctionExpression;
 use Twig\Node\Expression\GetAttrExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
+use Twig\Node\Expression\ReturnBoolInterface;
+use Twig\Node\Expression\ReturnStringInterface;
 use Twig\Node\Expression\TestExpression;
+use Twig\Node\Expression\Unary\AbstractUnary;
 use Twig\Node\Expression\Unary\SpreadUnary;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\ModuleNode;
@@ -230,6 +234,9 @@ final class SandboxNodeVisitor implements NodeVisitorInterface
                 $this->wrapNode($expr, $operandName);
             }
         } elseif ($expr instanceof FilterExpression || $expr instanceof FunctionExpression || $expr instanceof TestExpression || $expr instanceof SetBinary || $expr instanceof SequenceDestructuringSetBinary || $expr instanceof ObjectDestructuringSetBinary) {
+            $node->setNode($name, new CheckToStringNode($expr));
+        } elseif (($expr instanceof AbstractBinary || $expr instanceof AbstractUnary) && !$expr instanceof ReturnBoolInterface && !$expr instanceof ReturnStringInterface) {
+            // the result of an operator can hold its operands, like the arrays of an array union
             $node->setNode($name, new CheckToStringNode($expr));
         }
     }
