@@ -1,0 +1,14 @@
+--TEST--
+"autoescape" tag applies escaping on the macros of embedded templates
+--TEMPLATE--
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% macro m(var) %}{{ var }}{% endmacro %}{% block content %}{{ _self.m(var) }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'css' %}{% embed 'layout.twig' %}{% macro m(var) %}{{ var }}{% endmacro %}{% block content %}{{ _self.m(var) }}{% endblock %}{% endembed %}{% endautoescape %}
+--TEMPLATE(layout.twig)--
+{% block content %}{% endblock %}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+
+\3C br\20 \2F \3E 
