@@ -492,6 +492,33 @@ EOHTML,
         ];
     }
 
+    /**
+     * @dataProvider provideErrorsInImportedMacro
+     */
+    #[DataProvider('provideErrorsInImportedMacro')]
+    public function testErrorInImportedMacroIsReportedInTheMacroTemplate(string $page, string $macro, string $message): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'macros.twig' => "{% macro run(value) %}\n\n{{ $macro }}\n{% endmacro %}",
+            'page.twig' => "\n{% import 'macros.twig' as m %}\n\n{{ $page }}",
+        ]), ['debug' => true, 'cache' => false, 'strict_variables' => true]);
+
+        try {
+            $twig->render('page.twig', ['object' => new ErrorTest_Foo()]);
+            $this->fail('Expected RuntimeError to be thrown');
+        } catch (RuntimeError $e) {
+            $this->assertStringContainsString($message, $e->getRawMessage());
+            $this->assertSame('macros.twig', $e->getSourceContext()->getName());
+            $this->assertSame(3, $e->getTemplateLine());
+        }
+    }
+
+    public static function provideErrorsInImportedMacro(): iterable
+    {
+        yield 'error without source context' => ['m.run(5)', 'value|sort', 'The "sort" filter expects a sequence or a mapping'];
+        yield 'PHP exception' => ['m.run(object)', 'value.bar()', 'Runtime error...'];
+    }
+
     public function testErrorFromArrayLoader(): void
     {
         $templates = [
