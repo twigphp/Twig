@@ -17,11 +17,13 @@ use Twig\Node\CheckSecurityNode;
 use Twig\Node\CheckToStringNode;
 use Twig\Node\CoercesChildrenToStringInterface;
 use Twig\Node\Expression\ArrayExpression;
+use Twig\Node\Expression\Binary\AbstractBinary;
 use Twig\Node\Expression\Binary\RangeBinary;
 use Twig\Node\Expression\FilterExpression;
 use Twig\Node\Expression\FunctionExpression;
 use Twig\Node\Expression\GetAttrExpression;
 use Twig\Node\Expression\NameExpression;
+use Twig\Node\Expression\Unary\AbstractUnary;
 use Twig\Node\ModuleNode;
 use Twig\Node\Node;
 
@@ -106,6 +108,9 @@ final class SandboxNodeVisitor implements NodeVisitorInterface
                 $this->wrapNode($expr, $name);
             }
         } elseif ($expr instanceof FilterExpression || $expr instanceof FunctionExpression) {
+            $node->setNode($name, new CheckToStringNode($expr));
+        } elseif ($expr instanceof AbstractBinary || $expr instanceof AbstractUnary) {
+            // the result of an operator can hold its operands, like the arrays of an array union
             $node->setNode($name, new CheckToStringNode($expr));
         } elseif ($expr instanceof CoercesChildrenToStringInterface) {
             foreach ($expr->getStringCoercedChildNames() as $childName) {
