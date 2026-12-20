@@ -1188,6 +1188,100 @@ class SandboxTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider getSandboxUnallowedToStringThroughArrayUnionTests
+     */
+    #[DataProvider('getSandboxUnallowedToStringThroughArrayUnionTests')]
+    public function testSandboxUnallowedToStringThroughArrayUnion(string $template): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => $template, 'layout' => '{% block content %}{% endblock %}'], ['if', 'for', 'include', 'extends', 'import', 'from', 'embed'], ['join', 'replace', 'sort'], [], [], ['include', 'block', 'max', 'min']);
+        FooObject::reset();
+        try {
+            $twig->load('index')->render(self::$params);
+            $this->fail('Sandbox throws a SecurityError exception if __toString is called on an object inside an array union');
+        } catch (SecurityNotAllowedMethodError $e) {
+            $this->assertEquals('Twig\Tests\Extension\FooObject', $e->getClassName());
+            $this->assertEquals('__tostring', $e->getMethodName());
+        }
+        $this->assertSame(0, FooObject::$called['__toString']);
+    }
+
+    public static function getSandboxUnallowedToStringThroughArrayUnionTests(): iterable
+    {
+        yield 'join_var' => ['{{ (some_array + [])|join(", ") }}'];
+        yield 'join_right' => ['{{ ([] + [obj])|join }}'];
+        yield 'join_mapping' => ['{{ ({k: obj} + {})|join }}'];
+        yield 'join_chained' => ['{{ ([] + [] + [obj])|join }}'];
+        yield 'replace' => ['{{ "0"|replace([obj] + []) }}'];
+        yield 'replace_mapping' => ['{{ "x"|replace({x: obj} + {}) }}'];
+        yield 'in' => ['{% if "foo" in ([obj] + []) %}LEAK{% endif %}'];
+        yield 'not_in' => ['{% if "foo" not in ([obj] + []) %}{% else %}LEAK{% endif %}'];
+        yield 'in_left' => ['{% if ([obj] + []) in [["foo"]] %}LEAK{% endif %}'];
+        yield 'equal' => ['{% if ([obj] + []) == ["foo"] %}LEAK{% endif %}'];
+        yield 'not_equal' => ['{% if ([obj] + []) != ["foo"] %}{% else %}LEAK{% endif %}'];
+        yield 'less' => ['{% if ([obj] + []) < ["g"] %}LEAK{% endif %}'];
+        yield 'greater' => ['{% if ([obj] + []) > ["a"] %}LEAK{% endif %}'];
+        yield 'less_equal' => ['{% if ([obj] + []) <= ["g"] %}LEAK{% endif %}'];
+        yield 'greater_equal' => ['{% if ([obj] + []) >= ["a"] %}LEAK{% endif %}'];
+        yield 'spaceship' => ['{{ ([obj] + []) <=> ["foo"] }}'];
+        yield 'nested' => ['{% if ([[obj]] + []) == [["foo"]] %}LEAK{% endif %}'];
+        yield 'in_array_literal' => ['{% if [[obj] + []] == [["foo"]] %}LEAK{% endif %}'];
+        yield 'ternary_operand' => ['{{ (true ? [obj] + [] : [])|join }}'];
+        yield 'nullcoalesce_operand' => ['{{ (null ?? ([obj] + []))|join }}'];
+        yield 'elvis_operand' => ['{{ (([obj] + []) ?: [])|join }}'];
+        yield 'sort_input' => ['{% for x in ([obj, "a"] + [])|sort %}{% endfor %}'];
+        yield 'max_argument' => ['{{ max([obj] + {1: "a"}) is same as("a") ? "1" : "0" }}'];
+        yield 'min_argument' => ['{{ min([obj] + {1: "a"}) is same as("a") ? "1" : "0" }}'];
+        yield 'include_function' => ['{{ include([obj] + []) }}'];
+        yield 'include_tag' => ['{% include [obj] + [] %}'];
+        yield 'extends' => ['{% extends [obj] + [] %}'];
+        yield 'import' => ['{% import [obj] + [] as m %}'];
+        yield 'from' => ['{% from [obj] + [] import m %}'];
+        yield 'embed' => ['{% embed [obj] + [] %}{% endembed %}'];
+        yield 'block_function' => ['{{ block("content", [obj] + []) }}'];
+    }
+
+    public function testSandboxAllowsArrayUnion(): void
+    {
+        $twig = $this->getEnvironment(true, [], [
+            'index' => '{{ ([1, 2] + [3, 4, 5])|join(",") }}|{{ 1 + 2 }}|{{ -(1 - 3) }}|{{ ([obj] + [])|join }}|{{ "foo" in ([obj] + []) ? "in" : "out" }}|{{ include(["missing"] + {1: "layout"}) }}',
+            'layout' => 'layout',
+        ], [], ['join'], ['Twig\Tests\Extension\FooObject' => '__toString'], [], ['include']);
+
+        $this->assertSame('1,2,5|3|2|foo|in|layout', $twig->load('index')->render(self::$params));
+    }
+
+    /**
+     * @dataProvider getSandboxUnallowedToStringThroughArithmeticTests
+     */
+    #[DataProvider('getSandboxUnallowedToStringThroughArithmeticTests')]
+    public function testSandboxUnallowedToStringThroughArithmetic(string $template): void
+    {
+        if (!class_exists(\BcMath\Number::class)) {
+            $this->markTestSkipped('This test requires BcMath\Number.');
+        }
+
+        $twig = $this->getEnvironment(true, [], ['index' => $template], [], ['join']);
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "__tostring" method on a "BcMath\Number" object is not allowed');
+        $twig->load('index')->render(['num' => new \BcMath\Number('42')]);
+    }
+
+    public static function getSandboxUnallowedToStringThroughArithmeticTests(): iterable
+    {
+        yield 'add' => ['{{ num + 0 }}'];
+        yield 'sub' => ['{{ num - 0 }}'];
+        yield 'mul' => ['{{ num * 1 }}'];
+        yield 'div' => ['{{ num / 1 }}'];
+        yield 'mod' => ['{{ num % 100 }}'];
+        yield 'power' => ['{{ num ** 1 }}'];
+        yield 'neg' => ['{{ -num }}'];
+        yield 'pos' => ['{{ +num }}'];
+        yield 'in_array_literal' => ['{{ [num + 0]|join }}'];
+        yield 'comparison' => ['{{ (num + 0) == "42" ? "1" : "0" }}'];
+    }
+
     public function testSandboxKeepsSelfImportShortcut(): void
     {
         $tpl = "{% macro local_lower(s) %}{{ s|lower }}{% endmacro %}{% from _self import local_lower %}{{ local_lower('A') }}";
