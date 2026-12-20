@@ -13,8 +13,11 @@ namespace Twig\Node\Expression\Binary;
 
 use Twig\Compiler;
 use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\CoalescedValueExpression;
+use Twig\Node\Expression\GetAttrExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
 use Twig\Node\Expression\Test\TrueTest;
+use Twig\Node\Expression\Variable\LocalVariable;
 use Twig\Node\Node;
 
 final class ElvisBinary extends AbstractBinary implements OperatorEscapeInterface
@@ -27,7 +30,15 @@ final class ElvisBinary extends AbstractBinary implements OperatorEscapeInterfac
     {
         parent::__construct($left, $right, $lineno);
 
-        $this->setNode('test', TrueTest::wrap(clone $left));
+        $test = clone $left;
+        if (GetAttrExpression::class === $left::class) {
+            $leftLine = $left->getTemplateLine();
+            $variable = new LocalVariable(null, $leftLine);
+            $test = new CoalescedValueExpression($variable, $leftLine, $test);
+            $this->setNode('left', new CoalescedValueExpression($variable, $leftLine));
+        }
+
+        $this->setNode('test', TrueTest::wrap($test));
         $left->setAttribute('always_defined', true);
     }
 
