@@ -1,0 +1,23 @@
+--TEST--
+"autoescape" tag applies escaping on nested macros and on the macro definition that is used
+--DEPRECATION--
+Since twig/twig 3.29: Defining the macro "dup" more than once in "index.twig" is deprecated and will throw a SyntaxError in Twig 4.0 (previous definition at line 4, new definition at line 5). The last definition is used in Twig 3.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 5.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 6.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 4.
+Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 3.
+--TEMPLATE--
+{% macro outer() %}
+{% autoescape 'js' %}{% macro inner(var) %}{{ var }}{% endmacro %}{% endautoescape %}{% endmacro %}
+{% block content %}{% autoescape false %}{% macro dup(var) %}{{ var }}{% endmacro %}{% endautoescape %}{% endblock %}
+{% autoescape 'css' %}{% macro dup(var) %}{{ var }}{% endmacro %}{% endautoescape %}
+{% autoescape 'js' %}{% macro m(var) %}{% block in_macro %}{{ var }}{% endblock %}{% endmacro %}{% endautoescape %}
+{{ _self.inner(var) }}
+{{ _self.dup(var) }}
+{{ _self.m(var) }}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+\3C br\20 \2F \3E 
+\u003Cbr\u0020\/\u003E

@@ -1,0 +1,18 @@
+--TEST--
+"autoescape" tag applies escaping on the blocks defined in macros
+--TEMPLATE--
+{% macro inside(var) %}{% autoescape 'js' %}{% block inside %}{{ var }}{% endblock %}{% endautoescape %}{% endmacro %}
+{% macro captured(var) %}{% autoescape 'css' %}{% set out %}{% block captured %}{{ var }}{% endblock %}{% endset %}{{ out }}{% endautoescape %}{% endmacro %}
+{% macro raw(var) %}{% autoescape false %}{% block raw %}{{ var }}{% endblock %}{% endautoescape %}{% endmacro %}
+{% macro html(var) %}{% block html %}{{ var }}{% endblock %}{% endmacro %}
+{{ _self.inside(var) }}
+{{ _self.captured(var) }}
+{{ _self.raw(var) }}
+{{ _self.html(var) }}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+\3C br\20 \2F \3E 
+<br />
+&lt;br /&gt;
