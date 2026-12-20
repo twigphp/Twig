@@ -61,6 +61,7 @@ class Parser
     private $varNameSalt = 0;
     private $ignoreUnknownTwigCallables = false;
     private ?AbstractExpression $embeddedTemplateParent = null;
+    private array $autoescapeStack = [];
     private ExpressionParsers $parsers;
 
     public function __construct(
@@ -97,6 +98,11 @@ class Parser
         $vars = get_object_vars($this);
         unset($vars['stack'], $vars['env'], $vars['handlers'], $vars['visitors'], $vars['expressionParser'], $vars['reservedMacroNames'], $vars['lastEmbedIndex'], $vars['varNameSalt']);
         $this->stack[] = $vars;
+
+        // templates embedded in the current one are parsed from the same stream and keep the enclosing autoescape strategy
+        if ($stream !== $this->stream) {
+            $this->autoescapeStack = [];
+        }
 
         // node visitors
         if (null === $this->visitors) {
@@ -148,6 +154,10 @@ class Parser
             $stream->getSourceContext(),
         );
 
+        if ($this->autoescapeStack) {
+            $node->setAttribute('autoescape', end($this->autoescapeStack));
+        }
+
         $traverser = new NodeTraverser($this->env, $this->visitors);
 
         /**
@@ -176,6 +186,24 @@ class Parser
         } finally {
             $this->embeddedTemplateParent = $previousEmbeddedTemplateParent;
         }
+    }
+
+    /**
+     * @param string|false $strategy
+     *
+     * @internal
+     */
+    public function pushAutoescapeStrategy($strategy): void
+    {
+        $this->autoescapeStack[] = $strategy;
+    }
+
+    /**
+     * @internal
+     */
+    public function popAutoescapeStrategy(): void
+    {
+        array_pop($this->autoescapeStack);
     }
 
     public function shouldIgnoreUnknownTwigCallables(): bool
