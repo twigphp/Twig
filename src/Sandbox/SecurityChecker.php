@@ -26,6 +26,7 @@ use Twig\Source;
 final class SecurityChecker
 {
     private bool $sandboxed = false;
+    private int $sandboxDepth = 0;
 
     public function __construct(
         private SecurityPolicyInterface $policy,
@@ -35,7 +36,8 @@ final class SecurityChecker
     }
 
     /**
-     * Toggles the sandbox mode for the legacy stateful mechanisms.
+     * Toggles the sandbox mode for the deprecated SandboxExtension::enableSandbox()
+     * and SandboxExtension::disableSandbox() methods.
      *
      * To be removed in 4.0 together with the $sandboxed state: a sandbox
      * environment is permanently sandboxed.
@@ -45,9 +47,33 @@ final class SecurityChecker
         $this->sandboxed = $sandboxed;
     }
 
+    /**
+     * Enters a section sandboxed by the deprecated "sandbox" tag or "sandboxed"
+     * argument of the "include" function.
+     *
+     * Sections are counted, so that a render leaving its section doesn't disable
+     * the sandbox for other renders that run interleaved, for example in fibers.
+     *
+     * To be removed in 4.0 together with the legacy stateful mechanisms.
+     */
+    public function enterSandbox(): void
+    {
+        ++$this->sandboxDepth;
+    }
+
+    /**
+     * Leaves a section entered with enterSandbox().
+     *
+     * To be removed in 4.0 together with the legacy stateful mechanisms.
+     */
+    public function leaveSandbox(): void
+    {
+        --$this->sandboxDepth;
+    }
+
     public function isSandboxed(?Source $source = null): bool
     {
-        return $this->sandboxedGlobally || $this->sandboxed || $this->isSourceSandboxed($source);
+        return $this->sandboxedGlobally || $this->sandboxed || 0 < $this->sandboxDepth || $this->isSourceSandboxed($source);
     }
 
     /**

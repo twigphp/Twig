@@ -43,15 +43,11 @@ class SandboxTest extends NodeTestCase
 
         $tests[] = [$node, <<<EOF
 // line 1
-if (!\$alreadySandboxed = \$this->sandbox->isSandboxed()) {
-    \$this->sandbox->setSandboxed(true);
-}
+\$this->sandbox->enterSandbox();
 try {
     yield "foo";
 } finally {
-    if (!\$alreadySandboxed) {
-        \$this->sandbox->setSandboxed(false);
-    }
+    \$this->sandbox->leaveSandbox();
 }
 EOF
         ];

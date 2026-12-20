@@ -1,5 +1,6 @@
 # 3.32.1 (2026-XX-XX)
 
+ * Fix a security issue in the sandbox mode where leaving a `sandbox` tag or a sandboxed `include()` disabled the sandbox for other renders running interleaved
  * Fix a security issue where macros and the blocks defined in macros ignored the strategy of an enclosing `autoescape` tag
  * Fix a security issue where the blocks of `embed` tags ignored the strategy of an enclosing `autoescape` tag
 
