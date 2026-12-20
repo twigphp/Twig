@@ -356,11 +356,25 @@ class SandboxTest extends TestCase
         yield 'title filter' => ['{{ "y"|title }}', 'Y'];
         yield 'trim filter' => ['{{ " y "|trim }}', 'y'];
         yield 'upper filter' => ['{{ "y"|upper }}', 'Y'];
-        yield 'url_encode filter' => ['{{ "y z"|url_encode }}', 'y%20z'];
 
-        yield 'cycle function' => ['{{ cycle(["y", "z"], 0) }}', 'y'];
         yield 'max function' => ['{{ max(1, 2) }}', '2'];
         yield 'min function' => ['{{ min(1, 2) }}', '1'];
+    }
+
+    #[DataProvider('getCoreFiltersAndFunctionsThatReadObjects')]
+    public function testStrictSandboxRejectsCoreFiltersAndFunctionsThatReadObjects(string $template, string $exception): void
+    {
+        $twig = $this->getEnvironment(true, [], ['index' => $template], [], [], [], [], []);
+
+        $this->expectException($exception);
+
+        $twig->load('index')->render([]);
+    }
+
+    public static function getCoreFiltersAndFunctionsThatReadObjects()
+    {
+        yield 'url_encode filter' => ['{{ "y z"|url_encode }}', SecurityNotAllowedFilterError::class];
+        yield 'cycle function' => ['{{ cycle(["y", "z"], 0) }}', SecurityNotAllowedFunctionError::class];
     }
 
     public function testSandboxAllowsAllowListedTest(): void
