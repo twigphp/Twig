@@ -50,9 +50,9 @@ class SequenceDestructuringSetBinary extends AbstractBinary
         $compiler->addDebugInfo($this);
         $var = '$'.$compiler->getVarName();
         $compiler
-            ->raw('[(('.$var.' = ')
+            ->raw('[('.$var.' = ')
             ->subcompile($this->getNode('right'))
-            ->raw(') instanceof \Traversable ? CoreExtension::destructureSequence($context, ')
+            ->raw('), '.$var.' instanceof \Traversable ? CoreExtension::destructureSequence($context, ')
             ->repr($this->variables)
             ->raw(', '.$var.') : ([')
         ;
@@ -65,9 +65,9 @@ class SequenceDestructuringSetBinary extends AbstractBinary
             }
         }
         $compiler
-            ->raw('] = array_pad('.$var.', ')
+            ->raw('] = array_pad(array_values('.$var.'), ')
             ->repr(\count($this->variables))
-            ->raw(', null))), '.$var.' = null][0]')
+            ->raw(', null)), '.$var.' = null][0]')
         ;
     }
 

@@ -16,6 +16,10 @@ Twig supports the "=" operator (assignment)
 {% do [a, b] = [b, a] %}{{ a }}{{ b }}
 {% do [, second] = ['first', 'second'] %}{{ second }}
 {% do [x, y, z] = ['one', 'two'] %}{{ x }} {{ y }} {{ z is same as(null) ? 'null' : z }}
+{% do [lowest, highest] = [3, 1, 2]|sort %}{{ lowest }} {{ highest }}
+{% do [g, h] = ['a', 'b', 'c']|filter(v => v != 'a') %}{{ g }} {{ h }}
+{% do [i, j] = {x: 'one', y: 'two'} %}{{ i }} {{ j }}
+{{ ([k, l, m] = {x: 'one', y: 'two'})|keys|join(',') }}
 
 # Object destructuring
 {% do {name, email} = user %}{{ name }} {{ email }}
@@ -64,6 +68,10 @@ Fabien Potencier
 49
 second
 one two null
+1 2
+b c
+one two
+x,y
 
 # Object destructuring
 Fabien fabien@example.com

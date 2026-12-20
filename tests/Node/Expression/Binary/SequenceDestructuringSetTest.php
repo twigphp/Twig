@@ -31,7 +31,7 @@ class SequenceDestructuringSetTest extends NodeTestCase
         return [
             [$node, <<<'EOF'
 // line 1
-[(($_v0 = ($context["values"] ?? null)) instanceof \Traversable ? CoreExtension::destructureSequence($context, [0 => "first", 1 => null, 2 => "third"], $_v0) : ([$context["first"], , $context["third"]] = array_pad($_v0, 3, null))), $_v0 = null][0]
+[($_v0 = ($context["values"] ?? null)), $_v0 instanceof \Traversable ? CoreExtension::destructureSequence($context, [0 => "first", 1 => null, 2 => "third"], $_v0) : ([$context["first"], , $context["third"]] = array_pad(array_values($_v0), 3, null)), $_v0 = null][0]
 EOF
             ],
         ];
