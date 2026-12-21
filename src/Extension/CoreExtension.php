@@ -251,7 +251,7 @@ final class CoreExtension extends AbstractExtension
             new TwigFilter('round', self::round(...), ['always_allowed_in_sandbox' => true]),
 
             // encoding
-            new TwigFilter('url_encode', self::urlencode(...), ['always_allowed_in_sandbox' => true]),
+            new TwigFilter('url_encode', self::urlencode(...)),
             new TwigFilter('json_encode', 'json_encode'),
             new TwigFilter('convert_encoding', self::convertEncoding(...), ['always_allowed_in_sandbox' => true]),
 
@@ -302,7 +302,7 @@ final class CoreExtension extends AbstractExtension
             new TwigFunction('min', 'min', ['always_allowed_in_sandbox' => true]),
             new TwigFunction('range', 'range'),
             new TwigFunction('constant', self::constant(...)),
-            new TwigFunction('cycle', self::cycle(...), ['always_allowed_in_sandbox' => true]),
+            new TwigFunction('cycle', self::cycle(...)),
             new TwigFunction('random', self::random(...), ['needs_charset' => true]),
             new TwigFunction('date', $this->convertDate(...)),
             new TwigFunction('include', self::include(...), ['needs_environment' => true, 'needs_context' => true, 'is_safe' => ['all']]),

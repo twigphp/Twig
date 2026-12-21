@@ -140,9 +140,9 @@ The following built-ins are always allowed as well:
   ``default``, ``e``, ``escape``, ``first``, ``format``, ``join``, ``keys``,
   ``last``, ``length``, ``lower``, ``merge``, ``nl2br``, ``number_format``,
   ``replace``, ``reverse``, ``round``, ``slice``, ``split``, ``striptags``,
-  ``title``, ``trim``, ``upper``, ``url_encode``;
+  ``title``, ``trim``, ``upper``;
 
-* Functions: ``cycle``, ``max``, ``min``.
+* Functions: ``max``, ``min``.
 
 Listing them in your policy is harmless.
 

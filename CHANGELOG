@@ -1,6 +1,6 @@
 # 4.0.0 (2026-XX-XX)
 
- * n/a
+ * Stop always allowing the `url_encode` filter and the `cycle` function in sandboxed templates, as they read the public properties and the offsets of objects
 
 # 4.0.0-BETA3 (2026-12-21)
 
