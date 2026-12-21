@@ -627,7 +627,10 @@ abstract class Template
      */
     abstract protected function doDisplay(array $context, array $blocks = []): iterable;
 
-    private function handleException(\Throwable $error): never
+    /**
+     * @internal
+     */
+    protected function handleException(\Throwable $error): never
     {
         if ($error instanceof Error) {
             if (!$error->getSourceContext()) {

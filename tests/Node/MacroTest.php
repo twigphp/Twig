@@ -75,10 +75,14 @@ new \\Twig\\TwigMacro("foo", function (\$foo = null, \$bar = "Foo", \$_underscor
 
     \$blocks = [];
 
-    return ('' === \$tmp = implode('', iterator_to_array((function () use (&\$context, \$macros, \$blocks) {
-        yield "foo";
-        return; yield;
-    })(), false))) ? '' : new Markup(\$tmp, \$this->env->getCharset());
+    try {
+        return ('' === \$tmp = implode('', iterator_to_array((function () use (&\$context, \$macros, \$blocks) {
+            yield "foo";
+            return; yield;
+        })(), false))) ? '' : new Markup(\$tmp, \$this->env->getCharset());
+    } catch (\\Throwable \$_v0) {
+        \$this->handleException(\$_v0);
+    }
 }, ["foo" => true, "bar" => true, "_underscore" => true], false)
 EOF, new Environment(new ArrayLoader(), ['use_yield' => true]),
         ];
@@ -96,10 +100,14 @@ new \\Twig\\TwigMacro("foo", function (\$foo = null, \$bar = "Foo", \$_underscor
 
     \$blocks = [];
 
-    return ('' === \$tmp = \\Twig\\Extension\\CoreExtension::captureOutput((function () use (&\$context, \$macros, \$blocks) {
-        yield "foo";
-        return; yield;
-    })())) ? '' : new Markup(\$tmp, \$this->env->getCharset());
+    try {
+        return ('' === \$tmp = \\Twig\\Extension\\CoreExtension::captureOutput((function () use (&\$context, \$macros, \$blocks) {
+            yield "foo";
+            return; yield;
+        })())) ? '' : new Markup(\$tmp, \$this->env->getCharset());
+    } catch (\\Throwable \$_v0) {
+        \$this->handleException(\$_v0);
+    }
 }, ["foo" => true, "bar" => true, "_underscore" => true], false)
 EOF, new Environment(new ArrayLoader(), ['use_yield' => false]),
         ];
