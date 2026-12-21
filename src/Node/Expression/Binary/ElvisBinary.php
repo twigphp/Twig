@@ -30,15 +30,16 @@ final class ElvisBinary extends AbstractBinary implements OperatorEscapeInterfac
     {
         parent::__construct($left, $right, $lineno);
 
-        $test = clone $left;
         if (GetAttrExpression::class === $left::class) {
             $leftLine = $left->getTemplateLine();
             $variable = new LocalVariable(null, $leftLine);
-            $test = new CoalescedValueExpression($variable, $leftLine, $test);
+            $this->setNode('test', TrueTest::wrap(new CoalescedValueExpression($variable, $leftLine, $left)));
             $this->setNode('left', new CoalescedValueExpression($variable, $leftLine));
+
+            return;
         }
 
-        $this->setNode('test', TrueTest::wrap($test));
+        $this->setNode('test', TrueTest::wrap(clone $left));
         $left->setAttribute('always_defined', true);
     }
 
