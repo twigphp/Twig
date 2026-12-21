@@ -11,12 +11,18 @@
 
 namespace Twig\Util;
 
+use Twig\Error\LoaderError;
+use Twig\Loader\LoaderInterface;
 use Twig\Template;
 
 /**
  * Replaces the file and line of the frames of a backtrace that point to a
- * compiled template with the template path (or name when the loader provides
- * no path) and line.
+ * compiled template with the template path and line.
+ *
+ * The loader resolves the path of templates compiled outside debug mode when
+ * the backtrace has no template objects. When there is no path, like for
+ * templates loaded from a database, the "file" key holds the template name
+ * instead.
  *
  * The frames of the methods of a compiled template also get a "template" key
  * with the template name, and a "block" key with the block name for the block
@@ -30,9 +36,19 @@ final class TemplateBacktraceMapper
     private array $templates = [];
 
     /**
+     * @var array<string, string>
+     */
+    private array $paths = [];
+
+    public function __construct(
+        private LoaderInterface $loader,
+    ) {
+    }
+
+    /**
      * @param list<array{class?: string, function?: string, file?: string, line?: int, object?: object}> $trace
      *
-     * @return list<array{class?: string, function?: string, file?: string, line?: int, object?: object, template?: string, block?: string}>
+     * @return list<array{class?: string, function?: string, file?: string, line?: int, object?: object, template?: string, block?: string}> The "file" key of a mapped frame is the template path, or the template name when there is none
      */
     public function map(array $trace): array
     {
@@ -60,9 +76,7 @@ final class TemplateBacktraceMapper
                 continue;
             }
 
-            $source = $template->getSourceContext();
-
-            $trace[$index]['file'] = $source->getPath() ?: $source->getName();
+            $trace[$index]['file'] = $this->getPath($template) ?: $template->getTemplateName();
             $trace[$index]['line'] = $line;
         }
 
@@ -90,6 +104,20 @@ final class TemplateBacktraceMapper
         $function = $frame['function'] ?? '';
         if (str_starts_with($function, 'block_')) {
             $mapped['block'] = substr($function, \strlen('block_'));
+        }
+    }
+
+    private function getPath(Template $template): string
+    {
+        if ('' !== $path = $template->getSourceContext()->getPath()) {
+            return $path;
+        }
+
+        $name = $template->getTemplateName();
+        try {
+            return $this->paths[$name] ??= $this->loader->getSourceContext($name)->getPath();
+        } catch (LoaderError) {
+            return $this->paths[$name] = '';
         }
     }
 

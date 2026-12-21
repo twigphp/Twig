@@ -398,13 +398,12 @@ template is rendered, for instance to know where a database query comes from,
 points to the compiled file where the line has no meaning for the developer.
 
 Use ``\Twig\Util\TemplateBacktraceMapper`` to replace the file and line of
-these frames with the template ones: the ``file`` key holds the template path
-when the loader provides one, and the template name otherwise::
+these frames with the template path and line::
 
     use Twig\Util\TemplateBacktraceMapper;
 
     $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
-    $trace = (new TemplateBacktraceMapper())->map($trace);
+    $trace = (new TemplateBacktraceMapper($twig->getLoader()))->map($trace);
 
 Before and after::
 
@@ -414,6 +413,10 @@ Before and after::
 .. note::
 
     Frames that do not point to a compiled template are left untouched.
+
+    When the loader has no path for a template, like for templates stored in a
+    database, the ``file`` key holds the template name instead: check that the
+    file exists before linking to it.
 
     The frames of the methods of a compiled template also get a ``template``
     key with the template name, and a ``block`` key with the block name for the
