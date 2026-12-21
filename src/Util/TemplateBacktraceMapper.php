@@ -54,7 +54,7 @@ final class TemplateBacktraceMapper
                 continue;
             }
 
-            $line = $this->getTemplateLine($template, $frame['line']);
+            $line = $template->getTemplateLineForCodeLine($frame['line']);
             if (null === $line) {
                 continue;
             }
@@ -90,21 +90,6 @@ final class TemplateBacktraceMapper
         if (str_starts_with($function, 'block_')) {
             $mapped['block'] = substr($function, \strlen('block_'));
         }
-    }
-
-    /**
-     * Returns the template line matching a line of the compiled template, or
-     * null when the line is not part of the line map.
-     */
-    private function getTemplateLine(Template $template, int $compiledLine): ?int
-    {
-        foreach ($template->getDebugInfo() as $codeLine => $templateLine) {
-            if ($codeLine <= $compiledLine) {
-                return $templateLine;
-            }
-        }
-
-        return null;
     }
 
     /**
