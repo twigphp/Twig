@@ -1,3 +1,7 @@
+# 3.32.2 (2026-XX-XX)
+
+ * n/a
+
 # 3.32.1 (2026-12-21)
 
  * Fix a security issue in the sandbox mode allowing operators like the array union `+` to call `__toString()` on objects without checking the policy
