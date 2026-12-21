@@ -397,8 +397,9 @@ Twig compiles each template to a PHP class. A backtrace collected while a
 template is rendered, for instance to know where a database query comes from,
 points to the compiled file where the line has no meaning for the developer.
 
-Use ``\Twig\Util\TemplateBacktraceMapper`` to replace these frames with the
-template source file and line::
+Use ``\Twig\Util\TemplateBacktraceMapper`` to replace the file and line of
+these frames with the template ones: the ``file`` key holds the template path
+when the loader provides one, and the template name otherwise::
 
     use Twig\Util\TemplateBacktraceMapper;
 

@@ -14,8 +14,9 @@ namespace Twig\Util;
 use Twig\Template;
 
 /**
- * Replaces the frames of a backtrace that point to a compiled template
- * with the template source file and line.
+ * Replaces the file and line of the frames of a backtrace that point to a
+ * compiled template with the template path (or name when the loader provides
+ * no path) and line.
  *
  * The frames of the methods of a compiled template also get a "template" key
  * with the template name, and a "block" key with the block name for the block
