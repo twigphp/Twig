@@ -1,4 +1,4 @@
-# 3.32.1 (2026-XX-XX)
+# 3.32.1 (2026-12-21)
 
  * Fix a security issue in the sandbox mode allowing operators like the array union `+` to call `__toString()` on objects without checking the policy
  * Fix a security issue in the sandbox mode where leaving a `sandbox` tag or a sandboxed `include()` disabled the sandbox for other renders running interleaved
