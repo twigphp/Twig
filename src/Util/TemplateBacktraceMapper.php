@@ -40,6 +40,11 @@ final class TemplateBacktraceMapper
      */
     private array $paths = [];
 
+    /**
+     * @var array<string, true>
+     */
+    private array $resolvingPaths = [];
+
     public function __construct(
         private LoaderInterface $loader,
     ) {
@@ -109,15 +114,22 @@ final class TemplateBacktraceMapper
 
     private function getPath(Template $template): string
     {
-        if ('' !== $path = $template->getSourceContext()->getPath()) {
-            return $path;
+        $name = $template->getTemplateName();
+        if (isset($this->resolvingPaths[$name])) {
+            return '';
         }
 
-        $name = $template->getTemplateName();
+        $this->resolvingPaths[$name] = true;
         try {
+            if ('' !== $path = $template->getSourceContext()->getPath()) {
+                return $path;
+            }
+
             return $this->paths[$name] ??= $this->loader->getSourceContext($name)->getPath();
         } catch (LoaderError) {
             return $this->paths[$name] = '';
+        } finally {
+            unset($this->resolvingPaths[$name]);
         }
     }
 
