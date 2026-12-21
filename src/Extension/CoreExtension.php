@@ -673,7 +673,15 @@ final class CoreExtension extends AbstractExtension
             throw new RuntimeError('The "round" filter only supports the "common", "ceil", and "floor" methods.');
         }
 
-        return $method($value * 10 ** $precision) / 10 ** $precision;
+        $rounded = $method($value * 10 ** $precision);
+
+        // the multiplication can be slightly off, 19.99 * 100 gives 1998.9999999999998
+        $next = 'floor' === $method ? $rounded + 1 : $rounded - 1;
+        if ($next / 10 ** $precision === $value) {
+            $rounded = $next;
+        }
+
+        return $rounded / 10 ** $precision;
     }
 
     /**
