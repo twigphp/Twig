@@ -974,6 +974,8 @@ class SandboxTest extends TestCase
             'ternary_print' => ['{{ true ? obj : "" }}'],
             'ternary_filter_input' => ['{{ (true ? obj : "")|upper }}'],
             'elvis_filter_input' => ['{{ (obj ?: "")|upper }}'],
+            'elvis_attribute' => ['{{ arr.obj ?: "" }}'],
+            'elvis_attribute_filter_input' => ['{{ (arr.obj ?: "")|upper }}'],
             'nullcoalesce_filter_input' => ['{{ (obj ?? "")|upper }}'],
             'nullcoalesce_attribute' => ['{{ arr.obj ?? "" }}'],
             'nullcoalesce_attribute_filter_input' => ['{{ (arr.obj ?? "")|upper }}'],

@@ -8,8 +8,28 @@ Twig supports the ternary operator
 {{ 'YES' ?  : 'NO' }}
 {{ 0 ?     : 'NO' }}
 {{ tag ?: 'KO' }}
+{{ obj.name ?: 'KO' }}
+{{ obj.reads }}
+{{ obj.self.self.name ?: 'KO' }}
+{{ obj.reads }}
 --DATA--
-return ['tag' => '<br>']
+return ['tag' => '<br>', 'obj' => new class {
+    public int $reads = 0;
+
+    public function getName(): string
+    {
+        ++$this->reads;
+
+        return '<YES>';
+    }
+
+    public function getSelf(): self
+    {
+        ++$this->reads;
+
+        return $this;
+    }
+}]
 --EXPECT--
 YES
 NO
@@ -18,3 +38,7 @@ NO
 YES
 NO
 &lt;br&gt;
+&lt;YES&gt;
+1
+&lt;YES&gt;
+4
