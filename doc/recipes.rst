@@ -418,10 +418,12 @@ Before and after::
     database, the ``file`` key holds the template name instead: check that the
     file exists before linking to it.
 
-    The frames of the methods of a compiled template also get a ``template``
-    key with the template name, and a ``block`` key with the block name for the
-    ``block_*`` methods. The other keys, including ``class``, ``function`` and
-    ``object``, are not changed.
+    Mapped frames get a ``template`` key with the template name, so that they
+    can be displayed consistently. The frames of the block methods also get a
+    ``block`` key with the block name. For these frames, ``file`` holds the
+    template path (or the template name when the loader has no path) and
+    ``line`` the template line where the block is declared. The other keys,
+    including ``class``, ``function`` and ``object``, are not changed.
 
     Twig reads the template from the ``object`` key of the frames when the
     backtrace is collected with ``DEBUG_BACKTRACE_PROVIDE_OBJECT``. Otherwise,

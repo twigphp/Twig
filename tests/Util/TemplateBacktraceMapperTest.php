@@ -38,8 +38,8 @@ class TemplateBacktraceMapperTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['class' => 'Foo', 'function' => 'count', 'file' => __DIR__.'/Fixtures/backtrace_mapper.html.twig', 'line' => $debugInfo[$compiledLine]],
-            ['class' => $template::class, 'function' => 'doDisplay', 'file' => '/vendor/twig/twig/src/Template.php', 'line' => 388, 'object' => $template, 'template' => 'backtrace_mapper.html.twig'],
+            ['class' => 'Foo', 'function' => 'count', 'file' => __DIR__.'/Fixtures/backtrace_mapper.html.twig', 'line' => $debugInfo[$compiledLine], 'template' => 'backtrace_mapper.html.twig'],
+            ['class' => $template::class, 'function' => 'doDisplay', 'file' => '/vendor/twig/twig/src/Template.php', 'line' => 388, 'object' => $template],
             ['file' => '/app/src/Controller.php', 'line' => 20, 'function' => 'index'],
         ], $mapped);
     }
@@ -91,7 +91,7 @@ class TemplateBacktraceMapperTest extends TestCase
         $loader->expects($this->exactly($debug && '' !== $path ? 1 : 2))->method('getSourceContext')->willReturnCallback(static function () use ($source, $flags, &$mapper, &$nestedLocations) {
             if (null !== $mapper) {
                 foreach ($mapper->map(debug_backtrace($flags)) as $frame) {
-                    if ($source->getName() === ($frame['file'] ?? null)) {
+                    if ($source->getName() === ($frame['file'] ?? null) && isset($frame['line'])) {
                         $nestedLocations[] = [$frame['file'], $frame['line']];
                     }
                 }
@@ -170,7 +170,7 @@ class TemplateBacktraceMapperTest extends TestCase
     {
         $twig = new Environment(new FilesystemLoader(__DIR__.'/Fixtures'), ['debug' => true]);
         $twig->addFunction(new TwigFunction('trace', static fn () => (new TemplateBacktraceMapper($twig->getLoader()))->map(debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS))));
-        $twig->setLoader(new ArrayLoader(['t.twig' => "a\n{% set t = trace() %}{{ t|filter(f => f.file == 't.twig')|length }}"]));
+        $twig->setLoader(new ArrayLoader(['t.twig' => "a\n{% set t = trace() %}{{ t|filter(f => f.file == 't.twig' and f.line is defined)|length }}"]));
 
         $this->assertSame("a\n1", $twig->render('t.twig'));
     }
@@ -206,14 +206,14 @@ class TemplateBacktraceMapperTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['function' => 'count', 'file' => __DIR__.'/Fixtures/backtrace_mapper.html.twig', 'line' => $debugInfo[$compiledLine]],
+            ['function' => 'count', 'file' => __DIR__.'/Fixtures/backtrace_mapper.html.twig', 'line' => $debugInfo[$compiledLine], 'template' => 'backtrace_mapper.html.twig'],
             ['class' => 'NotATemplate', 'function' => 'doDisplay', 'object' => $template],
         ], $mapped);
     }
 
     public function testMapsABacktraceCollectedWithObjects(): void
     {
-        $twig = new Environment(new ArrayLoader(['t.twig' => "a\n{% set t = trace() %}{{ t|filter(f => f.file == 't.twig')|length }}"]), ['debug' => true]);
+        $twig = new Environment(new ArrayLoader(['t.twig' => "a\n{% set t = trace() %}{{ t|filter(f => f.file == 't.twig' and f.line is defined)|length }}"]), ['debug' => true]);
         $twig->addFunction(new TwigFunction('trace', static fn () => (new TemplateBacktraceMapper($twig->getLoader()))->map(debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT))));
 
         $this->assertSame("a\n1", $twig->render('t.twig'));
@@ -232,9 +232,28 @@ class TemplateBacktraceMapperTest extends TestCase
         ]);
 
         $this->assertSame([
-            ['class' => $class, 'function' => 'block_main', 'type' => '->', 'template' => 'backtrace_mapper.html.twig', 'block' => 'main'],
-            ['class' => $class, 'function' => 'doDisplay', 'type' => '->', 'template' => 'backtrace_mapper.html.twig'],
+            ['class' => $class, 'function' => 'block_main', 'type' => '->', 'template' => 'backtrace_mapper.html.twig', 'block' => 'main', 'file' => __DIR__.'/Fixtures/backtrace_mapper.html.twig'],
+            ['class' => $class, 'function' => 'doDisplay', 'type' => '->'],
             ['class' => 'Twig\\Template', 'function' => 'yield', 'type' => '->', 'object' => $template],
         ], $mapped);
+    }
+
+    public function testPointsTemplateMethodFramesToTheBlockDeclaration(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'base.twig' => "<div>{% block body %}content{% endblock %}</div>\n",
+        ]), ['debug' => true]);
+        $template = $twig->load('base.twig')->unwrap($twig);
+        $class = $template::class;
+
+        $mapped = (new TemplateBacktraceMapper($twig->getLoader()))->map([
+            ['class' => $class, 'function' => 'block_body', 'type' => '->'],
+            ['class' => $class, 'function' => 'doDisplay', 'type' => '->'],
+        ]);
+
+        $this->assertSame('base.twig', $mapped[0]['file']);
+        $this->assertSame(1, $mapped[0]['line']);
+        $this->assertSame('body', $mapped[0]['block']);
+        $this->assertArrayNotHasKey('line', $mapped[1]);
     }
 }
