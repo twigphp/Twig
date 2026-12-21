@@ -389,6 +389,10 @@ This can be achieved with the following code::
 Mapping a Backtrace to Template Lines
 -------------------------------------
 
+.. versionadded:: 3.33
+
+    The ``TemplateBacktraceMapper`` class was added in Twig 3.33.
+
 Twig compiles each template to a PHP class. A backtrace collected while a
 template is rendered, for instance to know where a database query comes from,
 points to the compiled file where the line has no meaning for the developer.
@@ -403,8 +407,8 @@ template source file and line::
 
 Before and after::
 
-    Twig\CoreExtension::getAttribute  var/cache/twig/ab/abcdef.php:42
-    Twig\CoreExtension::getAttribute  templates/post/show.html.twig:12
+    Twig\Extension\CoreExtension::getAttribute  var/cache/twig/ab/abcdef.php:42
+    Twig\Extension\CoreExtension::getAttribute  templates/post/show.html.twig:12
 
 .. note::
 
@@ -418,6 +422,9 @@ Before and after::
     Twig reads the template from the ``object`` key of the frames when the
     backtrace is collected with ``DEBUG_BACKTRACE_PROVIDE_OBJECT``. Otherwise,
     it creates the template from the class name.
+
+    For code that Twig generates itself, like the sandbox security checks,
+    the line can be approximate, as it is in Twig error messages.
 
 Using a Database to store Templates
 -----------------------------------
