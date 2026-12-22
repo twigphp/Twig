@@ -82,6 +82,18 @@ class HtmlAttrTest extends TestCase
             ],
         ];
 
+        yield 'data attribute with a traversable is JSON encoded like an array' => [
+            'data-list="[&quot;a&quot;,&quot;b&quot;]" data-config="{&quot;theme&quot;:&quot;dark&quot;}"',
+            [
+                [
+                    'data-list' => new \ArrayIterator(['a', 'b']),
+                    'data-config' => (static function () {
+                        yield 'theme' => 'dark';
+                    })(),
+                ],
+            ],
+        ];
+
         yield 'Stringable renders its string, with or without a data- prefix' => [
             'title="stringable-object" data-value="stringable-object"',
             [
@@ -393,6 +405,7 @@ class HtmlAttrTest extends TestCase
         yield 'aria-* false renders "false"' => ['false', 'aria-hidden', false];
         yield 'data-* true renders "true"' => ['true', 'data-open', true];
         yield 'data-* array is JSON encoded, unescaped' => ['{"theme":"dark"}', 'data-config', ['theme' => 'dark']];
+        yield 'data-* traversable is JSON encoded like an array' => ['["a","b"]', 'data-list', new \ArrayIterator(['a', 'b'])];
         yield 'iterable becomes a space-separated token list' => ['btn btn-primary', 'class', ['btn', 'btn-primary']];
         yield 'style iterable becomes an inline style' => ['color: red; font-size: 16px;', 'style', ['color' => 'red', 'font-size' => '16px']];
         yield 'string-backed enum uses its value' => ['card', 'data-view', StringBackedStub::CARD];

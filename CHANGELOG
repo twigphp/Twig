@@ -1,5 +1,6 @@
 # 3.32.2 (2026-XX-XX)
 
+ * Fix `html_attr()` encoding a traversable in a `data-*` attribute as `{}` instead of its items
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
