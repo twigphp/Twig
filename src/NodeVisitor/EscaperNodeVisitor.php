@@ -22,6 +22,8 @@ use Twig\Node\Expression\CoalescedValueExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Filter\EscapeFilter;
 use Twig\Node\Expression\FilterExpression;
+use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\MacroReferenceExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
 use Twig\Node\Expression\PreservedSafetyExpression;
 use Twig\Node\Expression\Variable\LocalVariable;
@@ -193,10 +195,10 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
     }
 
     /**
-     * Lets the safe strategies of a Markup instance survive the filters preserving its safety.
+     * Lets the strategy of content returned by a call survive the filters preserving its safety.
      *
-     * These filters return a plain string, and only the instance they are applied to knows
-     * the strategies it is safe for.
+     * These filters return a plain string, and only the returned Markup instance knows the
+     * strategy it was produced with. Variables are escaped after such filters, whatever they hold.
      */
     private function preserveSafety(AbstractExpression $expression, Environment $env, string $type): AbstractExpression
     {
@@ -208,7 +210,7 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
             $value = $filter->getNode('node');
         }
 
-        if (!$filter) {
+        if (!$filter || !($value instanceof FunctionExpression || $value instanceof MacroReferenceExpression)) {
             return $expression;
         }
 

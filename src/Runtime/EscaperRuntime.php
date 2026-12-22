@@ -387,13 +387,13 @@ final class EscaperRuntime implements RuntimeExtensionInterface
     }
 
     /**
-     * Keeps the safe strategies of a value filtered by filters preserving its safety.
+     * Keeps the strategy of content produced by Twig when applying filters preserving its safety.
      *
      * @internal
      */
     public static function preserveSafety(mixed $value, mixed $filtered): mixed
     {
-        return $value instanceof Markup ? $value->withContent((string) $filtered) : $filtered;
+        return $value instanceof Markup && null !== $value->getProducedStrategy() ? $value->withContent((string) $filtered) : $filtered;
     }
 
     /**

@@ -285,21 +285,22 @@ class SandboxTest extends TestCase
     #[DataProvider('provideFiltersPreservingSafety')]
     public function testFiltersPreservingSafetyDoNotBypassTheToStringPolicy(string $template): void
     {
-        $env = new Environment(new ArrayLoader(['index' => $template]));
+        $env = new Environment(new ArrayLoader(['index' => $template, 'partial' => 'a']));
+        $env->addFunction(new TwigFunction('create_object', static fn () => new SandboxTestObject()));
         $env->addFilter(new TwigFilter('identity', static fn (mixed $value) => $value, ['preserves_safety' => ['html']]));
         $env->addFilter(new TwigFilter('to_object', static fn (string $value) => new SandboxTestObject(), ['preserves_safety' => ['html']]));
-        $sandbox = new Sandbox($env, self::strictPolicy(filters: ['escape', 'identity', 'to_object']));
+        $sandbox = new Sandbox($env, self::strictPolicy(filters: ['escape', 'identity', 'to_object'], functions: ['create_object', 'include']));
 
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "__tostring" method');
-        $sandbox->render('index', ['obj' => new SandboxTestObject(), 'string' => 'a', 'markup' => new Markup('a', 'UTF-8')]);
+        $sandbox->render('index', ['obj' => new SandboxTestObject()]);
     }
 
     public static function provideFiltersPreservingSafety(): iterable
     {
-        yield 'object passed to the filter' => ['{{ obj|identity }}'];
-        yield 'object returned for a string' => ['{{ string|to_object }}'];
-        yield 'object returned for a markup' => ['{{ markup|to_object }}'];
+        yield 'variable' => ['{{ obj|identity }}'];
+        yield 'object returned by a function' => ['{{ create_object()|identity }}'];
+        yield 'object returned by a filter for included content' => ['{{ include("partial")|to_object }}'];
     }
 
     public function testIncludedTemplatesAreSandboxed(): void

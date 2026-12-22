@@ -60,7 +60,7 @@ class EscaperTest extends TestCase
      * @dataProvider provideProducedContent
      */
     #[DataProvider('provideProducedContent')]
-    public function testFiltersPreservingSafetyKeepTheSafetyOfAnyMarkup(string $template, string $expected): void
+    public function testFiltersPreservingSafetyKeepTheStrategyOfReturnedContentOnly(string $template, string $expected): void
     {
         $env = new Environment(new ArrayLoader(['index' => $template, 'widget' => '<b>{{ foo }}</b>']));
         $env->addFunction(new TwigFunction('render_widget', static function (Environment $env, string $foo): Markup {
@@ -68,9 +68,10 @@ class EscaperTest extends TestCase
 
             return Markup::createForStrategy($template->render(['foo' => $foo]), 'UTF-8', $template->getDefaultEscapeStrategy());
         }, ['needs_environment' => true]));
-        $env->addFilter(new TwigFilter('keep', static fn ($value) => (string) $value, ['preserves_safety' => ['html']]));
+        $env->addFunction(new TwigFunction('markup', static fn (): Markup => new Markup('<i>', 'UTF-8')));
+        $env->addFilter(new TwigFilter('keep', static fn ($value, string $suffix = '') => $value.$suffix, ['preserves_safety' => ['html']]));
 
-        $this->assertSame($expected, $env->render('index', ['foo' => '<br>', 'js_only' => new Markup('<i>', 'UTF-8', ['js'])]));
+        $this->assertSame($expected, $env->render('index', ['foo' => '<br>', 'markup' => new Markup('<i>', 'UTF-8')]));
     }
 
     public static function provideProducedContent(): iterable
@@ -81,7 +82,10 @@ class EscaperTest extends TestCase
         yield 'extension function and pre-escaping filter' => ['{{ render_widget(foo)|keep|nl2br }}', '<b>&lt;br&gt;</b>'];
         yield 'extension function with a filtered argument' => ['{{ render_widget(foo|keep)|keep }}', '<b>&lt;br&gt;</b>'];
         yield 'string' => ['{{ foo|keep }}{# string #}', '&lt;br&gt;'];
-        yield 'markup safe for another strategy' => ['{{ js_only|keep }}', '&lt;i&gt;'];
+        yield 'markup variable' => ['{{ markup|keep(foo) }}', '&lt;i&gt;&lt;br&gt;'];
+        yield 'markup returned by a function' => ['{{ markup()|keep(foo) }}', '&lt;i&gt;&lt;br&gt;'];
+        yield 'captured content' => ['{% set content %}<i>{% endset %}{{ content|keep(foo) }}', '&lt;i&gt;&lt;br&gt;'];
+        yield 'content captured without escaping' => ['{% autoescape false %}{% set content %}{{ foo }}{% endset %}{% endautoescape %}{{ content|keep }}', '&lt;br&gt;'];
     }
 
     public function testCompilationErrorInsideAnAutoescapeTagDoesNotAffectTheNextTemplate(): void

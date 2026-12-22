@@ -7,7 +7,6 @@
  * Deprecate printing content produced without escaping in an autoescaped context
  * Add `Markup::createForStrategy()` for extensions returning the output of a rendered template
  * Make `getDefaultEscapeStrategy()` return the strategy of an `autoescape` tag wrapping the whole template body
- * Fix `Markup` instances being escaped again after applying a filter that preserves safety
 
 # 3.32.1 (2026-12-21)
 
