@@ -269,6 +269,15 @@ class SandboxTest extends TestCase
         $denying->render('index', ['m' => new Markup('a', 'UTF-8')]);
     }
 
+    public function testMarkupCreateForStrategyIsGovernedByThePolicy(): void
+    {
+        $sandbox = new Sandbox(self::env(['index' => '{% set m %}a{% endset %}{{ m.createForStrategy("<script>", "UTF-8", "html") }}']), self::strictPolicy(tags: ['set'], filters: ['escape']));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "createforstrategy" method on a "Twig\Markup" object is not allowed');
+        $sandbox->render('index');
+    }
+
     public function testIncludedTemplatesAreSandboxed(): void
     {
         $sandbox = new Sandbox(self::env([
