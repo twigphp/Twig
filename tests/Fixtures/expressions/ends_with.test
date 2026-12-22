@@ -11,6 +11,13 @@ Twig supports the "ends with" operator
 {{ '' ends with false ? 'OK' : 'KO' }}
 {{ false ends with false ? 'OK' : 'KO' }}
 {{ false ends with '' ? 'OK' : 'KO' }}
+{% set markup %}foo{% endset %}
+{% set part %}oo{% endset %}
+{{ markup ends with 'oo' ? 'OK' : 'KO' }}
+{{ 'foo' ends with part ? 'OK' : 'KO' }}
+{{ markup ends with part ? 'OK' : 'KO' }}
+{{ markup ends with 'f' ? 'OK' : 'KO' }}
+{{ markup ends with false ? 'OK' : 'KO' }}
 --DATA--
 return []
 --EXPECT--
@@ -22,5 +29,10 @@ KO
 KO
 KO
 KO
+KO
+KO
+OK
+OK
+OK
 KO
 KO
