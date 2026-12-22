@@ -48,7 +48,7 @@ class SetNode extends Node implements NodeCaptureInterface
             }
         }
 
-        parent::__construct(['names' => $names, 'values' => $values], ['capture' => $capture, 'safe' => $safe, 'strategy' => false], $lineno);
+        parent::__construct(['names' => $names, 'values' => $values], ['capture' => $capture, 'safe' => $safe, 'strategy' => null], $lineno);
     }
 
     public function compile(Compiler $compiler): void
@@ -89,7 +89,7 @@ class SetNode extends Node implements NodeCaptureInterface
                     if ($this->getNode('values') instanceof ConstantExpression) {
                         if ('' === $this->getNode('values')->getAttribute('value')) {
                             $compiler->raw('""');
-                        } elseif (false === $strategy) {
+                        } elseif (null === $strategy) {
                             $compiler
                                 ->raw('new Markup(')
                                 ->subcompile($this->getNode('values'))
@@ -104,7 +104,7 @@ class SetNode extends Node implements NodeCaptureInterface
                                 ->raw(')')
                             ;
                         }
-                    } elseif (false === $strategy) {
+                    } elseif (null === $strategy) {
                         $compiler
                             ->raw("('' === \$tmp = ")
                             ->subcompile($this->getNode('values'))

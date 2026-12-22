@@ -33,8 +33,8 @@ class Markup implements \Countable, \JsonSerializable, \Stringable
 {
     private $content;
     private ?string $charset;
-    // strategy of content Twig escaped itself, as opposed to content someone else declared safe
-    private ?string $producedStrategy = null;
+    // strategy of content produced by Twig, false when it was not escaped, null for content someone else declared safe
+    private string|false|null $producedStrategy = null;
 
     /**
      * @param string[] $safeStrategies The escaping strategies the content is safe for, `['all']` for all of them
@@ -59,7 +59,7 @@ class Markup implements \Countable, \JsonSerializable, \Stringable
     }
 
     /**
-     * Creates a Markup instance for content Twig escaped with a given strategy.
+     * Creates a Markup instance for content produced by Twig with a given strategy.
      *
      * Use it when returning the output of a rendered template, passing the strategy
      * that template was compiled with:
@@ -71,18 +71,14 @@ class Markup implements \Countable, \JsonSerializable, \Stringable
      * Such content is safe in a context using that strategy, and escaped in any other
      * one. Until 4.0, it stays safe everywhere, with a deprecation instead of escaping.
      *
-     * Content produced without autoescaping (a `false` strategy) is safe everywhere, as
-     * it always has been.
+     * Content produced without autoescaping (a `false` strategy) is not escaped for any
+     * context, so it is not safe in any of them.
      *
-     * @param string|false $strategy The strategy the content was escaped with
+     * @param string|false $strategy The strategy the content was escaped with, false when it was not escaped
      */
-    public static function createForStrategy(string $content, string $charset, $strategy): self
+    public static function createForStrategy(string $content, string $charset, string|false $strategy): self
     {
-        if (false === $strategy) {
-            return new self($content, $charset);
-        }
-
-        $markup = new self($content, $charset, [$strategy]);
+        $markup = new self($content, $charset, false === $strategy ? [] : [$strategy]);
         $markup->producedStrategy = $strategy;
 
         return $markup;
@@ -113,7 +109,7 @@ class Markup implements \Countable, \JsonSerializable, \Stringable
     /**
      * @internal
      */
-    public function getProducedStrategy(): ?string
+    public function getProducedStrategy(): string|false|null
     {
         return $this->producedStrategy;
     }

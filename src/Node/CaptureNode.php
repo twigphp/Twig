@@ -24,7 +24,7 @@ class CaptureNode extends Node
 {
     public function __construct(Node $body, int $lineno)
     {
-        parent::__construct(['body' => $body], ['raw' => false, 'strategy' => false], $lineno);
+        parent::__construct(['body' => $body], ['raw' => false, 'strategy' => null], $lineno);
     }
 
     public function compile(Compiler $compiler): void
@@ -49,7 +49,7 @@ class CaptureNode extends Node
             $compiler->raw(')');
         }
         if (!$this->getAttribute('raw')) {
-            if (false === $strategy = $this->getAttribute('strategy')) {
+            if (null === $strategy = $this->getAttribute('strategy')) {
                 $compiler->raw(") ? '' : new Markup(\$tmp, \$this->env->getCharset());");
             } else {
                 $compiler

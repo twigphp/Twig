@@ -7,6 +7,7 @@ Since twig/twig 3.28: Using the "macro" tag outside the root of a template is de
 Since twig/twig 3.28: Using the "macro" tag outside the root of a template is deprecated in index.twig at line 9.
 Since twig/twig 3.33: Printing content produced with the "js" escaping strategy in a "html" context is deprecated in "index.twig" at line 12; it will be escaped in 4.0.
 Since twig/twig 3.33: Printing content produced with the "css" escaping strategy in a "html" context is deprecated in "index.twig" at line 13; it will be escaped in 4.0.
+Since twig/twig 3.33: Printing content produced without escaping in a "html" context is deprecated in "index.twig" at line 14; it will be escaped in 4.0.
 --TEMPLATE--
 {% macro html(var) %}{{ var }}{% endmacro %}
 {% autoescape 'js' %}{% macro js(var) %}{{ var }}{% endmacro %}{% endautoescape %}

@@ -1,7 +1,7 @@
 --TEST--
 blocks and autoescape
 --TEMPLATE--
-{{ include('unrelated.txt.twig') -}}
+{{ include('unrelated.txt.twig')|raw -}}
 {{ include('template.html.twig') -}}
 --TEMPLATE(unrelated.txt.twig)--
 {% block content %}{% endblock %}

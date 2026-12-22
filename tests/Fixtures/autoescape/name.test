@@ -4,7 +4,7 @@
 {{ br -}}
 {% autoescape 'js' %}{{ include('index.js.twig') }}{% endautoescape -%}
 {{ include('index.html.twig') -}}
-{{ include('index.txt.twig') -}}
+{{ include('index.txt.twig')|raw -}}
 --TEMPLATE(index.js.twig)--
 {{ br -}}
 --TEMPLATE(index.html.twig)--

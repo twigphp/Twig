@@ -1,0 +1,16 @@
+--TEST--
+Content produced without escaping is printed without a deprecation when it is explicitly escaped or trusted
+--TEMPLATE--
+{{ include('body.txt.twig')|e }}
+{{ include('body.txt.twig')|raw }}
+{% autoescape false %}{{ include('body.txt.twig') }}{% endautoescape %}
+--TEMPLATE(body.txt.twig)--
+{{- value -}}
+--DATA--
+return ['value' => '<br>']
+--CONFIG--
+return ['autoescape' => 'name']
+--EXPECT--
+&lt;br&gt;
+<br>
+<br>

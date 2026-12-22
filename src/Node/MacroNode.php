@@ -73,7 +73,7 @@ class MacroNode extends Node
             $seen[$argName] = true;
         }
 
-        parent::__construct(['body' => $body, 'arguments' => $arguments], ['name' => $name, 'variadic_name' => $variadicName, 'strategy' => false], $lineno);
+        parent::__construct(['body' => $body, 'arguments' => $arguments], ['name' => $name, 'variadic_name' => $variadicName, 'strategy' => null], $lineno);
     }
 
     public function compile(Compiler $compiler): void

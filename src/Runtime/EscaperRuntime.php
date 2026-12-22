@@ -389,7 +389,7 @@ final class EscaperRuntime implements RuntimeExtensionInterface
     /**
      * 4.0 cleanup: drop this method.
      */
-    private function deprecateStrategyMismatch(string $produced, string $strategy): void
+    private function deprecateStrategyMismatch(string|false $produced, string $strategy): void
     {
         // the compiled template that called escape() is two frames up
         $traces = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT, 3);
@@ -405,13 +405,10 @@ final class EscaperRuntime implements RuntimeExtensionInterface
         }
         $this->reportedStrategyMismatches[$callSite] = true;
 
-        if (!$location = $this->guessTemplateLocation($template, $call)) {
-            trigger_deprecation('twig/twig', '3.33', 'Printing content produced with the "%s" escaping strategy in a "%s" context is deprecated; it will be escaped in 4.0.', $produced, $strategy);
+        $origin = false === $produced ? 'without escaping' : \sprintf('with the "%s" escaping strategy', $produced);
+        $location = $this->guessTemplateLocation($template, $call);
 
-            return;
-        }
-
-        trigger_deprecation('twig/twig', '3.33', 'Printing content produced with the "%s" escaping strategy in a "%s" context is deprecated in "%s" at line %d; it will be escaped in 4.0.', $produced, $strategy, $location[0], $location[1]);
+        trigger_deprecation('twig/twig', '3.33', 'Printing content produced %s in a "%s" context is deprecated%s; it will be escaped in 4.0.', $origin, $strategy, $location ? \sprintf(' in "%s" at line %d', ...$location) : '');
     }
 
     /**

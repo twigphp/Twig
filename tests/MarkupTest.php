@@ -60,11 +60,12 @@ class MarkupTest extends TestCase
         $this->assertSame('html', $markup->getProducedStrategy());
     }
 
-    public function testContentProducedWithoutAutoescapingIsSafeForAllStrategies(): void
+    public function testContentProducedWithoutAutoescapingIsNotSafeForAnyStrategy(): void
     {
         $markup = Markup::createForStrategy('<br />', 'UTF-8', false);
 
-        $this->assertTrue($markup->isSafeFor('js'));
-        $this->assertNull($markup->getProducedStrategy());
+        $this->assertFalse($markup->isSafeFor('html'));
+        $this->assertFalse($markup->isSafeFor('js'));
+        $this->assertFalse($markup->getProducedStrategy());
     }
 }
