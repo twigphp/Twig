@@ -18,12 +18,13 @@ use Twig\Node\BlockNode;
 use Twig\Node\BlockReferenceNode;
 use Twig\Node\CaptureNode;
 use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\CoalescedValueExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Filter\EscapeFilter;
 use Twig\Node\Expression\FilterExpression;
-use Twig\Node\Expression\FunctionExpression;
-use Twig\Node\Expression\MacroReferenceExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
+use Twig\Node\Expression\PreservedSafetyExpression;
+use Twig\Node\Expression\Variable\LocalVariable;
 use Twig\Node\MacroNode;
 use Twig\Node\ModuleNode;
 use Twig\Node\Node;
@@ -184,34 +185,38 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
 
     private function escapeExpression(AbstractExpression $expression, Environment $env, string $type): AbstractExpression
     {
-        if ($this->isSafeFor($type, $expression, $env) || $this->escapeProducedContent($expression, $env, $type)) {
+        if ($this->isSafeFor($type, $expression, $env)) {
             return $expression;
         }
 
-        return $this->getEscaperFilter($env, $type, $expression);
+        return $this->getEscaperFilter($env, $type, $this->preserveSafety($expression, $env, $type));
     }
 
     /**
-     * Escapes content produced by a template or a macro before the filters preserving its safety.
+     * Lets the safe strategies of a Markup instance survive the filters preserving its safety.
      *
-     * Only the produced Markup instance knows the strategy it is safe for, and these
-     * filters return a plain string.
+     * These filters return a plain string, and only the instance they are applied to knows
+     * the strategies it is safe for.
      */
-    private function escapeProducedContent(AbstractExpression $expression, Environment $env, string $type): bool
+    private function preserveSafety(AbstractExpression $expression, Environment $env, string $type): AbstractExpression
     {
-        if (!$expression instanceof FilterExpression || !$this->preservesSafetyFor($type, $expression, $env)) {
-            return false;
+        $filter = null;
+        $value = $expression;
+        while ($value instanceof FilterExpression && $this->preservesSafetyFor($type, $value, $env)) {
+            $filter = $value;
+            /** @var AbstractExpression $value */
+            $value = $filter->getNode('node');
         }
 
-        /** @var AbstractExpression $node */
-        $node = $expression->getNode('node');
-        if (!$node instanceof MacroReferenceExpression && !($node instanceof FunctionExpression && \in_array($node->getAttribute('name'), ['include', 'include_only'], true))) {
-            return $this->escapeProducedContent($node, $env, $type);
+        if (!$filter) {
+            return $expression;
         }
 
-        $expression->setNode('node', $this->getEscaperFilter($env, $type, $node));
+        $line = $value->getTemplateLine();
+        $variable = new LocalVariable(null, $line);
+        $filter->setNode('node', new CoalescedValueExpression($variable, $line));
 
-        return true;
+        return new PreservedSafetyExpression(new CoalescedValueExpression($variable, $line, $value), $expression);
     }
 
     private function preservesSafetyFor(string $type, FilterExpression $expression, Environment $env): bool

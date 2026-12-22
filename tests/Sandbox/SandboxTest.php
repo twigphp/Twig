@@ -29,6 +29,7 @@ use Twig\Sandbox\SecurityNotAllowedTestError;
 use Twig\Sandbox\SecurityPolicy;
 use Twig\Sandbox\SecurityPolicyInterface;
 use Twig\Source;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 use Twig\TwigTest;
 
@@ -276,6 +277,29 @@ class SandboxTest extends TestCase
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "createforstrategy" method on a "Twig\Markup" object is not allowed');
         $sandbox->render('index');
+    }
+
+    /**
+     * @dataProvider provideFiltersPreservingSafety
+     */
+    #[DataProvider('provideFiltersPreservingSafety')]
+    public function testFiltersPreservingSafetyDoNotBypassTheToStringPolicy(string $template): void
+    {
+        $env = new Environment(new ArrayLoader(['index' => $template]));
+        $env->addFilter(new TwigFilter('identity', static fn (mixed $value) => $value, ['preserves_safety' => ['html']]));
+        $env->addFilter(new TwigFilter('to_object', static fn (string $value) => new SandboxTestObject(), ['preserves_safety' => ['html']]));
+        $sandbox = new Sandbox($env, self::strictPolicy(filters: ['escape', 'identity', 'to_object']));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "__tostring" method');
+        $sandbox->render('index', ['obj' => new SandboxTestObject(), 'string' => 'a', 'markup' => new Markup('a', 'UTF-8')]);
+    }
+
+    public static function provideFiltersPreservingSafety(): iterable
+    {
+        yield 'object passed to the filter' => ['{{ obj|identity }}'];
+        yield 'object returned for a string' => ['{{ string|to_object }}'];
+        yield 'object returned for a markup' => ['{{ markup|to_object }}'];
     }
 
     public function testIncludedTemplatesAreSandboxed(): void

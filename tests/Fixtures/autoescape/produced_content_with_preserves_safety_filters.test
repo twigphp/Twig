@@ -8,6 +8,9 @@ Filters preserving the safety keep content produced by a template or a macro saf
 {{ _self.tag('b')|preserves_safety|preserves_safety }}
 {{ _self.tag('c')|preserves_safety|nl2br }}
 {{ true ? _self.tag('d')|preserves_safety : '' }}
+{{ (true ? _self.tag('e') : '')|preserves_safety }}
+{% set captured %}<b>f</b>{% endset %}{{ captured|preserves_safety }}
+{{ captured|upper|preserves_safety }}
 {{ var|preserves_safety }}
 --TEMPLATE(fragment.twig)--
 {{- '<i>frag</i>' }}
@@ -22,4 +25,7 @@ return ['autoescape' => 'html']
 <B>B</B>
 <B>C</B>
 <B>D</B>
+<B>E</B>
+<B>F</B>
+&lt;B&gt;F&lt;/B&gt;
 &lt;SCRIPT&gt;

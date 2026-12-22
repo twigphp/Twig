@@ -18,6 +18,7 @@ use Twig\Error\Error;
 use Twig\Error\SyntaxError;
 use Twig\Extension\AbstractExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\Markup;
 use Twig\Node\EmbedNode;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\ConstantExpression;
@@ -28,6 +29,7 @@ use Twig\NodeVisitor\NodeVisitorInterface;
 use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 class EscaperTest extends TestCase
 {
@@ -52,6 +54,34 @@ class EscaperTest extends TestCase
         yield 'autoescape tag' => [false, '{% autoescape "html" %}{{ foo }}{% endautoescape %}', 1, '&lt;br&gt;'];
         yield 'escaping in an embedded template only' => [false, '{% embed "embedded" %}{% block content %}{{ foo|e }}{% endblock %}{% endembed %}', 1, '&lt;br&gt;'];
         yield 'autoescape tag around an embed tag' => [false, '{% autoescape "html" %}{% embed "embedded" %}{% block content %}{{ foo }}{% endblock %}{% endembed %}{% endautoescape %}', 1, '&lt;br&gt;'];
+    }
+
+    /**
+     * @dataProvider provideProducedContent
+     */
+    #[DataProvider('provideProducedContent')]
+    public function testFiltersPreservingSafetyKeepTheSafetyOfAnyMarkup(string $template, string $expected): void
+    {
+        $env = new Environment(new ArrayLoader(['index' => $template, 'widget' => '<b>{{ foo }}</b>']));
+        $env->addFunction(new TwigFunction('render_widget', static function (Environment $env, string $foo): Markup {
+            $template = $env->load('widget');
+
+            return Markup::createForStrategy($template->render(['foo' => $foo]), 'UTF-8', $template->getDefaultEscapeStrategy());
+        }, ['needs_environment' => true]));
+        $env->addFilter(new TwigFilter('keep', static fn ($value) => (string) $value, ['preserves_safety' => ['html']]));
+
+        $this->assertSame($expected, $env->render('index', ['foo' => '<br>', 'js_only' => new Markup('<i>', 'UTF-8', ['js'])]));
+    }
+
+    public static function provideProducedContent(): iterable
+    {
+        yield 'extension function' => ['{{ render_widget(foo) }}', '<b>&lt;br&gt;</b>'];
+        yield 'extension function and filter' => ['{{ render_widget(foo)|keep }}', '<b>&lt;br&gt;</b>'];
+        yield 'extension function and filters' => ['{{ render_widget(foo)|keep|keep }}', '<b>&lt;br&gt;</b>'];
+        yield 'extension function and pre-escaping filter' => ['{{ render_widget(foo)|keep|nl2br }}', '<b>&lt;br&gt;</b>'];
+        yield 'extension function with a filtered argument' => ['{{ render_widget(foo|keep)|keep }}', '<b>&lt;br&gt;</b>'];
+        yield 'string' => ['{{ foo|keep }}{# string #}', '&lt;br&gt;'];
+        yield 'markup safe for another strategy' => ['{{ js_only|keep }}', '&lt;i&gt;'];
     }
 
     public function testCompilationErrorInsideAnAutoescapeTagDoesNotAffectTheNextTemplate(): void

@@ -387,6 +387,16 @@ final class EscaperRuntime implements RuntimeExtensionInterface
     }
 
     /**
+     * Keeps the safe strategies of a value filtered by filters preserving its safety.
+     *
+     * @internal
+     */
+    public static function preserveSafety(mixed $value, mixed $filtered): mixed
+    {
+        return $value instanceof Markup ? $value->withContent((string) $filtered) : $filtered;
+    }
+
+    /**
      * 4.0 cleanup: drop this method.
      */
     private function deprecateStrategyMismatch(string|false $produced, string $strategy): void
