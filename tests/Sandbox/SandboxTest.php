@@ -29,6 +29,7 @@ use Twig\Sandbox\SecurityNotAllowedTestError;
 use Twig\Sandbox\SecurityPolicy;
 use Twig\Sandbox\SecurityPolicyInterface;
 use Twig\Source;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 use Twig\TwigTest;
 
@@ -267,6 +268,39 @@ class SandboxTest extends TestCase
         $this->expectException(SecurityNotAllowedMethodError::class);
         $this->expectExceptionMessage('Calling "withcontent" method on a "Twig\Markup" object is not allowed');
         $denying->render('index', ['m' => new Markup('a', 'UTF-8')]);
+    }
+
+    public function testMarkupCreateForStrategyIsGovernedByThePolicy(): void
+    {
+        $sandbox = new Sandbox(self::env(['index' => '{% set m %}a{% endset %}{{ m.createForStrategy("<script>", "UTF-8", "html") }}']), self::strictPolicy(tags: ['set'], filters: ['escape']));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "createforstrategy" method on a "Twig\Markup" object is not allowed');
+        $sandbox->render('index');
+    }
+
+    /**
+     * @dataProvider provideFiltersPreservingSafety
+     */
+    #[DataProvider('provideFiltersPreservingSafety')]
+    public function testFiltersPreservingSafetyDoNotBypassTheToStringPolicy(string $template): void
+    {
+        $env = new Environment(new ArrayLoader(['index' => $template, 'partial' => 'a']));
+        $env->addFunction(new TwigFunction('create_object', static fn () => new SandboxTestObject()));
+        $env->addFilter(new TwigFilter('identity', static fn (mixed $value) => $value, ['preserves_safety' => ['html']]));
+        $env->addFilter(new TwigFilter('to_object', static fn (string $value) => new SandboxTestObject(), ['preserves_safety' => ['html']]));
+        $sandbox = new Sandbox($env, self::strictPolicy(filters: ['escape', 'identity', 'to_object'], functions: ['create_object', 'include']));
+
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $this->expectExceptionMessage('Calling "__tostring" method');
+        $sandbox->render('index', ['obj' => new SandboxTestObject()]);
+    }
+
+    public static function provideFiltersPreservingSafety(): iterable
+    {
+        yield 'variable' => ['{{ obj|identity }}'];
+        yield 'object returned by a function' => ['{{ create_object()|identity }}'];
+        yield 'object returned by a filter for included content' => ['{{ include("partial")|to_object }}'];
     }
 
     public function testIncludedTemplatesAreSandboxed(): void

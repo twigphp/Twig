@@ -1,0 +1,12 @@
+--TEST--
+A partial containing a script element whose content is wrapped in an "autoescape" tag is safe in an HTML context
+--TEMPLATE--
+{{ include('analytics.twig') }}
+--TEMPLATE(analytics.twig)--
+<script>{% autoescape 'js' %}var id = '{{ id }}';{% endautoescape %}</script>
+--DATA--
+return ['id' => "a'b"]
+--CONFIG--
+return ['autoescape' => 'html']
+--EXPECT--
+<script>var id = 'a\u0027b';</script>

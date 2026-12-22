@@ -48,7 +48,7 @@ class SetNode extends Node implements NodeCaptureInterface
             }
         }
 
-        parent::__construct(['names' => $names, 'values' => $values], ['capture' => $capture, 'safe' => $safe], $lineno);
+        parent::__construct(['names' => $names, 'values' => $values], ['capture' => $capture, 'safe' => $safe, 'strategy' => null], $lineno);
     }
 
     public function compile(Compiler $compiler): void
@@ -85,21 +85,27 @@ class SetNode extends Node implements NodeCaptureInterface
                 $compiler->raw(']');
             } else {
                 if ($this->getAttribute('safe')) {
+                    if (null === $strategy = $this->getAttribute('strategy')) {
+                        [$start, $end] = ['new Markup(', ', $this->env->getCharset())'];
+                    } else {
+                        [$start, $end] = ['Markup::createForStrategy(', ', $this->env->getCharset(), '.var_export($strategy, true).')'];
+                    }
+
                     if ($this->getNode('values') instanceof ConstantExpression) {
                         if ('' === $this->getNode('values')->getAttribute('value')) {
                             $compiler->raw('""');
                         } else {
                             $compiler
-                                ->raw('new Markup(')
+                                ->raw($start)
                                 ->subcompile($this->getNode('values'))
-                                ->raw(', $this->env->getCharset())')
+                                ->raw($end)
                             ;
                         }
                     } else {
                         $compiler
                             ->raw("('' === \$tmp = ")
                             ->subcompile($this->getNode('values'))
-                            ->raw(") ? '' : new Markup(\$tmp, \$this->env->getCharset())")
+                            ->raw(") ? '' : ".$start.'$tmp'.$end)
                         ;
                     }
                 } else {

@@ -16,17 +16,26 @@ use Twig\Extension\EscaperExtension;
 use Twig\Node\AutoEscapeNode;
 use Twig\Node\BlockNode;
 use Twig\Node\BlockReferenceNode;
+use Twig\Node\CaptureNode;
 use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\CoalescedValueExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Filter\EscapeFilter;
 use Twig\Node\Expression\FilterExpression;
+use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\MacroReferenceExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
+use Twig\Node\Expression\PreservedSafetyExpression;
+use Twig\Node\Expression\Variable\LocalVariable;
 use Twig\Node\MacroNode;
 use Twig\Node\ModuleNode;
 use Twig\Node\Node;
 use Twig\Node\Nodes;
 use Twig\Node\PrintNode;
+use Twig\Node\SetNode;
+use Twig\Node\TextNode;
 use Twig\NodeTraverser;
+use Twig\TwigFilter;
 
 /**
  * @author Fabien Potencier <fabien@symfony.com>
@@ -54,7 +63,7 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
             if ($env->hasExtension(EscaperExtension::class) && $defaultStrategy = $env->getExtension(EscaperExtension::class)->getDefaultStrategy($node->getTemplateName())) {
                 $this->defaultStrategy = $defaultStrategy;
             }
-            $node->setAttribute('strategy', \is_string($this->defaultStrategy) ? $this->defaultStrategy : false);
+            $node->setAttribute('strategy', self::getBodyStrategy($node->getNode('body'), self::normalizeStrategy($this->defaultStrategy)));
             $this->blocks = [];
             $this->statusStack = $node->hasAttribute('autoescape') ? [$node->getAttribute('autoescape')] : [];
             $this->usesEscaper = false;
@@ -64,6 +73,11 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
             $this->statusStack[] = $this->blocks[$node->getAttribute('name')] ?? ($node->hasAttribute('autoescape') ? $node->getAttribute('autoescape') : $this->needEscaping());
         } elseif ($node instanceof MacroNode) {
             $this->statusStack[] = $node->hasAttribute('autoescape') ? $node->getAttribute('autoescape') : $this->needEscaping();
+        }
+
+        if ($node instanceof CaptureNode || $node instanceof MacroNode || ($node instanceof SetNode && $node->getAttribute('safe'))) {
+            // captured content is only proven safe for the strategy it was captured under
+            $node->setAttribute('strategy', self::normalizeStrategy($this->needEscaping()));
         }
 
         return $node;
@@ -102,6 +116,60 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
     }
 
     /**
+     * Returns the escaping strategy the whole body is produced with.
+     *
+     * A body entirely wrapped in an `autoescape` tag is produced with the strategy of
+     * that tag, not with the default strategy of the environment.
+     */
+    private static function getBodyStrategy(Node $body, string|false $strategy): string|false
+    {
+        do {
+            if ($body instanceof AutoEscapeNode) {
+                $strategy = self::normalizeStrategy($body->getAttribute('value'));
+                $body = $body->getNode('body');
+            } else {
+                $body = self::getOnlyStatement($body);
+            }
+        } while ($body);
+
+        return $strategy;
+    }
+
+    /**
+     * The legacy "{% autoescape true %}" strategy names no escaper, so it proves nothing.
+     */
+    private static function normalizeStrategy(mixed $strategy): string|false
+    {
+        return \is_string($strategy) ? $strategy : false;
+    }
+
+    /**
+     * Returns the only statement of a group of statements, or null when there is not exactly one.
+     */
+    private static function getOnlyStatement(Node $node): ?Node
+    {
+        $only = null;
+        foreach ($node as $name => $child) {
+            if (!\is_int($name)) {
+                // a node with named children, not a group of statements
+                return null;
+            }
+
+            if ($child instanceof TextNode && '' === trim($child->getAttribute('data'))) {
+                continue;
+            }
+
+            if ($only) {
+                return null;
+            }
+
+            $only = $child;
+        }
+
+        return $only;
+    }
+
+    /**
      * @param AbstractExpression&OperatorEscapeInterface $expression
      */
     private function escapeConditional($expression, Environment $env, string $type): void
@@ -119,32 +187,73 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
 
     private function escapeExpression(AbstractExpression $expression, Environment $env, string $type): AbstractExpression
     {
-        return $this->isSafeFor($type, $expression, $env) ? $expression : $this->getEscaperFilter($env, $type, $expression);
+        if ($this->isSafeFor($type, $expression, $env)) {
+            return $expression;
+        }
+
+        return $this->getEscaperFilter($env, $type, $this->preserveSafety($expression, $env, $type));
+    }
+
+    /**
+     * Lets the strategy of content returned by a call survive the filters preserving its safety.
+     *
+     * These filters return a plain string, and only the returned Markup instance knows the
+     * strategy it was produced with. Variables are escaped after such filters, whatever they hold.
+     */
+    private function preserveSafety(AbstractExpression $expression, Environment $env, string $type): AbstractExpression
+    {
+        $filter = null;
+        $value = $expression;
+        while ($value instanceof FilterExpression && $this->preservesSafetyFor($type, $value, $env)) {
+            $filter = $value;
+            /** @var AbstractExpression $value */
+            $value = $filter->getNode('node');
+        }
+
+        if (!$filter || !($value instanceof FunctionExpression || $value instanceof MacroReferenceExpression)) {
+            return $expression;
+        }
+
+        $line = $value->getTemplateLine();
+        $variable = new LocalVariable(null, $line);
+        $filter->setNode('node', new CoalescedValueExpression($variable, $line));
+
+        return new PreservedSafetyExpression(new CoalescedValueExpression($variable, $line, $value), $expression);
+    }
+
+    private function preservesSafetyFor(string $type, FilterExpression $expression, Environment $env): bool
+    {
+        $filter = $this->getFilter($expression, $env);
+        if ($filter->getSafe($expression->getNode('arguments'))) {
+            return false;
+        }
+
+        $preserved = SafeAnalysisNodeVisitor::addImpliedStrategies($filter->getPreservesSafety());
+
+        return \in_array($type, $preserved, true) || \in_array('all', $preserved, true);
     }
 
     private function preEscapeFilterNode(FilterExpression $filter, Environment $env): FilterExpression
     {
-        if ($filter->hasAttribute('twig_callable')) {
-            $type = $filter->getAttribute('twig_callable')->getPreEscape();
-        } else {
-            // legacy
-            $name = $filter->getNode('filter', false)->getAttribute('value');
-            $type = $env->getFilter($name)->getPreEscape();
-        }
-
-        if (null === $type) {
+        if (null === $type = $this->getFilter($filter, $env)->getPreEscape()) {
             return $filter;
         }
 
         /** @var AbstractExpression $node */
         $node = $filter->getNode('node');
-        if ($this->isSafeFor($type, $node, $env)) {
-            return $filter;
-        }
-
-        $filter->setNode('node', $this->getEscaperFilter($env, $type, $node));
+        $filter->setNode('node', $this->escapeExpression($node, $env, $type));
 
         return $filter;
+    }
+
+    private function getFilter(FilterExpression $filter, Environment $env): TwigFilter
+    {
+        if ($filter->hasAttribute('twig_callable')) {
+            return $filter->getAttribute('twig_callable');
+        }
+
+        // legacy
+        return $env->getFilter($filter->getNode('filter', false)->getAttribute('value'));
     }
 
     private function isSafeFor(string $type, AbstractExpression $expression, Environment $env): bool

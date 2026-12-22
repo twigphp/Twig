@@ -1,0 +1,18 @@
+--TEST--
+Content produced without escaping and printed in an autoescaped context
+--DEPRECATION--
+Since twig/twig 3.33: Printing content produced without escaping in a "html" context is deprecated in "index.twig" at line 2; it will be escaped in 4.0.
+Since twig/twig 3.33: Printing content produced without escaping in a "html" context is deprecated in "index.twig" at line 4; it will be escaped in 4.0.
+--TEMPLATE--
+{{ include('body.txt.twig') }}
+{% autoescape false %}{% set captured %}<b>{{ value }}</b>{% endset %}{% endautoescape %}
+{{ captured }}
+--TEMPLATE(body.txt.twig)--
+Hi {{ value }}
+--DATA--
+return ['value' => '<br>']
+--CONFIG--
+return ['autoescape' => 'name']
+--EXPECT--
+Hi <br>
+<b><br></b>

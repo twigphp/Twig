@@ -14,6 +14,7 @@ namespace Twig\Runtime;
 use Twig\Error\RuntimeError;
 use Twig\Extension\RuntimeExtensionInterface;
 use Twig\Markup;
+use Twig\Template;
 
 final class EscaperRuntime implements RuntimeExtensionInterface
 {
@@ -40,6 +41,9 @@ final class EscaperRuntime implements RuntimeExtensionInterface
 
     /** @internal */
     public $safeLookup = [];
+
+    /** @var array<string, true> */
+    private array $reportedStrategyMismatches = [];
 
     public function __construct(
         private $charset = 'UTF-8',
@@ -121,7 +125,18 @@ final class EscaperRuntime implements RuntimeExtensionInterface
     public function escape($string, string $strategy = 'html', ?string $charset = null, bool $autoescape = false)
     {
         if ($autoescape && $string instanceof Markup) {
-            return $string->isSafeFor($strategy) ? $string : $this->escape((string) $string, $strategy, $charset);
+            if ($string->isSafeFor($strategy)) {
+                return $string;
+            }
+
+            if (null !== $producedStrategy = $string->getProducedStrategy()) {
+                // 4.0 cleanup: drop this block, such content is then escaped like any other value
+                $this->deprecateStrategyMismatch($producedStrategy, $strategy);
+
+                return $string;
+            }
+
+            return $this->escape((string) $string, $strategy, $charset);
         }
 
         if (!\is_string($string)) {
@@ -362,6 +377,38 @@ final class EscaperRuntime implements RuntimeExtensionInterface
 
                 throw new RuntimeError(\sprintf('Invalid escaping strategy "%s" (valid ones: "%s").', $strategy, $validStrategies));
         }
+    }
+
+    /**
+     * Keeps the strategy of content produced by Twig when applying filters preserving its safety.
+     *
+     * @internal
+     */
+    public static function preserveSafety(mixed $value, mixed $filtered): mixed
+    {
+        return $value instanceof Markup && null !== $value->getProducedStrategy() ? $value->withContent((string) $filtered) : $filtered;
+    }
+
+    /**
+     * 4.0 cleanup: drop this method.
+     */
+    private function deprecateStrategyMismatch(string|false $produced, string $strategy): void
+    {
+        // the compiled template that called escape() is two frames up
+        $traces = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT, 3);
+        $template = $traces[2]['object'] ?? null;
+
+        $message = \sprintf('Printing content produced %s in a "%s" context is deprecated', false === $produced ? 'without escaping' : \sprintf('with the "%s" escaping strategy', $produced), $strategy);
+        if ($template instanceof Template) {
+            $message .= \sprintf(' in "%s" at line %d', $template->getTemplateName(), $template->getTemplateLineForCodeLine($traces[1]['line']));
+        }
+
+        if (isset($this->reportedStrategyMismatches[$message])) {
+            return;
+        }
+        $this->reportedStrategyMismatches[$message] = true;
+
+        trigger_deprecation('twig/twig', '3.33', '%s; it will be escaped in 4.0.', $message);
     }
 
     private function convertEncoding(string $string, string $to, string $from)

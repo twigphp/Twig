@@ -35,8 +35,44 @@ the :doc:`raw<../filters/raw>` filter:
         {{ safe_value|raw }}
     {% endautoescape %}
 
-Functions returning template data (like :doc:`macros<macro>` and
-:doc:`parent<../functions/parent>`) always return safe markup.
+The :doc:`parent<../functions/parent>` and :doc:`block<../functions/block>`
+functions always return markup that is safe for every strategy.
+
+.. deprecated:: 3.33
+
+    Content produced by a template is only safe for the strategy it was
+    produced under as of Twig 3.33. Printing it in a context using another
+    strategy triggers a deprecation and will escape it in Twig 4.0.
+
+Content a template produces carries the escaping strategy it was produced
+under: the result of a :doc:`macro<macro>`, content captured with
+:doc:`set<set>`, and the result of the
+:doc:`include()<../functions/include>` and
+:doc:`include_only()<../functions/include_only>` functions. Printing it in a
+context using another strategy is deprecated, as content escaped for one
+context is not escaped for another one. A macro carries the strategy in effect
+where it is defined, not the one in effect where it is called.
+
+Content produced without escaping, under ``{% autoescape false %}`` for
+instance, is not safe in any autoescaped context. Print it with the
+:doc:`raw<../filters/raw>` filter when you trust it:
+
+.. code-block:: twig
+
+    {{ include('body.txt.twig') }} {# deprecated, escaped in Twig 4.0 #}
+    {{ include('body.txt.twig')|escape }} {# escaped now #}
+    {{ include('body.txt.twig')|raw }} {# printed as is #}
+
+Wrapping the whole body of a template in an ``autoescape`` tag makes that
+strategy the default one of the template, so its rendered content is marked for
+it. Any text around the tag, except whitespace, prevents that. Use it to
+declare the strategy of a fragment when the ``autoescape`` environment option
+does not already guess it from the template name:
+
+.. code-block:: twig
+
+    {# fragment.js.twig #}
+    {% autoescape 'js' %}var x = {{ value }};{% endautoescape %}
 
 .. caution::
 

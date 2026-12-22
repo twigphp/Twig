@@ -73,7 +73,7 @@ class MacroNode extends Node
             $seen[$argName] = true;
         }
 
-        parent::__construct(['body' => $body, 'arguments' => $arguments], ['name' => $name, 'variadic_name' => $variadicName], $lineno);
+        parent::__construct(['body' => $body, 'arguments' => $arguments], ['name' => $name, 'variadic_name' => $variadicName, 'strategy' => null], $lineno);
     }
 
     public function compile(Compiler $compiler): void
@@ -132,6 +132,7 @@ class MacroNode extends Node
         }
 
         $node = new CaptureNode($this->getNode('body'), $this->getNode('body')->lineno);
+        $node->setAttribute('strategy', $this->getAttribute('strategy'));
 
         $compiler
             ->write('')

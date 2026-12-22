@@ -148,7 +148,7 @@ final class SecurityPolicy implements SecurityPolicyInterface
     {
         $method = strtolower($method);
 
-        if ($obj instanceof Template || ($obj instanceof Markup && '__construct' !== $method && 'withcontent' !== $method)) {
+        if ($obj instanceof Template || ($obj instanceof Markup && !\in_array($method, ['__construct', 'withcontent', 'createforstrategy'], true))) {
             return;
         }
 

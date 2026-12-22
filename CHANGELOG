@@ -1,8 +1,12 @@
-# 3.32.2 (2026-XX-XX)
+# 3.33.0 (2026-XX-XX)
 
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
+ * Deprecate printing content produced under an escaping strategy in a context using another one
+ * Deprecate printing content produced without escaping in an autoescaped context
+ * Add `Markup::createForStrategy()` for extensions returning the output of a rendered template
+ * Make `getDefaultEscapeStrategy()` return the strategy of an `autoescape` tag wrapping the whole template body
 
 # 3.32.1 (2026-12-21)
 

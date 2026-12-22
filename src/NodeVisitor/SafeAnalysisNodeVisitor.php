@@ -42,8 +42,16 @@ final class SafeAnalysisNodeVisitor implements NodeVisitorInterface
      */
     public function getSafe(Node $node)
     {
-        $safe = $this->data[$node] ?? [];
+        return self::addImpliedStrategies($this->data[$node] ?? []);
+    }
 
+    /**
+     * @param string[] $safe
+     *
+     * @return string[]
+     */
+    public static function addImpliedStrategies(array $safe): array
+    {
         if (\in_array('html_attr', $safe, true)) {
             $safe[] = 'html';
             $safe[] = 'html_attr_relaxed';
@@ -124,8 +132,11 @@ final class SafeAnalysisNodeVisitor implements NodeVisitorInterface
                 }
                 $this->setSafe($node, $safe);
             }
-        } elseif ($node instanceof MethodCallExpression || $node instanceof MacroReferenceExpression) {
-            // all macro calls are safe
+        } elseif ($node instanceof MacroReferenceExpression) {
+            // the result of a macro carries the strategy in effect where the macro is defined,
+            // which is only known when printing it
+        } elseif ($node instanceof MethodCallExpression) {
+            // legacy macro calls are safe
             $this->setSafe($node, ['all']);
         }
 

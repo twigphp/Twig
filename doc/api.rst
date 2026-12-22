@@ -48,22 +48,6 @@ returns a ``\Twig\TemplateWrapper`` instance::
 
     $template = $twig->load('index.html.twig');
 
-.. versionadded:: 3.30
-
-    The ``TemplateWrapper::getDefaultEscapeStrategy()`` method was introduced in
-    Twig 3.30.
-
-The wrapper tells which escaping strategy the body of the template was compiled
-with (``false`` when the template is not autoescaped)::
-
-    $strategy = $template->getDefaultEscapeStrategy();
-
-.. caution::
-
-    This describes the template's own source, not its output: ``autoescape``,
-    ``escape``, and anything rendered by a parent, embedded, or included
-    template can use another strategy.
-
 Rendering Templates
 -------------------
 
@@ -596,6 +580,40 @@ The escaping rules are implemented as follows:
   a value as-is even inside a quoted HTML attribute value, where it can close
   the attribute (read :ref:`how to escape it there
   <escape_safe_values_in_attributes>`).
+
+* An extension that renders a template and returns its output should mark that
+  output with the strategy the template was compiled with:
+
+  .. versionadded:: 3.33
+
+      The ``Markup::createForStrategy()`` method was added in Twig 3.33.
+
+  .. versionadded:: 3.30
+
+      The ``TemplateWrapper::getDefaultEscapeStrategy()`` method was added in
+      Twig 3.30.
+
+  .. code-block:: php
+
+        $template = $twig->load('widget.html.twig');
+
+        return \Twig\Markup::createForStrategy($template->render($context), $twig->getCharset(), $template->getDefaultEscapeStrategy());
+
+  ``TemplateWrapper::getDefaultEscapeStrategy()`` returns the strategy the
+  template body was compiled with, or ``false`` when the template is not
+  autoescaped. Wrapping the whole body of a template in an ``autoescape`` tag
+  defines that strategy; parts coming from a parent template, an embedded
+  template, or a nested ``autoescape`` tag can still use another one.
+
+  Such content is safe in a context using that strategy, and escaped in any
+  other one: content escaped for JavaScript is not safe in a CSS context, and
+  content that was not escaped (the ``false`` strategy) is not safe in any
+  context. This is how the ``include()`` function marks its result. Until Twig
+  4.0, printing it in a context using another strategy only triggers a
+  deprecation notice.
+
+  Don't set the ``is_safe`` option on a function returning such content: it
+  takes precedence over the strategy of the returned value.
 
 * Escaping is applied before printing, after any other filter is applied:
 

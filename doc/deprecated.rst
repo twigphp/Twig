@@ -322,6 +322,62 @@ Templates
   deprecated as of Twig 3.28 and will throw in Twig 4.0. These tags have a
   global effect on the template and must be declared at the root of its body.
 
+* Printing content produced under an escaping strategy in a context using
+  another one is deprecated as of Twig 3.33; such content will be escaped in
+  Twig 4.0. This covers content captured with ``{% set %}``, the result of a
+  macro, and the result of the ``include()`` and ``include_only()`` functions.
+  Content escaped for one context is not escaped for another one, so Twig can
+  only print it as is in a context using the strategy it was produced with.
+  Content produced without escaping, by a ``.txt.twig`` template using the
+  ``name`` strategy or under ``{% autoescape false %}`` for instance, is not
+  safe in any autoescaped context.
+
+  To get the Twig 4.0 behavior now, escape the content explicitly for the
+  context it is printed in:
+
+  .. code-block:: twig
+
+    {# a plain text fragment printed in an HTML context #}
+    {{ include('fragment.txt.twig')|escape('html') }}
+
+  To print the content as is, both the producing and the printing side must
+  agree on the strategy.
+
+  On the printing side, declare the context with an ``autoescape`` tag, which
+  Twig cannot infer from the surrounding markup:
+
+  .. code-block:: html+twig
+
+    {# before, in an HTML template: a JavaScript fragment printed in an HTML context #}
+    <script>{{ include('fragment.js.twig') }}</script>
+
+    {# after: the content of the script element is declared as a JavaScript context #}
+    <script>{% autoescape 'js' %}{{ include('fragment.js.twig') }}{% endautoescape %}</script>
+
+  Keep the ``<script>`` tags outside of the ``autoescape`` tag: they are HTML,
+  and a template entirely wrapped in ``{% autoescape 'js' %}`` is considered to
+  be a JavaScript fragment.
+
+  On the producing side, the content carries the strategy of the template that
+  rendered it, so ``fragment.js.twig`` must be produced with ``js``. Wrap its
+  whole body in an ``autoescape`` tag:
+
+  .. code-block:: twig
+
+    {# fragment.js.twig #}
+    {% autoescape 'js' %}var x = {{ value }};{% endautoescape %}
+
+  Setting the ``autoescape`` environment option to ``name`` does it for every
+  template at once, by guessing the strategy from the template name.
+
+  Otherwise, produce the content in the context where it is printed, print it
+  with the ``raw`` filter when you know it is safe there, or mark a value coming
+  from PHP as safe explicitly with
+  ``new \Twig\Markup($content, $charset, ['js'])``.
+
+  The ``block()`` and ``parent()`` functions are not covered: their result stays
+  safe for every strategy.
+
 Macros
 ------
 
