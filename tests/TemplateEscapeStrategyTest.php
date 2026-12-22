@@ -63,7 +63,7 @@ class TemplateEscapeStrategyTest extends TestCase
         $twig = new Environment(new ArrayLoader([
             'index.html.twig' => "{% autoescape 'js' %}{{ value }}{% endautoescape %}",
             'around_a_tag.html.twig' => "{% autoescape 'js' %}{% if value %}{{ value }}{% endif %}{% endautoescape %}",
-            'surrounded_by_text.html.twig' => "<script>\n{% autoescape 'js' %}var x = {{ value }};{% endautoescape %}\n</script>",
+            'surrounded_by_blanks.html.twig' => "\n{% autoescape 'js' %}var x = {{ value }};{% endautoescape %}\n",
             'nested.html.twig' => "{% autoescape 'js' %}{% autoescape 'css' %}{{ value }}{% endautoescape %}{% endautoescape %}",
             'disabled.html.twig' => '{% autoescape false %}{{ value }}{% endautoescape %}',
             'legacy_true.html.twig' => '{% autoescape true %}{{ value }}{% endautoescape %}',
@@ -71,7 +71,7 @@ class TemplateEscapeStrategyTest extends TestCase
 
         $this->assertSame('js', $twig->load('index.html.twig')->getDefaultEscapeStrategy());
         $this->assertSame('js', $twig->load('around_a_tag.html.twig')->getDefaultEscapeStrategy());
-        $this->assertSame('js', $twig->load('surrounded_by_text.html.twig')->getDefaultEscapeStrategy());
+        $this->assertSame('js', $twig->load('surrounded_by_blanks.html.twig')->getDefaultEscapeStrategy());
         $this->assertSame('css', $twig->load('nested.html.twig')->getDefaultEscapeStrategy());
         $this->assertFalse($twig->load('disabled.html.twig')->getDefaultEscapeStrategy());
         $this->assertFalse($twig->load('legacy_true.html.twig')->getDefaultEscapeStrategy());
@@ -80,12 +80,14 @@ class TemplateEscapeStrategyTest extends TestCase
     public function testAnAutoescapeTagCoveringPartOfTheBodyDoesNotChangeTheStrategyOfTheTemplate(): void
     {
         $twig = new Environment(new ArrayLoader([
+            'sibling_text.html.twig' => "<script>\n{% autoescape 'js' %}var x = {{ value }};{% endautoescape %}\n</script>",
             'sibling_print.html.twig' => "{{ value }}{% autoescape 'js' %}{{ value }}{% endautoescape %}",
             'sibling_tag.html.twig' => "{% if value %}{{ value }}{% endif %}{% autoescape 'js' %}{{ value }}{% endautoescape %}",
             'two_tags.html.twig' => "{% autoescape 'js' %}{{ value }}{% endautoescape %}{% autoescape 'css' %}{{ value }}{% endautoescape %}",
             'inside_a_tag.html.twig' => "{% if value %}{% autoescape 'js' %}{{ value }}{% endautoescape %}{% endif %}",
         ]), ['autoescape' => 'name', 'cache' => false]);
 
+        $this->assertSame('html', $twig->load('sibling_text.html.twig')->getDefaultEscapeStrategy());
         $this->assertSame('html', $twig->load('sibling_print.html.twig')->getDefaultEscapeStrategy());
         $this->assertSame('html', $twig->load('sibling_tag.html.twig')->getDefaultEscapeStrategy());
         $this->assertSame('html', $twig->load('two_tags.html.twig')->getDefaultEscapeStrategy());

@@ -60,8 +60,7 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
             if ($env->hasExtension(EscaperExtension::class) && $defaultStrategy = $env->getExtension(EscaperExtension::class)->getDefaultStrategy($node->getTemplateName())) {
                 $this->defaultStrategy = $defaultStrategy;
             }
-            $strategy = self::getBodyStrategy($node->getNode('body'), $this->defaultStrategy);
-            $node->setAttribute('strategy', \is_string($strategy) ? $strategy : false);
+            $node->setAttribute('strategy', self::getBodyStrategy($node->getNode('body'), self::normalizeStrategy($this->defaultStrategy)));
             $this->blocks = [];
             $this->statusStack = $node->hasAttribute('autoescape') ? [$node->getAttribute('autoescape')] : [];
             $this->usesEscaper = false;
@@ -74,9 +73,8 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
         }
 
         if ($node instanceof CaptureNode || $node instanceof MacroNode || ($node instanceof SetNode && $node->getAttribute('safe'))) {
-            // captured content is only proven safe for the strategy it was captured under;
-            // the legacy "{% autoescape true %}" strategy names no escaper, so it proves nothing
-            $node->setAttribute('strategy', \is_string($strategy = $this->needEscaping()) ? $strategy : false);
+            // captured content is only proven safe for the strategy it was captured under
+            $node->setAttribute('strategy', self::normalizeStrategy($this->needEscaping()));
         }
 
         return $node;
@@ -119,25 +117,27 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
      *
      * A body entirely wrapped in an `autoescape` tag is produced with the strategy of
      * that tag, not with the default strategy of the environment.
-     *
-     * @param string|bool $defaultStrategy
-     *
-     * @return string|bool
      */
-    private static function getBodyStrategy(Node $body, $defaultStrategy)
+    private static function getBodyStrategy(Node $body, string|false $strategy): string|false
     {
-        while (true) {
+        do {
             if ($body instanceof AutoEscapeNode) {
-                $defaultStrategy = $body->getAttribute('value');
+                $strategy = self::normalizeStrategy($body->getAttribute('value'));
                 $body = $body->getNode('body');
-
-                continue;
+            } else {
+                $body = self::getOnlyStatement($body);
             }
+        } while ($body);
 
-            if (!$body = self::getOnlyStatement($body)) {
-                return $defaultStrategy;
-            }
-        }
+        return $strategy;
+    }
+
+    /**
+     * The legacy "{% autoescape true %}" strategy names no escaper, so it proves nothing.
+     */
+    private static function normalizeStrategy(mixed $strategy): string|false
+    {
+        return \is_string($strategy) ? $strategy : false;
     }
 
     /**
@@ -152,8 +152,7 @@ final class EscaperNodeVisitor implements NodeVisitorInterface
                 return null;
             }
 
-            // literal text is never escaped, so it belongs to no strategy in particular
-            if ($child instanceof TextNode) {
+            if ($child instanceof TextNode && '' === trim($child->getAttribute('data'))) {
                 continue;
             }
 
