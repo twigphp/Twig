@@ -599,16 +599,21 @@ The escaping rules are implemented as follows:
 
         return \Twig\Markup::createForStrategy($template->render($context), $twig->getCharset(), $template->getDefaultEscapeStrategy());
 
-  ``getDefaultEscapeStrategy()`` returns the strategy the template body was
-  compiled with, or ``false`` when the template is not autoescaped. Wrapping the
-  whole body of a template in an ``autoescape`` tag defines that strategy; parts
-  coming from a parent template, an embedded template, or a nested
-  ``autoescape`` tag can still use another one.
+  ``TemplateWrapper::getDefaultEscapeStrategy()`` returns the strategy the
+  template body was compiled with, or ``false`` when the template is not
+  autoescaped. Wrapping the whole body of a template in an ``autoescape`` tag
+  defines that strategy; parts coming from a parent template, an embedded
+  template, or a nested ``autoescape`` tag can still use another one.
 
   Such content is safe in a context using that strategy, and escaped in any
-  other one: content escaped for JavaScript is not safe in a CSS context. This
-  is how the ``include()`` function marks its result. Until Twig 4.0, printing
-  it in a context using another strategy only triggers a deprecation notice.
+  other one: content escaped for JavaScript is not safe in a CSS context, and
+  content that was not escaped (the ``false`` strategy) is not safe in any
+  context. This is how the ``include()`` function marks its result. Until Twig
+  4.0, printing it in a context using another strategy only triggers a
+  deprecation notice.
+
+  Don't set the ``is_safe`` option on a function returning such content: it
+  takes precedence over the strategy of the returned value.
 
 * Escaping is applied before printing, after any other filter is applied:
 

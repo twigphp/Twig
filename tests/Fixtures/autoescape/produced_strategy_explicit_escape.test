@@ -1,0 +1,12 @@
+--TEST--
+Explicitly escaping content produced under another escaping strategy opts in to escaping it
+--TEMPLATE--
+{% autoescape 'js' %}var x = '{{ include('fragment.html.twig')|e('js') }}';{% endautoescape %}
+--TEMPLATE(fragment.html.twig)--
+{{- '<b>'|raw }}{{ value }}{{ '</b>'|raw -}}
+--DATA--
+return ['value' => '&']
+--CONFIG--
+return ['autoescape' => 'name']
+--EXPECT--
+var x = '\u003Cb\u003E\u0026amp\u003B\u003C\/b\u003E';

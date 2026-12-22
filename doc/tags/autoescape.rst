@@ -50,13 +50,24 @@ under: the result of a :doc:`macro<macro>`, content captured with
 :doc:`include()<../functions/include>` and
 :doc:`include_only()<../functions/include_only>` functions. Printing it in a
 context using another strategy is deprecated, as content escaped for one
-context is not escaped for another one. A macro carries the default strategy of
-the template defining it, not the one in effect where it is called.
+context is not escaped for another one. A macro carries the strategy in effect
+where it is defined, not the one in effect where it is called.
+
+Content produced without escaping, under ``{% autoescape false %}`` for
+instance, is not safe in any autoescaped context. Print it with the
+:doc:`raw<../filters/raw>` filter when you trust it:
+
+.. code-block:: twig
+
+    {{ include('body.txt.twig') }} {# deprecated, escaped in Twig 4.0 #}
+    {{ include('body.txt.twig')|escape }} {# escaped now #}
+    {{ include('body.txt.twig')|raw }} {# printed as is #}
 
 Wrapping the whole body of a template in an ``autoescape`` tag makes that
 strategy the default one of the template, so its rendered content is marked for
-it. Use it to declare the strategy of a fragment when the ``autoescape``
-environment option does not already guess it from the template name:
+it. Any text around the tag, except whitespace, prevents that. Use it to
+declare the strategy of a fragment when the ``autoescape`` environment option
+does not already guess it from the template name:
 
 .. code-block:: twig
 
