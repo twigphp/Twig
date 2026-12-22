@@ -133,8 +133,8 @@ final class SafeAnalysisNodeVisitor implements NodeVisitorInterface
                 $this->setSafe($node, $safe);
             }
         } elseif ($node instanceof MacroReferenceExpression) {
-            // a macro renders its body with the escaping strategy of the template defining it,
-            // so its result carries that strategy and is checked when printed
+            // the result of a macro carries the strategy in effect where the macro is defined,
+            // which is only known when printing it
         } elseif ($node instanceof MethodCallExpression) {
             // legacy macro calls are safe
             $this->setSafe($node, ['all']);

@@ -132,7 +132,6 @@ class MacroNode extends Node
         }
 
         $node = new CaptureNode($this->getNode('body'), $this->getNode('body')->lineno);
-        // the body is captured with the strategy of the template defining the macro
         $node->setAttribute('strategy', $this->getAttribute('strategy'));
 
         $compiler

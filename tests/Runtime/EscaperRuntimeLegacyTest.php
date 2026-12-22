@@ -51,11 +51,4 @@ class EscaperRuntimeLegacyTest extends TestCase
 
         $this->assertSame($markup, (new EscaperRuntime())->escape($markup, 'html', null, true));
     }
-
-    public function testContentProducedForAnUnknownStrategyIsNotDeprecated(): void
-    {
-        $markup = Markup::createForStrategy('<br />', 'UTF-8', 'html');
-
-        $this->assertSame($markup, (new EscaperRuntime())->escape($markup, '1', null, true));
-    }
 }

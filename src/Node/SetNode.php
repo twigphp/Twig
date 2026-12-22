@@ -85,38 +85,27 @@ class SetNode extends Node implements NodeCaptureInterface
                 $compiler->raw(']');
             } else {
                 if ($this->getAttribute('safe')) {
-                    $strategy = $this->getAttribute('strategy');
+                    if (null === $strategy = $this->getAttribute('strategy')) {
+                        [$start, $end] = ['new Markup(', ', $this->env->getCharset())'];
+                    } else {
+                        [$start, $end] = ['Markup::createForStrategy(', ', $this->env->getCharset(), '.var_export($strategy, true).')'];
+                    }
+
                     if ($this->getNode('values') instanceof ConstantExpression) {
                         if ('' === $this->getNode('values')->getAttribute('value')) {
                             $compiler->raw('""');
-                        } elseif (null === $strategy) {
-                            $compiler
-                                ->raw('new Markup(')
-                                ->subcompile($this->getNode('values'))
-                                ->raw(', $this->env->getCharset())')
-                            ;
                         } else {
                             $compiler
-                                ->raw('Markup::createForStrategy(')
+                                ->raw($start)
                                 ->subcompile($this->getNode('values'))
-                                ->raw(', $this->env->getCharset(), ')
-                                ->repr($strategy)
-                                ->raw(')')
+                                ->raw($end)
                             ;
                         }
-                    } elseif (null === $strategy) {
-                        $compiler
-                            ->raw("('' === \$tmp = ")
-                            ->subcompile($this->getNode('values'))
-                            ->raw(") ? '' : new Markup(\$tmp, \$this->env->getCharset())")
-                        ;
                     } else {
                         $compiler
                             ->raw("('' === \$tmp = ")
                             ->subcompile($this->getNode('values'))
-                            ->raw(") ? '' : Markup::createForStrategy(\$tmp, \$this->env->getCharset(), ")
-                            ->repr($strategy)
-                            ->raw(')')
+                            ->raw(") ? '' : ".$start.'$tmp'.$end)
                         ;
                     }
                 } else {

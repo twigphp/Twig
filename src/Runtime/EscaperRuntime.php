@@ -32,7 +32,6 @@ final class EscaperRuntime implements RuntimeExtensionInterface
 
     private const HTML_ATTR_RELAXED_SAFE_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.-_:@[]';
     private const HTML_SPECIAL_CHARS = ['&' => '&amp;', '"' => '&quot;', '\'' => '&#039;', '<' => '&lt;', '>' => '&gt;'];
-    private const BUILT_IN_STRATEGIES = ['html', 'js', 'css', 'html_attr', 'html_attr_relaxed', 'url'];
 
     /** @var array<string, callable(string, string): string> */
     private $escapers = [];
@@ -45,9 +44,6 @@ final class EscaperRuntime implements RuntimeExtensionInterface
 
     /** @var array<string, true> */
     private array $reportedStrategyMismatches = [];
-
-    /** @var array<class-string<Template>, string|false> */
-    private array $templateFiles = [];
 
     public function __construct(
         private $charset = 'UTF-8',
@@ -134,11 +130,8 @@ final class EscaperRuntime implements RuntimeExtensionInterface
             }
 
             if (null !== $producedStrategy = $string->getProducedStrategy()) {
-                // 4.0 cleanup: drop this block, such content is then escaped like any other value;
-                // the legacy "{% autoescape true %}" names no escaper, so there is nothing to warn about
-                if (isset($this->escapers[$strategy]) || \in_array($strategy, self::BUILT_IN_STRATEGIES, true)) {
-                    $this->deprecateStrategyMismatch($producedStrategy, $strategy);
-                }
+                // 4.0 cleanup: drop this block, such content is then escaped like any other value
+                $this->deprecateStrategyMismatch($producedStrategy, $strategy);
 
                 return $string;
             }
@@ -165,7 +158,7 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                 }
 
                 $string = (string) $string;
-            } elseif (\in_array($strategy, self::BUILT_IN_STRATEGIES, true)) {
+            } elseif (\in_array($strategy, ['html', 'js', 'css', 'html_attr', 'html_attr_relaxed', 'url'], true)) {
                 // we return the input as is (which can be of any type)
                 return $string;
             }
@@ -403,47 +396,19 @@ final class EscaperRuntime implements RuntimeExtensionInterface
     {
         // the compiled template that called escape() is two frames up
         $traces = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT, 3);
-        $call = $traces[1] ?? [];
         $template = $traces[2]['object'] ?? null;
 
-        // templates compiled without a cache share the same eval()'d file, so the class tells them apart
-        $source = $template instanceof Template ? $template::class : ($call['file'] ?? '');
+        $message = \sprintf('Printing content produced %s in a "%s" context is deprecated', false === $produced ? 'without escaping' : \sprintf('with the "%s" escaping strategy', $produced), $strategy);
+        if ($template instanceof Template) {
+            $message .= \sprintf(' in "%s" at line %d', $template->getTemplateName(), $template->getTemplateLineForCodeLine($traces[1]['line']));
+        }
 
-        $callSite = $produced."\0".$strategy."\0".$source."\0".($call['line'] ?? '');
-        if (isset($this->reportedStrategyMismatches[$callSite])) {
+        if (isset($this->reportedStrategyMismatches[$message])) {
             return;
         }
-        $this->reportedStrategyMismatches[$callSite] = true;
+        $this->reportedStrategyMismatches[$message] = true;
 
-        $origin = false === $produced ? 'without escaping' : \sprintf('with the "%s" escaping strategy', $produced);
-        $location = $this->guessTemplateLocation($template, $call);
-
-        trigger_deprecation('twig/twig', '3.33', 'Printing content produced %s in a "%s" context is deprecated%s; it will be escaped in 4.0.', $origin, $strategy, $location ? \sprintf(' in "%s" at line %d', ...$location) : '');
-    }
-
-    /**
-     * @param array{file?: string, line?: int} $call
-     *
-     * @return array{string, int}|null The template name and line the call was compiled from
-     */
-    private function guessTemplateLocation(mixed $template, array $call): ?array
-    {
-        if (!$template instanceof Template || !isset($call['file'], $call['line'])) {
-            return null;
-        }
-
-        $this->templateFiles[$template::class] ??= (new \ReflectionObject($template))->getFileName();
-        if ($this->templateFiles[$template::class] !== $call['file']) {
-            return null;
-        }
-
-        foreach ($template->getDebugInfo() as $codeLine => $templateLine) {
-            if ($codeLine <= $call['line']) {
-                return [$template->getTemplateName(), $templateLine];
-            }
-        }
-
-        return null;
+        trigger_deprecation('twig/twig', '3.33', '%s; it will be escaped in 4.0.', $message);
     }
 
     private function convertEncoding(string $string, string $to, string $from)
