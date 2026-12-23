@@ -617,13 +617,17 @@ final class CoreExtension extends AbstractExtension
             return new \DateTime($date, false !== $timezone ? $timezone : $this->getTimezone());
         }
 
-        $asString = (string) $date;
-        if (\is_float($date) && is_finite($date)) {
+        if (\PHP_VERSION_ID >= 80400 && \is_int($date)) {
+            $date = \DateTime::createFromTimestamp($date);
+        } elseif (\is_float($date) && is_finite($date)) {
             $date = new \DateTime('@'.number_format($date, 6, '.', ''));
-        } elseif (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
-            $date = new \DateTime('@'.$date);
         } else {
-            $date = new \DateTime($date);
+            $asString = (string) $date;
+            if (ctype_digit($asString) || ('' !== $asString && '-' === $asString[0] && ctype_digit(substr($asString, 1)))) {
+                $date = new \DateTime('@'.$date);
+            } else {
+                $date = new \DateTime($date);
+            }
         }
 
         if (false !== $timezone) {

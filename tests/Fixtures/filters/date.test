@@ -24,6 +24,9 @@
 {{ date5|date }}
 {{ date5|date('d/m/Y') }}
 
+{{ 0|date('Y-m-d H:i:s.u e', false) }}
+{{ '0'|date('Y-m-d H:i:s.u e', false) }}
+
 {{ date6|date('d/m/Y H:i:s P', 'Europe/Paris') }}
 {{ date6|date('d/m/Y H:i:s P', 'Asia/Hong_Kong') }}
 {{ date6|date('d/m/Y H:i:s P', false) }}
@@ -73,6 +76,9 @@ October 4, 2010 15:45
 
 January 2, 1964 04:04
 02/01/1964
+
+1970-01-01 00:00:00.000000 +00:00
+1970-01-01 00:00:00.000000 +00:00
 
 04/10/2010 19:45:00 +02:00
 05/10/2010 01:45:00 +08:00
