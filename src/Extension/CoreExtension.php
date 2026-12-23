@@ -251,7 +251,7 @@ final class CoreExtension extends AbstractExtension
 
             // encoding
             new TwigFilter('url_encode', [self::class, 'urlencode']),
-            new TwigFilter('json_encode', 'json_encode'),
+            new TwigFilter('json_encode', [self::class, 'jsonEncode']),
             new TwigFilter('convert_encoding', [self::class, 'convertEncoding']),
 
             // string filters
@@ -1474,6 +1474,56 @@ final class CoreExtension extends AbstractExtension
         }
 
         return [];
+    }
+
+    /**
+     * @internal
+     */
+    public static function jsonEncode(mixed $value, int $flags = 0, int $depth = 512): string|false
+    {
+        return json_encode(self::expandTraversables($value, $depth), $flags, $depth);
+    }
+
+    /**
+     * Replaces the traversables that json_encode() would encode without their items.
+     *
+     * @param array<int, true> $parents
+     */
+    private static function expandTraversables(mixed $value, int $depth, array $parents = []): mixed
+    {
+        if ($depth < 1) {
+            return $value;
+        }
+
+        if (\is_array($value)) {
+            $expanded = [];
+            foreach ($value as $k => $v) {
+                if ((\is_array($v) || $v instanceof \Traversable) && $v !== $item = self::expandTraversables($v, $depth - 1, $parents)) {
+                    $expanded[$k] = $item;
+                }
+            }
+
+            return $expanded ? array_replace($value, $expanded) : $value;
+        }
+
+        // Objects with public properties or a custom JSON representation are not lossy
+        if (!$value instanceof \Traversable || $value instanceof \JsonSerializable || get_object_vars($value) || isset($parents[spl_object_id($value)])) {
+            return $value;
+        }
+
+        $parents[spl_object_id($value)] = true;
+        $items = [];
+        foreach ($value as $k => $v) {
+            $v = self::expandTraversables($v, $depth - 1, $parents);
+            if (\is_string($k) || (\is_int($k) && !\array_key_exists($k, $items))) {
+                $items[$k] = $v;
+            } else {
+                $items[] = $v;
+            }
+        }
+
+        // An ArrayObject is always encoded as a JSON object, even when empty
+        return $value instanceof \ArrayObject ? (object) $items : $items;
     }
 
     /**
