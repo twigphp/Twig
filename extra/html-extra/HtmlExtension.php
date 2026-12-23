@@ -246,7 +246,15 @@ final class HtmlExtension extends AbstractExtension
                 // of a Stringable alone, as it is already the value the object asks to render as
                 if ($value instanceof \Traversable && !$value instanceof \JsonSerializable) {
                     // json_encode() would encode the properties of the object, not its items
-                    $value = iterator_to_array($value);
+                    $items = [];
+                    foreach ($value as $k => $v) {
+                        if (\is_int($k) && \array_key_exists($k, $items)) {
+                            $items[] = $v;
+                        } else {
+                            $items[$k] = $v;
+                        }
+                    }
+                    $value = $items;
                 }
 
                 try {

@@ -406,6 +406,11 @@ class HtmlAttrTest extends TestCase
         yield 'data-* true renders "true"' => ['true', 'data-open', true];
         yield 'data-* array is JSON encoded, unescaped' => ['{"theme":"dark"}', 'data-config', ['theme' => 'dark']];
         yield 'data-* traversable is JSON encoded like an array' => ['["a","b"]', 'data-list', new \ArrayIterator(['a', 'b'])];
+        yield 'data-* traversable keeps the items yielded under repeated integer keys' => ['["a","b","c"]', 'data-list', (static function () {
+            yield from ['a', 'b'];
+            yield from ['c'];
+        })()];
+        yield 'JsonSerializable takes precedence over iterable in a data-* attribute' => ['{"from":"jsonSerialize"}', 'data-list', new JsonSerializableTraversableStub()];
         yield 'iterable becomes a space-separated token list' => ['btn btn-primary', 'class', ['btn', 'btn-primary']];
         yield 'style iterable becomes an inline style' => ['color: red; font-size: 16px;', 'style', ['color' => 'red', 'font-size' => '16px']];
         yield 'string-backed enum uses its value' => ['card', 'data-view', StringBackedStub::CARD];
@@ -459,6 +464,19 @@ class StringableJsonSerializableStub implements \Stringable, \JsonSerializable
     public function jsonSerialize(): mixed
     {
         return ['value' => $this->value];
+    }
+}
+
+class JsonSerializableTraversableStub implements \JsonSerializable, \IteratorAggregate
+{
+    public function jsonSerialize(): mixed
+    {
+        return ['from' => 'jsonSerialize'];
+    }
+
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator(['a', 'b']);
     }
 }
 
