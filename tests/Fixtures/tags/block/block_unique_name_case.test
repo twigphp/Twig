@@ -1,0 +1,9 @@
+--TEST--
+"block" tag with names that only differ by their case
+--TEMPLATE--
+{% block title %}{% endblock %}
+{% block Title %}{% endblock %}
+--DATA--
+return []
+--EXCEPTION--
+Twig\Error\SyntaxError: The block 'Title' conflicts with the block 'title' defined line 2, as block names must differ by more than their case in "index.twig" at line 3.
