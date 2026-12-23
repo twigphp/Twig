@@ -1288,10 +1288,16 @@ final class CoreExtension extends AbstractExtension
             $characterMask = self::DEFAULT_TRIM_CHARS;
         }
 
+        $chars = null;
+        if (preg_match('/[\x80-\xFF]/', $characterMask) && preg_match('//u', $characterMask) && preg_match('//u', $string ?? '')) {
+            // trim() works on bytes, which would break characters that share some of them with the mask
+            $chars = '['.preg_replace_callback('/(.)\.\.(.)|./su', static fn ($m) => isset($m[2]) && strcmp($m[1], $m[2]) <= 0 ? preg_quote($m[1], '/').'-'.preg_quote($m[2], '/') : preg_quote($m[0], '/'), $characterMask).']';
+        }
+
         $trimmed = match ($side) {
-            'both' => trim($string ?? '', $characterMask),
-            'left' => ltrim($string ?? '', $characterMask),
-            'right' => rtrim($string ?? '', $characterMask),
+            'both' => null === $chars ? trim($string ?? '', $characterMask) : preg_replace("/^$chars++|(?<!$chars)$chars++$/Du", '', $string ?? ''),
+            'left' => null === $chars ? ltrim($string ?? '', $characterMask) : preg_replace("/^$chars++/u", '', $string ?? ''),
+            'right' => null === $chars ? rtrim($string ?? '', $characterMask) : preg_replace("/(?<!$chars)$chars++$/Du", '', $string ?? ''),
             default => throw new RuntimeError('Trimming side must be "left", "right" or "both".'),
         };
 
