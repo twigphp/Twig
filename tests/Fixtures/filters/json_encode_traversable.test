@@ -1,0 +1,69 @@
+--TEST--
+"json_encode" filter encodes the items of traversables
+--TEMPLATE--
+{{ generator|json_encode|raw }}
+{{ iterator|filter(v => v != 'a')|json_encode|raw }}
+{{ {items: iterator|filter(v => true)}|json_encode|raw }}
+{{ nested|json_encode|raw }}
+{{ {options: empty_object}|json_encode|raw }}
+{{ page|json_encode|raw }}
+{{ serializable|json_encode|raw }}
+{{ cycle|json_encode|raw }}
+{{ {items: iterator}|json_encode(constant('JSON_PRETTY_PRINT'))|raw }}
+{{ [[1]]|json_encode(depth: 1) is same as(false) ? 'too deep' }}
+--DATA--
+$page = new class implements \IteratorAggregate {
+    public int $total = 5;
+
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator(['a']);
+    }
+};
+$serializable = new class implements \IteratorAggregate, \JsonSerializable {
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator(['a']);
+    }
+
+    public function jsonSerialize(): mixed
+    {
+        return ['from' => 'jsonSerialize'];
+    }
+};
+$cycle = new class implements \IteratorAggregate {
+    public function getIterator(): \Traversable
+    {
+        yield 'a';
+        yield $this;
+    }
+};
+
+return [
+    'generator' => (static function () {
+        yield from ['a', 'b'];
+        yield from ['c'];
+    })(),
+    'iterator' => new \ArrayIterator(['a', 'b']),
+    'nested' => new \ArrayIterator(['x' => new \ArrayIterator([1, 2])]),
+    'empty_object' => new \ArrayObject(),
+    'page' => $page,
+    'serializable' => $serializable,
+    'cycle' => $cycle,
+]
+--EXPECT--
+["a","b","c"]
+{"1":"b"}
+{"items":["a","b"]}
+{"x":[1,2]}
+{"options":{}}
+{"total":5}
+{"from":"jsonSerialize"}
+["a",{}]
+{
+    "items": [
+        "a",
+        "b"
+    ]
+}
+too deep

@@ -2,6 +2,7 @@
 
  * Fix `html_attr()` encoding a traversable in a `data-*` attribute as `{}` instead of its items
  * Fix `html_attr()` losing the items of traversables nested in a `data-*` attribute value
+ * Fix the `json_encode` filter encoding traversables as `{}` instead of their items
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
