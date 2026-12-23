@@ -1,0 +1,8 @@
+--TEST--
+A PCRE limit on the empty subject is an execution error, not a syntax error
+--TEMPLATE--
+{{ subject matches '~(*LIMIT_MATCH=1)^$~' }}
+--DATA--
+return ['subject' => '']
+--EXCEPTION--
+Twig\Error\RuntimeError: Regexp "~(*LIMIT_MATCH=1)^$~" passed to "matches" failed: Backtrack limit exhausted in "index.twig" at line 2.

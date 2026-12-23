@@ -1251,24 +1251,32 @@ final class CoreExtension extends AbstractExtension
     }
 
     /**
+     * @param bool $validated Whether the pattern was checked at compile time
+     *
      * @throws RuntimeError When the regular expression cannot be evaluated
      *
      * @internal
      */
-    public static function matches(string $regexp, ?string $str): int
+    public static function matches(string $regexp, ?string $str, bool $validated = false): int
     {
-        set_error_handler(static function ($t, $m) use ($regexp) {
-            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" is not valid', $regexp).substr($m, 12));
-        });
-        try {
-            if (false === $result = preg_match($regexp, $str ?? '')) {
-                throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: %s.', $regexp, preg_last_error_msg()));
+        if ($validated) {
+            $result = preg_match($regexp, $str ?? '');
+        } else {
+            set_error_handler(static function ($t, $m) use ($regexp) {
+                throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" is not valid', $regexp).substr($m, 12));
+            });
+            try {
+                $result = preg_match($regexp, $str ?? '');
+            } finally {
+                restore_error_handler();
             }
-
-            return $result;
-        } finally {
-            restore_error_handler();
         }
+
+        if (false === $result) {
+            throw new RuntimeError(\sprintf('Regexp "%s" passed to "matches" failed: %s.', $regexp, preg_last_error_msg()));
+        }
+
+        return $result;
     }
 
     /**
