@@ -21,6 +21,10 @@
 {{ null|round(-1, 'floor')}}
 {{ null|round }}
 {{ null|round(2, 'ceil') }}
+
+{% set price %}19.99{% endset %}
+{{ price|round }}
+{{ price|round(1, 'floor') }}
 --DATA--
 return []
 --EXPECT--
@@ -44,3 +48,6 @@ return []
 0
 0
 0
+
+20
+19.9
