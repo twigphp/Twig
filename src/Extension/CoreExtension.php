@@ -663,7 +663,8 @@ final class CoreExtension extends AbstractExtension
      */
     public static function round($value, $precision = 0, $method = 'common')
     {
-        $value = (float) $value;
+        // casting an object to float gives 1
+        $value = (float) ($value instanceof Markup ? (string) $value : $value);
 
         if ('common' === $method) {
             return round($value, $precision);
@@ -711,7 +712,10 @@ final class CoreExtension extends AbstractExtension
             $thousandSep = $defaults[2];
         }
 
-        return number_format((float) $number, $decimal, $decimalPoint, $thousandSep);
+        // casting an object to float gives 1
+        $number = (float) ($number instanceof Markup ? (string) $number : $number);
+
+        return number_format($number, $decimal, $decimalPoint, $thousandSep);
     }
 
     /**
