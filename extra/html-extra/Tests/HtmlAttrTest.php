@@ -411,6 +411,8 @@ class HtmlAttrTest extends TestCase
             yield from ['c'];
         })()];
         yield 'JsonSerializable takes precedence over iterable in a data-* attribute' => ['{"from":"jsonSerialize"}', 'data-list', new JsonSerializableTraversableStub()];
+        yield 'data-* expands the traversables nested in arrays and traversables' => ['{"items":["a",["b"]]}', 'data-config', ['items' => new \ArrayIterator(['a', new \ArrayIterator(['b'])])]];
+        yield 'data-* nested empty ArrayObject is a JSON object' => ['{"options":{}}', 'data-config', ['options' => new \ArrayObject()]];
         yield 'data-* empty ArrayObject is a JSON object' => ['{}', 'data-options', new \ArrayObject()];
         yield 'data-* traversable with public properties keeps them' => ['{"total":5}', 'data-page', new TraversableWithPublicPropertyStub()];
         yield 'iterable becomes a space-separated token list' => ['btn btn-primary', 'class', ['btn', 'btn-primary']];
