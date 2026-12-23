@@ -791,6 +791,34 @@ final class CoreExtension extends AbstractExtension
     }
 
     /**
+     * Converts a traversable to an array, keeping its keys unless an integer key is repeated, in which case
+     * integer keys are renumbered like in the "merge" filter so that no item under such a key is lost.
+     */
+    private static function traversableToArray(\Traversable $traversable): array
+    {
+        $result = [];
+        $renumber = false;
+        foreach ($traversable as $key => $value) {
+            if (!\is_int($key)) {
+                $key = array_key_first([$key => null]);
+            }
+
+            if (!$renumber && \is_int($key) && \array_key_exists($key, $result)) {
+                $result = array_merge($result);
+                $renumber = true;
+            }
+
+            if ($renumber && \is_int($key)) {
+                $result[] = $value;
+            } else {
+                $result[$key] = $value;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Slices a variable.
      *
      * @param mixed $item         A variable
@@ -1125,7 +1153,7 @@ final class CoreExtension extends AbstractExtension
     public static function sort(Environment $env, bool $isSandboxed, $array, $arrow = null): array
     {
         if ($array instanceof \Traversable) {
-            $array = iterator_to_array($array);
+            $array = self::traversableToArray($array);
         } elseif (!\is_array($array)) {
             throw new RuntimeError(\sprintf('The "sort" filter expects a sequence or a mapping, got "%s".', get_debug_type($array)));
         }
@@ -1792,6 +1820,10 @@ final class CoreExtension extends AbstractExtension
 
         $size = (int) ceil($size);
 
+        if ($preserveKeys && $items instanceof \Traversable) {
+            $items = self::traversableToArray($items);
+        }
+
         $result = array_chunk(self::toArray($items, $preserveKeys), $size, $preserveKeys);
 
         if (null !== $fill && $result) {
@@ -2183,6 +2215,14 @@ final class CoreExtension extends AbstractExtension
         }
 
         self::checkArrow($isSandboxed, $arrow, 'map', 'filter');
+
+        if ($array instanceof \Traversable) {
+            return self::traversableToArray((static function () use ($array, $arrow) {
+                foreach ($array as $k => $v) {
+                    yield $k => $arrow($v, $k);
+                }
+            })());
+        }
 
         $r = [];
         foreach ($array as $k => $v) {

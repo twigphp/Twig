@@ -5,6 +5,7 @@
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
  * Fix sequence destructuring reading an array by key instead of in order when its keys are not sequential
  * Fix sequence destructuring returning a padded copy of the array instead of the right-hand side value
+ * Fix the `map`, `sort`, and `batch` filters dropping items when a traversable yields repeated integer keys
 
 # 3.32.1 (2026-12-21)
 
