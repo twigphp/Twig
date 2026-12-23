@@ -336,6 +336,7 @@ class __TwigTemplate_%x extends Template
     protected function doGetParent(array \$context): bool|string|Template|TemplateWrapper
     {
         \$macros = \$this->macros;
+        \$blocks = null;
         // line 2
         return \$this->load(((true) ? ("foo") : ("foo")), 2);
     }
@@ -370,7 +371,7 @@ class __TwigTemplate_%x extends Template
      */
     public function getDebugInfo(): array
     {
-        return array (  51 => 2,  49 => 4,  42 => 2,);
+        return array (  52 => 2,  50 => 4,  43 => 2,);
     }
 
     public function getSourceContext(): Source
