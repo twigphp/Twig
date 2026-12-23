@@ -2331,6 +2331,11 @@ final class CoreExtension extends AbstractExtension
         $fakeFunction = new TwigFunction('attribute', static fn ($variable, $attribute, $arguments = null) => null);
         $args = (new CallableArgumentsExtractor($fakeNode, $fakeFunction))->extractArguments($args);
 
+        // the arguments are needed at compile time, so a spread cannot provide them
+        if (!isset($args[1])) {
+            throw new SyntaxError('Value for argument "attribute" is required for function "attribute".', $line, $fakeNode->getSourceContext());
+        }
+
         /*
         Deprecation to uncomment sometimes during the lifetime of the 4.x branch
         $src = $parser->getStream()->getSourceContext();
