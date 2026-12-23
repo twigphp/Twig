@@ -220,6 +220,14 @@ class EscaperRuntimeTest extends TestCase
         }
     }
 
+    public function testJavascriptEscapingUrl(): void
+    {
+        $this->assertSame(
+            'https\u003A\/\/example.org\/item\u002D1\u003Fq\u003Da\u002520b\u0026lang\u003Den',
+            (new EscaperRuntime())->escape('https://example.org/item-1?q=a%20b&lang=en', 'js')
+        );
+    }
+
     public function testJavascriptEscapingConvertsSpecialCharsWithInternalEncoding(): void
     {
         $previousInternalEncoding = mb_internal_encoding();
