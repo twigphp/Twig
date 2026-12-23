@@ -411,6 +411,8 @@ class HtmlAttrTest extends TestCase
             yield from ['c'];
         })()];
         yield 'JsonSerializable takes precedence over iterable in a data-* attribute' => ['{"from":"jsonSerialize"}', 'data-list', new JsonSerializableTraversableStub()];
+        yield 'data-* empty ArrayObject is a JSON object' => ['{}', 'data-options', new \ArrayObject()];
+        yield 'data-* traversable with public properties keeps them' => ['{"total":5}', 'data-page', new TraversableWithPublicPropertyStub()];
         yield 'iterable becomes a space-separated token list' => ['btn btn-primary', 'class', ['btn', 'btn-primary']];
         yield 'style iterable becomes an inline style' => ['color: red; font-size: 16px;', 'style', ['color' => 'red', 'font-size' => '16px']];
         yield 'string-backed enum uses its value' => ['card', 'data-view', StringBackedStub::CARD];
@@ -473,6 +475,16 @@ class JsonSerializableTraversableStub implements \JsonSerializable, \IteratorAgg
     {
         return ['from' => 'jsonSerialize'];
     }
+
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator(['a', 'b']);
+    }
+}
+
+class TraversableWithPublicPropertyStub implements \IteratorAggregate
+{
+    public int $total = 5;
 
     public function getIterator(): \Traversable
     {
