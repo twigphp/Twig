@@ -41,7 +41,8 @@ class EscaperRuntimeTest extends TestCase
 
     protected $htmlAttrSpecialChars = [
         '\'' => '&#x27;',
-        /* Characters beyond ASCII value 255 to unicode escape */
+        /* Multi-byte characters */
+        "\u{0080}" => '&#x0080;',
         'Ā' => '&#x0100;',
         '😀' => '&#x1F600;',
         /* Immune chars excluded */
@@ -60,6 +61,8 @@ class EscaperRuntimeTest extends TestCase
         "\r" => '&#x0D;',
         "\n" => '&#x0A;',
         "\t" => '&#x09;',
+        "\x1F" => '&#xFFFD;',
+        "\x7F" => '&#xFFFD;',
         "\0" => '&#xFFFD;', // should use Unicode replacement char
         /* Encode chars as named entities where possible */
         '<' => '&lt;',
