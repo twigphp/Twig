@@ -1347,6 +1347,6 @@ Twig can be extended. If you want to create your own extensions, read the
 .. _`Twig pack`:                            https://marketplace.visualstudio.com/items?itemName=bajdzis.vscode-twig-pack
 .. _`Modern Twig`:                          https://marketplace.visualstudio.com/items?itemName=Stanislav.vscode-twig
 .. _`Twig CS Fixer`:                        https://github.com/VincentLanglet/Twig-CS-Fixer
-.. _`Twig Language Server`:                 https://github.com/kaermorchen/twig-language-server/tree/master/packages/language-server
+.. _`Twig Language Server`:                 https://github.com/kaermorchen/twig-language-server
 .. _`Twiggy`:                               https://marketplace.visualstudio.com/items?itemName=moetelo.twiggy
 .. _`PHP spaceship operator documentation`: https://www.php.net/manual/en/language.operators.comparison.php
