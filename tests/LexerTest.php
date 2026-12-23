@@ -572,6 +572,42 @@ bar
     }
 
     /**
+     * @dataProvider getSyntaxesWithOverlappingOpeningDelimiters
+     */
+    #[DataProvider('getSyntaxesWithOverlappingOpeningDelimiters')]
+    public function testOverlappingOpeningDelimiters(array $options, string $template): void
+    {
+        $lexer = new Lexer(new Environment(new ArrayLoader()), $options);
+        $stream = $lexer->tokenize(new Source($template, 'index'));
+        $stream->expect(Token::TEXT_TYPE, 'a');
+        $stream->expect(Token::TEXT_TYPE, 'b');
+        $stream->expect(Token::VAR_START_TYPE);
+        $stream->expect(Token::NAME_TYPE, 'variable');
+        $stream->expect(Token::VAR_END_TYPE);
+        $stream->expect(Token::BLOCK_START_TYPE);
+        $stream->expect(Token::NAME_TYPE, 'block');
+        $stream->expect(Token::BLOCK_END_TYPE);
+
+        $this->assertTrue($stream->isEOF());
+    }
+
+    public static function getSyntaxesWithOverlappingOpeningDelimiters(): iterable
+    {
+        yield 'Ruby erb' => [
+            ['tag_comment' => ['<%#', '%>'], 'tag_block' => ['<%', '%>'], 'tag_variable' => ['<%=', '%>']],
+            'a<%# comment %>b<%= variable %><% block %>',
+        ];
+        yield 'SGML' => [
+            ['tag_comment' => ['<!--#', '-->'], 'tag_block' => ['<!--', '-->'], 'tag_variable' => ['${', '}']],
+            'a<!--# comment -->b${ variable }<!-- block -->',
+        ];
+        yield 'Smarty like' => [
+            ['tag_comment' => ['{*', '*}'], 'tag_block' => ['{', '}'], 'tag_variable' => ['{$', '}']],
+            'a{* comment *}b{$ variable }{ block }',
+        ];
+    }
+
+    /**
      * @dataProvider getTemplateForErrorsAtTheEndOfTheStream
      */
     #[DataProvider('getTemplateForErrorsAtTheEndOfTheStream')]
