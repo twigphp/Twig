@@ -244,6 +244,19 @@ final class HtmlExtension extends AbstractExtension
             if (!$value instanceof AttributeValueInterface && !$value instanceof \Stringable && null !== $value && !\is_scalar($value)) {
                 // ... encode non-null non-scalars as JSON, but leave the string representation
                 // of a Stringable alone, as it is already the value the object asks to render as
+                if ($value instanceof \Traversable && !$value instanceof \JsonSerializable && !$value instanceof \ArrayObject && !get_object_vars($value)) {
+                    // json_encode() would lose the items of the object
+                    $items = [];
+                    foreach ($value as $k => $v) {
+                        if (\is_int($k) && \array_key_exists($k, $items)) {
+                            $items[] = $v;
+                        } else {
+                            $items[$k] = $v;
+                        }
+                    }
+                    $value = $items;
+                }
+
                 try {
                     $value = json_encode($value, \JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
