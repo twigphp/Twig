@@ -21,11 +21,11 @@ class StartsWithBinary extends AbstractBinary implements ReturnBoolInterface
         $left = $compiler->getVarName();
         $right = $compiler->getVarName();
         $compiler
-            ->raw(\sprintf('(is_string($%s = ', $left))
+            ->raw(\sprintf('((is_string($%s = ', $left))
             ->subcompile($this->getNode('left'))
-            ->raw(\sprintf(') && is_string($%s = ', $right))
+            ->raw(\sprintf(') || $%s instanceof Markup) && (is_string($%s = ', $left, $right))
             ->subcompile($this->getNode('right'))
-            ->raw(\sprintf(') && str_starts_with($%1$s, $%2$s))', $left, $right))
+            ->raw(\sprintf(') || $%2$s instanceof Markup) && str_starts_with($%1$s, $%2$s))', $left, $right))
         ;
     }
 

@@ -12,6 +12,13 @@ with 'f' ? 'OK' : 'KO' }}
 {{ '' starts with false ? 'OK' : 'KO' }}
 {{ 'a' starts with false ? 'OK' : 'KO' }}
 {{ false starts with '' ? 'OK' : 'KO' }}
+{% set markup %}foo{% endset %}
+{% set part %}f{% endset %}
+{{ markup starts with 'f' ? 'OK' : 'KO' }}
+{{ 'foo' starts with part ? 'OK' : 'KO' }}
+{{ markup starts with part ? 'OK' : 'KO' }}
+{{ markup starts with 'oo' ? 'OK' : 'KO' }}
+{{ markup starts with false ? 'OK' : 'KO' }}
 --DATA--
 return []
 --EXPECT--
@@ -23,5 +30,10 @@ OK
 OK
 KO
 KO
+KO
+KO
+OK
+OK
+OK
 KO
 KO

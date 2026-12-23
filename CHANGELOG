@@ -1,5 +1,6 @@
 # 3.32.2 (2026-XX-XX)
 
+ * Fix the `starts with` and `ends with` operators always returning `false` for `Twig\Markup` operands, like the variables set by a capturing `set` tag
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
