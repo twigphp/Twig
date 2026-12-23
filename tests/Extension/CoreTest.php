@@ -38,6 +38,26 @@ class CoreTest extends TestCase
 {
     use ExpectDeprecationTrait;
 
+    public function testSplitIntoFixedSizeChunks(): void
+    {
+        $this->assertSame(['DE89', '3704', '00'], CoreExtension::split('UTF-8', 'DE89370400', '', 4));
+        $this->assertSame(["A\0", 'BC'], CoreExtension::split('UTF-8', "A\0BC", '', 2));
+        $this->assertSame([''], CoreExtension::split('UTF-8', '', '', 4));
+        $this->assertSame(['AB'], CoreExtension::split('UTF-8', 'AB', '', 4));
+        $this->assertSame(['AB', 'Cé', 'D'], CoreExtension::split('UTF-8', 'ABCéD', '', 2));
+        $this->assertSame(['A😀', '東京', 'Z'], CoreExtension::split('UTF-8', 'A😀東京Z', '', 2));
+    }
+
+    public function testSplitPreservesInvalidUtf8Handling(): void
+    {
+        if (!\extension_loaded('mbstring')) {
+            $this->markTestSkipped('Requires mbstring.');
+        }
+
+        $value = "A\xFFBC";
+        $this->assertSame([mb_substr($value, 0, 2, 'UTF-8'), 'BC'], CoreExtension::split('UTF-8', $value, '', 2));
+    }
+
     /**
      * @dataProvider provideCycleCases
      */
