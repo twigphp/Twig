@@ -1,5 +1,7 @@
 # 3.32.2 (2026-XX-XX)
 
+ * Fix the `??` operator returning the default value when a function returns an empty value other than `null`, like `0` or `false`
+ * Fix the `defined` test returning the result of a function instead of `true`
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
