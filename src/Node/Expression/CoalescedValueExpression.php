@@ -12,6 +12,8 @@
 namespace Twig\Node\Expression;
 
 use Twig\Compiler;
+use Twig\Node\Expression\Test\DefinedTest;
+use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Expression\Variable\LocalVariable;
 
 /**
@@ -23,6 +25,23 @@ final class CoalescedValueExpression extends AbstractExpression
     public function __construct(private LocalVariable $variable, int $lineno, ?AbstractExpression $value = null)
     {
         parent::__construct(null === $value ? [] : ['value' => $value], [], $lineno);
+    }
+
+    /**
+     * Reads the parent of an attribute once, for its "defined" test and for its value.
+     */
+    public static function shareParent(DefinedTest $test, AbstractExpression $value): void
+    {
+        // a variable is cheap to read
+        if (GetAttrExpression::class !== $value::class || $value->getNode('node') instanceof ContextVariable) {
+            return;
+        }
+
+        $tested = $test->getNode('node');
+        $lineno = $value->getTemplateLine();
+        $variable = new LocalVariable(null, $lineno);
+        $tested->setNode('node', new self($variable, $lineno, $tested->getNode('node')));
+        $value->setNode('node', new self($variable, $lineno));
     }
 
     public function compile(Compiler $compiler): void

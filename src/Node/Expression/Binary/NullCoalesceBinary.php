@@ -38,6 +38,7 @@ final class NullCoalesceBinary extends AbstractBinary implements OperatorEscapeI
         $leftLine = $left->getTemplateLine();
         $test = new DefinedTest(clone $left, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $leftLine);
         $left->setAttribute('always_defined', true);
+        CoalescedValueExpression::shareParent($test, $left);
 
         $value = $left;
         if (GetAttrExpression::class === $left::class) {
