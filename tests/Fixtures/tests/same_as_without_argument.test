@@ -1,0 +1,7 @@
+--TEST--
+"same as" test without an argument
+--TEMPLATE--
+
+{{ 4 is same as() ? 'ok' : 'ko' }}
+--EXCEPTION--
+Twig\Error\SyntaxError: An argument is required for test "same as" in "index.twig" at line 3.

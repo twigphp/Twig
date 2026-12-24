@@ -1,0 +1,26 @@
+--TEST--
+"default" filter with a named argument
+--TEMPLATE--
+{{ definedVar|default(default: 'default') }}
+{{ emptyVar|default(default: 'default') }}
+{{ undefinedVar|default(default: 'default') }}
+{{ nested.definedVar|default(default: 'default') }}
+{{ nested.undefinedVar|default(default: 'default') }}
+{{ ''|default(default: 'default') }}
+{{ undefinedVar|default(default = 'default') }}
+--DATA--
+return [
+    'definedVar' => 'defined',
+    'emptyVar' => '',
+    'nested' => ['definedVar' => 'defined'],
+]
+--CONFIG--
+return ['strict_variables' => true]
+--EXPECT--
+defined
+default
+default
+defined
+default
+default
+default

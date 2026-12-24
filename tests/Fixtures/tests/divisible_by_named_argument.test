@@ -1,0 +1,7 @@
+--TEST--
+"divisible by" test does not support named arguments
+--TEMPLATE--
+
+{{ 4 is divisible by(num: 2) ? 'ok' : 'ko' }}
+--EXCEPTION--
+Twig\Error\SyntaxError: Named arguments are not supported for test "divisible by" in "index.twig" at line 3.

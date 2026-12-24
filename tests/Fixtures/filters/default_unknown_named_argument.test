@@ -1,0 +1,7 @@
+--TEST--
+"default" filter with an unknown named argument
+--TEMPLATE--
+
+{{ undefinedVar|default(foo: 'default') }}
+--EXCEPTION--
+Twig\Error\SyntaxError: Unknown argument "foo" for filter "default(default)" in "index.twig" at line 3.

@@ -1,0 +1,7 @@
+--TEST--
+"divisible by" test without an argument
+--TEMPLATE--
+
+{{ 4 is divisible by() ? 'ok' : 'ko' }}
+--EXCEPTION--
+Twig\Error\SyntaxError: An argument is required for test "divisible by" in "index.twig" at line 3.
