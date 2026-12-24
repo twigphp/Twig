@@ -13,10 +13,12 @@ namespace Twig\Node\Expression;
 
 use Twig\Attribute\FirstClassTwigCallableReady;
 use Twig\Compiler;
+use Twig\Error\SyntaxError;
 use Twig\Node\CoercesChildrenToStringInterface;
 use Twig\Node\NameDeprecation;
 use Twig\Node\Node;
 use Twig\TwigTest;
+use Twig\Util\CallableArgumentsExtractor;
 
 class TestExpression extends CallExpression implements ReturnBoolInterface, CoercesChildrenToStringInterface
 {
@@ -70,6 +72,25 @@ class TestExpression extends CallExpression implements ReturnBoolInterface, Coer
         }
 
         $this->compileCallable($compiler);
+    }
+
+    /**
+     * Returns the arguments of a test that is compiled by its node class, by position.
+     *
+     * @return array<Node>
+     *
+     * @internal
+     */
+    protected function extractArguments(Compiler $compiler): array
+    {
+        $test = $this->hasAttribute('twig_callable') ? $this->getAttribute('twig_callable') : $compiler->getEnvironment()->getTest($this->getAttribute('name'));
+
+        $arguments = (new CallableArgumentsExtractor($this, $test))->extractArguments($this->getNode('arguments'));
+        if (!$arguments) {
+            throw new SyntaxError(\sprintf('An argument is required for test "%s".', $this->getAttribute('name')), $this->getTemplateLine(), $this->getSourceContext());
+        }
+
+        return $arguments;
     }
 
     public function getStringCoercedChildNames(): array
