@@ -1,0 +1,52 @@
+--TEST--
+The "??" operator and the "default" filter evaluate the parent of an attribute once
+--TEMPLATE--
+{{ entry.image.first.title ?? 'KO' }} {{ entry.reads }}
+{{ entry.image.first.title|default('KO') }} {{ entry.reads }}
+{{ entry.image.first().title ?? 'KO' }} {{ entry.reads }}
+{{ entry.image.first().title|default('KO') }} {{ entry.reads }}
+{{ entry?.image?.first().title ?? 'KO' }} {{ entry.reads }}
+{{ entry.image.first.missing ?? 'OK' }} {{ entry.reads }}
+{{ entry.image.first.missing|default('OK') }} {{ entry.reads }}
+{{ entry.image.first.empty ?? 'KO' }} {{ entry.reads }}
+{{ entry.image.first.empty|default('OK') }} {{ entry.reads }}
+{{ [entry]|map(e => (e.image.first.title ?? 'KO'))|join }} {{ entry.reads }}
+{{ missing?.image.title ?? 'OK' }}
+{{ missing?.image.title|default('OK') }}
+--DATA--
+return ['entry' => new class {
+    private int $reads = 0;
+
+    public function getReads(): int
+    {
+        $reads = $this->reads;
+        $this->reads = 0;
+
+        return $reads;
+    }
+
+    public function getImage(): self
+    {
+        return $this;
+    }
+
+    public function first(): array
+    {
+        ++$this->reads;
+
+        return ['title' => '<OK>', 'empty' => ''];
+    }
+}]
+--EXPECT--
+&lt;OK&gt; 1
+&lt;OK&gt; 1
+&lt;OK&gt; 1
+&lt;OK&gt; 1
+&lt;OK&gt; 1
+OK 1
+OK 1
+ 1
+OK 1
+&lt;OK&gt; 1
+OK
+OK
