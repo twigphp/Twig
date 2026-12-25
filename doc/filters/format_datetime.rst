@@ -69,6 +69,16 @@ For greater flexibility, you can even define your own pattern
 When no pattern, date format or time format is provided, Twig uses the
 :ref:`application default pattern <intl-date-format-defaults>`, if any.
 
+.. versionadded:: 3.33
+
+    The ``pattern`` argument supports ICU skeletons prefixed with ``::``.
+    A skeleton specifies which date and time fields to include. ICU chooses
+    their order and punctuation for the locale.
+
+.. code-block:: twig
+
+    {{ '2026-12-22 13:37:00'|format_datetime(pattern: '::yMMMMdHm', locale: 'en_US') }}
+
 Locale
 ------
 
@@ -173,7 +183,7 @@ Arguments
 * ``locale``: The locale code as defined in `RFC 5646`_
 * ``dateFormat``: The date format
 * ``timeFormat``: The time format
-* ``pattern``: A date time pattern
+* ``pattern``: A date time pattern or an ICU skeleton prefixed with ``::``
 * ``timezone``: The date timezone name
 * ``calendar``: The calendar
 
