@@ -470,6 +470,101 @@ class IntlExtensionTest extends TestCase
         $this->assertSame('1.50', (new IntlExtension(null, $proto))->formatNumber(1.5, ['fraction_digit' => 2]));
     }
 
+    public function testFormatDateTimeSkeleton(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+        $date = new \DateTimeImmutable('2026-12-22T13:37:00+00:00');
+        $pattern = (new \IntlDatePatternGenerator('en_US'))->getBestPattern('yMMMMdHm');
+        $formatter = new \IntlDateFormatter('en_US', \IntlDateFormatter::MEDIUM, \IntlDateFormatter::MEDIUM, 'UTC', \IntlDateFormatter::GREGORIAN, $pattern);
+
+        $this->assertSame($formatter->format($date), $ext->formatDateTime($env, $date, pattern: '::yMMMMdHm', timezone: 'UTC', locale: 'en_US'));
+    }
+
+    public function testDateSkeletonUsesTheFormatterLocale(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+        $proto = new \IntlDateFormatter('de', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'UTC', pattern: '::yMMMMd');
+        $extWithProto = new IntlExtension($proto);
+        $date = new \DateTimeImmutable('2026-12-22T13:37:00+00:00');
+        $default = \Locale::getDefault();
+
+        try {
+            \Locale::setDefault('en_US');
+            $this->assertSame('December 22, 2026', $ext->formatDate($env, $date, pattern: '::yMMMMd', timezone: 'UTC'));
+            $this->assertSame('22. Dezember 2026', $extWithProto->formatDateTime($env, $date, pattern: '::yMMMMd', timezone: 'UTC'));
+            $this->assertSame($proto->format($date), $extWithProto->formatDateTime($env, $date, timezone: 'UTC'));
+            $this->assertSame('December 22, 2026', $extWithProto->formatDateTime($env, $date, pattern: '::yMMMMd', timezone: 'UTC', locale: ''));
+
+            \Locale::setDefault('es');
+            $this->assertSame('22 de diciembre de 2026', $ext->formatDate($env, $date, pattern: '::yMMMMd', timezone: 'UTC'));
+            $this->assertSame('22 de diciembre de 2026', $extWithProto->formatDateTime($env, $date, pattern: '::yMMMMd', timezone: 'UTC', locale: ''));
+        } finally {
+            \Locale::setDefault($default);
+        }
+    }
+
+    #[DataProvider('provideInvalidDateSkeletons')]
+    public function testInvalidDateSkeletonThrows(string $pattern, string $message): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage($message);
+
+        $env = new Environment(new ArrayLoader());
+        (new IntlExtension())->formatDate($env, '2026-12-22', pattern: $pattern, timezone: 'UTC', locale: 'en_US');
+    }
+
+    public static function provideInvalidDateSkeletons(): iterable
+    {
+        yield 'empty' => ['::', 'The ICU date skeleton must not be empty.'];
+        yield 'blank' => [':: ', 'Unable to resolve the ICU date skeleton " ".'];
+        yield 'unknown fields' => ['::foo', 'Unable to resolve the ICU date skeleton "foo".'];
+        yield 'invalid UTF-8' => ["::\xff", 'Unable to resolve the ICU date skeleton'];
+    }
+
+    public function testInvalidDateSkeletonThrowsWithIntlExceptions(): void
+    {
+        $useExceptions = ini_set('intl.use_exceptions', '1');
+
+        try {
+            (new IntlExtension())->formatDate(new Environment(new ArrayLoader()), '2026-12-22', pattern: "::\xff", timezone: 'UTC', locale: 'en_US');
+            $this->fail('A RuntimeError should have been thrown.');
+        } catch (RuntimeError $e) {
+            $this->assertInstanceOf(\IntlException::class, $e->getPrevious());
+        } finally {
+            ini_set('intl.use_exceptions', $useExceptions);
+        }
+    }
+
+    public function testDateSkeletonIgnoresRelativeStyles(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $date = new \DateTimeImmutable('2026-12-22T13:37:00+00:00');
+        $proto = new \IntlDateFormatter('en_US', \IntlDateFormatter::RELATIVE_SHORT, \IntlDateFormatter::NONE, 'UTC');
+
+        $this->assertSame('December', (new IntlExtension())->formatDateTime($env, $date, 'relative_short', pattern: '::MMMM', timezone: 'UTC', locale: 'en_US'));
+        $this->assertSame('December', (new IntlExtension($proto))->formatDateTime($env, $date, pattern: '::MMMM', timezone: 'UTC'));
+    }
+
+    public function testDateSkeletonUsesTheFormatterCalendar(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+        $date = new \DateTimeImmutable('2026-12-22T13:37:00+00:00');
+        $locale = 'ja_JP@calendar=japanese';
+
+        $gregorian = $ext->formatDate($env, $date, pattern: '::yMMMMd', timezone: 'UTC', calendar: 'gregorian', locale: $locale);
+        $pattern = (new \IntlDatePatternGenerator('ja_JP@calendar=gregorian'))->getBestPattern('yMMMMd');
+        $this->assertSame((new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'UTC', \IntlDateFormatter::GREGORIAN, $pattern))->format($date), $gregorian);
+        $this->assertStringContainsString('2026', $gregorian);
+
+        $japanese = $ext->formatDate($env, $date, pattern: '::yMMMMd', timezone: 'UTC', calendar: 'traditional', locale: $locale);
+        $pattern = (new \IntlDatePatternGenerator($locale))->getBestPattern('yMMMMd');
+        $this->assertSame((new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'UTC', \IntlDateFormatter::TRADITIONAL, $pattern))->format($date), $japanese);
+        $this->assertStringNotContainsString('2026', $japanese);
+    }
+
     public function testDateFormatterCacheIsBounded(): void
     {
         $ext = new IntlExtension();

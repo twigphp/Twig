@@ -1,4 +1,4 @@
-# 3.32.2 (2026-XX-XX)
+# 3.33.0 (2026-XX-XX)
 
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
@@ -9,6 +9,7 @@
  * Fix sequence destructuring returning a padded copy of the array instead of the right-hand side value
  * Fix `Profile::__unserialize()` calling `__toString()` on objects found in place of the template, name or type
  * Fix compiled template cache collisions between sandboxed environments that use the same extension classes with different settings
+ * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
 
 # 3.32.1 (2026-12-21)
 
