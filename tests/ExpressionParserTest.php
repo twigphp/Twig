@@ -161,6 +161,30 @@ class ExpressionParserTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider getSpreadInSpecialCallTests
+     */
+    #[DataProvider('getSpreadInSpecialCallTests')]
+    public function testSpreadInSpecialCallIsASyntaxError(string $template, string $message): void
+    {
+        $env = new Environment(new ArrayLoader(), ['cache' => false, 'autoescape' => false]);
+        $parser = new Parser($env);
+
+        $this->expectException(SyntaxError::class);
+        $this->expectExceptionMessage($message);
+        $parser->parse($env->tokenize(new Source($template, 'index')));
+    }
+
+    public static function getSpreadInSpecialCallTests()
+    {
+        return [
+            ['{{ name|default(...["guest"]) }}', 'The spread operator cannot be used in the "default" filter in "index" at line 1.'],
+            ['{{ 4 is same as(...[4]) }}', 'The spread operator cannot be used in the "same as" test in "index" at line 1.'],
+            ['{{ 4 is divisible by(...[2]) }}', 'The spread operator cannot be used in the "divisible by" test in "index" at line 1.'],
+            ['{{ block(...["title"]) }}', 'The spread operator cannot be used in the "block" function in "index" at line 1.'],
+        ];
+    }
+
     public static function getTestsForSequence()
     {
         return [

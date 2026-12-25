@@ -11,8 +11,14 @@
 
 namespace Twig\Node\Expression\Test;
 
+use Twig\Attribute\FirstClassTwigCallableReady;
 use Twig\Compiler;
+use Twig\Error\SyntaxError;
+use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Expression\TestExpression;
+use Twig\Node\Expression\Unary\SpreadUnary;
+use Twig\Node\Node;
+use Twig\TwigTest;
 
 /**
  * Checks if a variable is divisible by a number.
@@ -23,6 +29,19 @@ use Twig\Node\Expression\TestExpression;
  */
 class DivisiblebyTest extends TestExpression
 {
+    /**
+     * @param AbstractExpression $node
+     */
+    #[FirstClassTwigCallableReady]
+    public function __construct(Node $node, string|TwigTest $test, ?Node $arguments, int $lineno)
+    {
+        if (null !== $arguments && $arguments->hasNode('0') && $arguments->getNode('0') instanceof SpreadUnary) {
+            throw new SyntaxError('The spread operator cannot be used in the "divisible by" test.', $lineno);
+        }
+
+        parent::__construct($node, $test, $arguments, $lineno);
+    }
+
     public function compile(Compiler $compiler): void
     {
         $compiler
