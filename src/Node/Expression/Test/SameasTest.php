@@ -53,7 +53,7 @@ class SameasTest extends TestExpression
 
     public function getStringCoercedChildNames(): array
     {
-        // '===' is strict, no coercion
+        // `===` is strict, no coercion
         return [];
     }
 }
