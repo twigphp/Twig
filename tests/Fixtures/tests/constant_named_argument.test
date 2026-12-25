@@ -1,0 +1,7 @@
+--TEST--
+"constant" test does not support named arguments
+--TEMPLATE--
+
+{{ 8 is constant('E_NOTICE', object: object) ? 'ok' : 'ko' }}
+--EXCEPTION--
+Twig\Error\SyntaxError: Named arguments are not supported for test "constant" in "index.twig" at line 3.

@@ -25,13 +25,14 @@ use Twig\TwigCallableInterface;
  */
 final class CallableArgumentsExtractor
 {
-    private ReflectionCallable $rc;
+    private ?ReflectionCallable $rc;
 
     public function __construct(
         private Node $node,
         private TwigCallableInterface $twigCallable,
     ) {
-        $this->rc = new ReflectionCallable($twigCallable);
+        // a callable compiled by a node class might not have a PHP callable
+        $this->rc = $twigCallable->getCallable() ? new ReflectionCallable($twigCallable) : null;
     }
 
     /**
@@ -55,7 +56,7 @@ final class CallableArgumentsExtractor
 
         if (!$named && !$this->twigCallable->isVariadic()) {
             $min = $this->twigCallable->getMinimalNumberOfRequiredArguments();
-            if (\count($extractedArguments) < $this->rc->getReflector()->getNumberOfRequiredParameters() - $min) {
+            if ($this->rc && \count($extractedArguments) < $this->rc->getReflector()->getNumberOfRequiredParameters() - $min) {
                 $argName = $this->toSnakeCase($this->rc->getReflector()->getParameters()[$min + \count($extractedArguments)]->getName());
 
                 throw new SyntaxError(\sprintf('Value for argument "%s" is required for %s "%s".', $argName, $this->twigCallable->getType(), $this->twigCallable->getName()), $this->node->getTemplateLine(), $this->node->getSourceContext());
@@ -66,10 +67,10 @@ final class CallableArgumentsExtractor
 
         if (!$callable = $this->twigCallable->getCallable()) {
             if ($named) {
-                throw new SyntaxError(\sprintf('Named arguments are not supported for %s "%s".', $this->twigCallable->getType(), $this->twigCallable->getName()));
+                throw new SyntaxError(\sprintf('Named arguments are not supported for %s "%s".', $this->twigCallable->getType(), $this->twigCallable->getName()), $this->node->getTemplateLine(), $this->node->getSourceContext());
             }
 
-            throw new SyntaxError(\sprintf('Arbitrary positional arguments are not supported for %s "%s".', $this->twigCallable->getType(), $this->twigCallable->getName()));
+            throw new SyntaxError(\sprintf('Arbitrary positional arguments are not supported for %s "%s".', $this->twigCallable->getType(), $this->twigCallable->getName()), $this->node->getTemplateLine(), $this->node->getSourceContext());
         }
 
         [$callableParameters, $isPhpVariadic] = $this->getCallableParameters();

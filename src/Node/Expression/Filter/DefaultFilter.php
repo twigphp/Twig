@@ -25,6 +25,7 @@ use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
 use Twig\TwigFilter;
 use Twig\TwigTest;
+use Twig\Util\CallableArgumentsExtractor;
 
 /**
  * Returns the value or the default value when it is undefined or empty.
@@ -47,15 +48,23 @@ class DefaultFilter extends FilterExpression
 
         if ($filter instanceof TwigFilter) {
             $name = $filter->getName();
-            $default = new FilterExpression($node, $filter, $arguments, $node->getTemplateLine());
+            $twigFilter = $filter;
         } else {
             $name = $filter->getAttribute('value');
-            $default = new FilterExpression($node, new TwigFilter('default', [CoreExtension::class, 'default']), $arguments, $node->getTemplateLine());
+            $twigFilter = new TwigFilter('default', [CoreExtension::class, 'default']);
         }
+        $default = new FilterExpression($node, $twigFilter, $arguments, $node->getTemplateLine());
 
         if ('default' === $name && ($node instanceof ContextVariable || $node instanceof GetAttrExpression)) {
             $test = new DefinedTest(clone $node, new TwigTest('defined', null, ['always_allowed_in_sandbox' => true]), new EmptyNode(), $node->getTemplateLine());
-            $false = \count($arguments) ? clone $arguments->getNode('0') : new ConstantExpression('', $node->getTemplateLine());
+            if (!\count($arguments)) {
+                $false = new ConstantExpression('', $node->getTemplateLine());
+            } elseif ($arguments->hasNode('0')) {
+                $false = clone $arguments->getNode('0');
+            } else {
+                // named argument
+                $false = clone (new CallableArgumentsExtractor($default, $twigFilter))->extractArguments($arguments)[0];
+            }
 
             $node = new ConditionalTernary($test, $default, $false, $node->getTemplateLine());
         } else {
