@@ -87,6 +87,7 @@ use Twig\Node\Expression\Test\SameAsTrueTest;
 use Twig\Node\Expression\Unary\NegUnary;
 use Twig\Node\Expression\Unary\NotUnary;
 use Twig\Node\Expression\Unary\PosUnary;
+use Twig\Node\Expression\Unary\SpreadUnary;
 use Twig\Node\Node;
 use Twig\NodeVisitor\CorrectnessNodeVisitor;
 use Twig\Parser;
@@ -2319,6 +2320,12 @@ final class CoreExtension extends AbstractExtension
     {
         $fakeFunction = new TwigFunction('block', static fn ($name, $template = null) => null);
         $args = (new CallableArgumentsExtractor($fakeNode, $fakeFunction))->extractArguments($args);
+
+        foreach ($args as $arg) {
+            if ($arg instanceof SpreadUnary) {
+                throw new SyntaxError('The spread operator cannot be used in the "block" function.', $line, $parser->getStream()->getSourceContext());
+            }
+        }
 
         return new BlockReferenceExpression($args[0], $args[1] ?? null, $line);
     }
