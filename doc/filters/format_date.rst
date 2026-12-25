@@ -11,6 +11,16 @@ When no format or pattern is provided, Twig uses the
 The :ref:`application default pattern <intl-date-format-defaults>` is not used
 for date-only formatting.
 
+.. versionadded:: 3.33
+
+    Pass an ICU skeleton prefixed with ``::`` as the ``pattern`` to let the
+    locale determine how the requested date fields are displayed.
+
+.. code-block:: twig
+
+    {# 22 de diciembre de 2026 #}
+    {{ '2026-12-22'|format_date(pattern: '::yMMMMd', locale: 'es') }}
+
 .. note::
 
     The ``format_date`` filter is part of the ``IntlExtension`` which is not
@@ -38,7 +48,7 @@ Arguments
 
 * ``locale``: The locale code as defined in `RFC 5646`_
 * ``dateFormat``: The date format
-* ``pattern``: A date pattern
+* ``pattern``: A date pattern or an ICU skeleton prefixed with ``::``
 * ``timezone``: The date timezone
 * ``calendar``: The calendar
 

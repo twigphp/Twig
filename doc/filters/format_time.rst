@@ -11,6 +11,16 @@ When no format or pattern is provided, Twig uses the
 The :ref:`application default pattern <intl-date-format-defaults>` is not used
 for time-only formatting.
 
+.. versionadded:: 3.33
+
+    Pass an ICU skeleton prefixed with ``::`` as the ``pattern`` to let the
+    locale determine how the requested time fields are displayed.
+
+.. code-block:: twig
+
+    {# 13:37 #}
+    {{ '2026-12-22 13:37:00'|format_time(pattern: '::Hm', locale: 'en_US') }}
+
 .. note::
 
     The ``format_time`` filter is part of the ``IntlExtension`` which is not
@@ -38,7 +48,7 @@ Arguments
 
 * ``locale``: The locale code as defined in `RFC 5646`_
 * ``timeFormat``: The time format
-* ``pattern``: A time pattern
+* ``pattern``: A time pattern or an ICU skeleton prefixed with ``::``
 * ``timezone``: The date timezone
 * ``calendar``: The calendar
 
