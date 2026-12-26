@@ -189,10 +189,12 @@ what the template source writes explicitly. An allowed filter, function, test,
 or tag can use the objects it receives in any way PHP allows: iteration calls
 ``getIterator()``, ``Iterator``, or ``Countable`` methods, ``cycle`` calls
 ``offsetGet()`` on ``ArrayAccess`` objects, ``json_encode`` calls
-``jsonSerialize()`` and, like ``url_encode``, exposes public properties,
-``min`` and ``max`` compare objects by their properties, and your own filters
-and functions do whatever their code does. Only allow operations that are safe
-for the objects you pass, or pass arrays and scalars instead.
+``jsonSerialize()`` and, like ``url_encode``, exposes public properties, and
+your own filters and functions do whatever their code does. The comparison
+operators (always allowed), ``min``, ``max``, and ``sort`` compare objects by
+their properties, even private ones, and can call ``__toString()`` on objects
+held in these properties without checking the policy. Only allow operations that
+are safe for the objects you pass, or pass arrays and scalars instead.
 
 **Objects must behave consistently.** Before an operation converts the
 elements of an iterable to strings (like ``join``), the sandbox iterates it to
