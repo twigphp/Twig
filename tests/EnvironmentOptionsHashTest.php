@@ -293,6 +293,73 @@ class EnvironmentOptionsHashTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider provideTemplatesUsingConfigurableCallables
+     */
+    #[DataProvider('provideTemplatesUsingConfigurableCallables')]
+    public function testSameClassExtensionCallableParametersArePartOfTheSandboxedTemplateClass(string $template): void
+    {
+        $cache = $this->createCacheDirectory();
+        $loader = new ArrayLoader(['index' => $template]);
+        $value = new class {
+            public function __toString(): string
+            {
+                return 'secret';
+            }
+        };
+
+        try {
+            $integer = $this->createSandboxedEnvironment($loader, $cache, ['configurable'], ['configurable'], false, ['configurable']);
+            $integer->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (?int $value) => $value));
+            $string = $this->createSandboxedEnvironment($loader, $cache, ['configurable'], ['configurable'], false, ['configurable']);
+            $string->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (string $value) => $value));
+
+            $this->assertNotSame($integer->getTemplateClass('index'), $string->getTemplateClass('index'));
+            $this->assertSame('1', $integer->render('index', ['value' => 1]));
+
+            $this->expectException(SecurityNotAllowedMethodError::class);
+            $string->render('index', ['value' => $value]);
+        } finally {
+            FilesystemHelper::removeDir($cache);
+        }
+    }
+
+    public static function provideTemplatesUsingConfigurableCallables(): iterable
+    {
+        yield 'function' => ['{{ configurable(value) }}'];
+        yield 'filter' => ['{{ value|configurable }}'];
+        yield 'test' => ['{{ value is configurable ? 1 : 0 }}'];
+    }
+
+    public function testSameClassExtensionSafetyIsPartOfTheSandboxedTemplateClass(): void
+    {
+        $cache = $this->createCacheDirectory();
+        $loader = new ArrayLoader(['index' => '{{ configurable("<b>") }}']);
+
+        try {
+            $safe = $this->createSandboxedEnvironment($loader, $cache, ['escape'], ['configurable'], 'html');
+            $safe->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (string $value) => $value, ['is_safe' => ['html']]));
+            $unsafe = $this->createSandboxedEnvironment($loader, $cache, ['escape'], ['configurable'], 'html');
+            $unsafe->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (string $value) => $value));
+
+            $this->assertSame('<b>', $safe->render('index'));
+            $this->assertSame('&lt;b&gt;', $unsafe->render('index'));
+        } finally {
+            FilesystemHelper::removeDir($cache);
+        }
+    }
+
+    public function testSameClassExtensionCallablesDoNotChangeTheTemplateClassWithoutSandbox(): void
+    {
+        $loader = new ArrayLoader(['index' => '{{ configurable(1) }}']);
+        $integer = new Environment($loader);
+        $integer->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (?int $value) => $value));
+        $string = new Environment($loader);
+        $string->addExtension(new EnvironmentOptionsHashConfigurableExtension(static fn (string $value) => $value));
+
+        $this->assertSame($integer->getTemplateClass('index'), $string->getTemplateClass('index'));
+    }
+
     public function testUnrelatedCallableIdentityDoesNotChangeTheTemplateClass(): void
     {
         $cache = $this->createCacheDirectory();
@@ -504,9 +571,9 @@ class EnvironmentOptionsHashTest extends TestCase
         return $cache;
     }
 
-    private function createSandboxedEnvironment(ArrayLoader $loader, string $cache, array $filters = [], array $functions = [], string|bool $autoescape = false): Environment
+    private function createSandboxedEnvironment(ArrayLoader $loader, string $cache, array $filters = [], array $functions = [], string|bool $autoescape = false, array $tests = []): Environment
     {
-        $policy = new SecurityPolicy([], $filters, [], [], $functions);
+        $policy = new SecurityPolicy([], $filters, [], [], $functions, $tests);
         $policy->setStrict(true);
 
         $twig = new Environment($loader, ['cache' => $cache, 'autoescape' => $autoescape]);
@@ -556,6 +623,28 @@ final class EnvironmentOptionsHashCallables
     public static function upper(string $value): string
     {
         return strtoupper($value);
+    }
+}
+
+final class EnvironmentOptionsHashConfigurableExtension extends AbstractExtension
+{
+    public function __construct(private \Closure $callable, private array $options = [])
+    {
+    }
+
+    public function getFilters(): array
+    {
+        return [new TwigFilter('configurable', $this->callable, $this->options)];
+    }
+
+    public function getFunctions(): array
+    {
+        return [new TwigFunction('configurable', $this->callable, $this->options)];
+    }
+
+    public function getTests(): array
+    {
+        return [new TwigTest('configurable', $this->callable)];
     }
 }
 
