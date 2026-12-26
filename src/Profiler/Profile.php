@@ -189,6 +189,11 @@ final class Profile implements \IteratorAggregate, \Serializable
      */
     public function __unserialize(array $data): void
     {
+        // an object assigned to a string property would have its __toString() method called
+        if (!\is_string($data[0] ?? null) || !\is_string($data[1] ?? null) || !\is_string($data[2] ?? null)) {
+            throw new \BadMethodCallException('Cannot unserialize '.self::class);
+        }
+
         [$this->template, $this->name, $this->type, $this->starts, $this->ends, $this->profiles] = $data;
     }
 }
