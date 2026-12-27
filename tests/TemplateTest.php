@@ -274,6 +274,31 @@ class TemplateTest extends TestCase
         $this->assertFalse($dynamic->hasFixedParent());
     }
 
+    public function testGetAttributeCachesALimitedNumberOfNames(): void
+    {
+        $twig = new Environment(new ArrayLoader());
+        $source = (new TemplateForTest($twig))->getSourceContext();
+        $object = new TemplateManyAttributesObject();
+
+        CoreExtension::getAttribute($twig, $source, $object, str_repeat('a', 257));
+        for ($i = 0; $i < 1100; ++$i) {
+            $this->assertNull(CoreExtension::getAttribute($twig, $source, $object, 'missing'.$i));
+        }
+
+        $caches = (new \ReflectionMethod(CoreExtension::class, 'getAttribute'))->getStaticVariables();
+        foreach (['propertyCheckers', 'constants'] as $cache) {
+            $this->assertCount(1000, $caches[$cache][TemplateManyAttributesObject::class]);
+            $this->assertArrayNotHasKey(str_repeat('a', 257), $caches[$cache][TemplateManyAttributesObject::class]);
+        }
+
+        foreach (['property', 'CONSTANT', 'method'] as $name) {
+            $this->assertSame($name, CoreExtension::getAttribute($twig, $source, $object, $name));
+            $this->assertTrue(CoreExtension::getAttribute($twig, $source, $object, $name, [], 'any', true));
+        }
+        $this->assertFalse(CoreExtension::getAttribute($twig, $source, $object, 'uninitialized', [], 'any', true));
+        $this->assertFalse(CoreExtension::getAttribute($twig, $source, $object, 'missing1099', [], 'any', true));
+    }
+
     public function testGetAttributeOnArrayWithConfusableKey(): void
     {
         $twig = new Environment(new ArrayLoader());
@@ -944,6 +969,19 @@ class TemplateForTest extends Template
 
     public function block_name($context, array $blocks = []): void
     {
+    }
+}
+
+final class TemplateManyAttributesObject
+{
+    public const CONSTANT = 'CONSTANT';
+
+    public string $property = 'property';
+    public string $uninitialized;
+
+    public function getMethod(): string
+    {
+        return 'method';
     }
 }
 

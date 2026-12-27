@@ -25,6 +25,7 @@ class FilesystemLoader implements LoaderInterface
     public const MAIN_NAMESPACE = '__main__';
 
     private const MAX_CACHED_KEYS = 10000;
+    private const MAX_CACHED_NAME_LENGTH = 1024;
 
     /**
      * @var array<string, list<string>>
@@ -162,7 +163,7 @@ class FilesystemLoader implements LoaderInterface
             $path = substr($path, $len);
         }
 
-        if (\count($this->cacheKeyCache) < self::MAX_CACHED_KEYS) {
+        if (\count($this->cacheKeyCache) < self::MAX_CACHED_KEYS && \strlen($name) <= self::MAX_CACHED_NAME_LENGTH) {
             $this->cacheKeyCache[$name] = $path;
         }
 
@@ -226,13 +227,7 @@ class FilesystemLoader implements LoaderInterface
         }
 
         if (!isset($this->paths[$namespace])) {
-            $this->errorCache[$originalName] = \sprintf('There are no registered paths for namespace "%s".', $namespace);
-
-            if (!$throw) {
-                return null;
-            }
-
-            throw new LoaderError($this->errorCache[$originalName]);
+            return $this->handleNotFound($originalName, \sprintf('There are no registered paths for namespace "%s".', $namespace), $throw);
         }
 
         foreach ($this->paths[$namespace] as $path) {
@@ -249,13 +244,23 @@ class FilesystemLoader implements LoaderInterface
             }
         }
 
-        $this->errorCache[$originalName] = \sprintf('Unable to find template "%s" (looked into: %s).', $originalName, implode(', ', $this->paths[$namespace]));
+        return $this->handleNotFound($originalName, \sprintf('Unable to find template "%s" (looked into: %s).', $originalName, implode(', ', $this->paths[$namespace])), $throw);
+    }
 
-        if (!$throw) {
-            return null;
+    /**
+     * @return null
+     */
+    private function handleNotFound(string $name, string $error, bool $throw)
+    {
+        if (\count($this->errorCache) < self::MAX_CACHED_KEYS && \strlen($name) <= self::MAX_CACHED_NAME_LENGTH) {
+            $this->errorCache[$name] = $error;
         }
 
-        throw new LoaderError($this->errorCache[$originalName]);
+        if ($throw) {
+            throw new LoaderError($error);
+        }
+
+        return null;
     }
 
     private function normalizeName(string $name): string

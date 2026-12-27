@@ -134,4 +134,32 @@ class ChainTest extends TestCase
 
         $this->assertTrue($loader->exists('foo'));
     }
+
+    public function testExistsStopsCachingNewNamesWhenFull(): void
+    {
+        $limit = 10000;
+        $loader = $this->createMock(LoaderInterface::class);
+        $loader->expects($this->exactly($limit + 2))->method('exists')->willReturn(false);
+        $chain = new ChainLoader([$loader]);
+
+        for ($i = 0; $i < $limit; ++$i) {
+            $chain->exists('template-'.$i.'.html');
+        }
+
+        $this->assertFalse($chain->exists('uncached.html'));
+        $this->assertFalse($chain->exists('uncached.html'));
+        $this->assertFalse($chain->exists('template-0.html'));
+    }
+
+    public function testExistsDoesNotCacheLongNames(): void
+    {
+        $loader = $this->createMock(LoaderInterface::class);
+        $loader->expects($this->exactly(3))->method('exists')->willReturn(true);
+        $chain = new ChainLoader([$loader]);
+
+        foreach ([str_repeat('a', 1024), str_repeat('a', 1025)] as $name) {
+            $this->assertTrue($chain->exists($name));
+            $this->assertTrue($chain->exists($name));
+        }
+    }
 }
