@@ -563,18 +563,24 @@ The escaping rules are implemented as follows:
 
         {{ var|upper }} {# is equivalent to {{ var|upper|escape }} #}
 
-* The ``raw`` filter should only be used at the end of the filter chain:
+* The ``raw`` filter marks the value as safe for every context. In Twig 4, the
+  marking is sticky: the value stays safe when it is assigned, passed to an
+  included template or a macro, or passed through filters that preserve safe
+  values, such as ``trim`` (with its default character mask) and ``default``.
+  Filters that build a new string drop the marking, so apply ``raw`` after them:
 
   .. code-block:: twig
+
+        {{ var|raw|trim }} {# won't be escaped #}
 
         {{ var|raw|upper }} {# will be escaped #}
 
         {{ var|upper|raw }} {# won't be escaped #}
 
-* Automatic escaping is not applied if the last filter in the chain is marked
-  safe for the current context (e.g. ``html`` or ``js``). ``escape`` and
-  ``escape('html')`` are marked safe for HTML, ``escape('js')`` is marked
-  safe for JavaScript, ``raw`` is marked safe for everything.
+* Automatic escaping is not applied if the value is marked safe for the
+  current context (e.g. ``html`` or ``js``). ``escape`` and ``escape('html')``
+  are marked safe for HTML, ``escape('js')`` is marked safe for JavaScript,
+  ``raw`` is marked safe for everything.
 
   .. code-block:: twig
 
