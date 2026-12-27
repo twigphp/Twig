@@ -12,6 +12,7 @@
 namespace Twig\Extension;
 
 use Twig\Environment;
+use Twig\Markup;
 use Twig\Template;
 use Twig\TemplateWrapper;
 use Twig\TwigFunction;
@@ -20,16 +21,8 @@ final class DebugExtension extends AbstractExtension
 {
     public function getFunctions(): array
     {
-        // dump is safe if var_dump is overridden by xdebug
-        $isDumpOutputHtmlSafe = \extension_loaded('xdebug')
-            // Xdebug overloads var_dump in develop mode when html_errors is enabled
-            && str_contains(\ini_get('xdebug.mode'), 'develop')
-            && (false === \ini_get('html_errors') || \ini_get('html_errors'))
-            || 'cli' === \PHP_SAPI
-        ;
-
         return [
-            new TwigFunction('dump', [self::class, 'dump'], ['is_safe' => $isDumpOutputHtmlSafe ? ['html'] : [], 'needs_context' => true, 'needs_environment' => true, 'is_variadic' => true]),
+            new TwigFunction('dump', [self::class, 'dump'], ['needs_context' => true, 'needs_environment' => true, 'is_variadic' => true]),
         ];
     }
 
@@ -57,6 +50,13 @@ final class DebugExtension extends AbstractExtension
             var_dump(...$vars);
         }
 
-        return ob_get_clean();
+        $dump = ob_get_clean();
+
+        // Xdebug overrides var_dump() in develop mode and returns HTML when html_errors is enabled
+        if (\extension_loaded('xdebug') && \in_array('develop', xdebug_info('mode'), true) && filter_var(\ini_get('html_errors'), \FILTER_VALIDATE_BOOLEAN)) {
+            return new Markup($dump, $env->getCharset(), ['html']);
+        }
+
+        return $dump;
     }
 }
