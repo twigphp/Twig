@@ -1,0 +1,31 @@
+--TEST--
+"??" operator used as an operand of the boolean operators
+--DEPRECATION--
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 2.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 3.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 4.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 5.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 6.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 7.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 8.
+Since twig/twig 3.15: As the "??" infix operator will change its precedence in the next major version, add explicit parentheses to avoid behavior change in "index.twig" at line 9.
+--TEMPLATE--
+{{ nope ?? true and false ? 'KO' : 'OK' }}
+{{ true and nope ?? true ? 'OK' : 'KO' }}
+{{ nope ?? false or true ? 'OK' : 'KO' }}
+{{ false or nope ?? true ? 'OK' : 'KO' }}
+{{ nope ?? false xor true ? 'OK' : 'KO' }}
+{{ false xor nope ?? true ? 'OK' : 'KO' }}
+{{ not nope ?? false ? 'OK' : 'KO' }}
+{{ not nope ?? true and true ? 'KO' : 'OK' }}
+--DATA--
+return []
+--EXPECT--
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK

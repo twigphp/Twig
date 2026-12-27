@@ -24,6 +24,7 @@ use Twig\Node\BlockReferenceNode;
 use Twig\Node\BodyNode;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\AbstractExpression;
+use Twig\Node\Expression\Test\TrueTest;
 use Twig\Node\Expression\Variable\AssignMacroVariable;
 use Twig\Node\Expression\Variable\MacroVariable;
 use Twig\Node\MacroNode;
@@ -726,6 +727,9 @@ class Parser
 
         foreach ($precedenceChanges[$expressionParser] as $ep) {
             foreach ($expr as $node) {
+                if ($node instanceof TrueTest) {
+                    $node = $node->getNode('node');
+                }
                 /** @var AbstractExpression $node */
                 if (isset($this->expressionRefs[$node]) && $ep === $this->expressionRefs[$node] && !$node->hasExplicitParentheses()) {
                     $change = $ep->getPrecedenceChange();
