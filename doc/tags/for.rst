@@ -254,6 +254,21 @@ Variable              Description
     ``loop.revindex``, and ``loop.revindex0`` variables are not available and a
     ``RuntimeException`` is thrown if you try to use them.
 
+.. caution::
+
+    Some iterators return the same object for all their items, and only change
+    its content, like ``\DirectoryIterator`` or ``\PDOStatement`` with the
+    ``\PDO::FETCH_INTO`` mode. Don't use ``loop.last``, ``loop.next``, or
+    ``loop.previous`` with them:
+
+    * ``loop.last`` and ``loop.next`` read the next item, so the loop variable
+      contains the next item in the rest of the loop body;
+
+    * ``loop.previous`` returns the current item.
+
+    Use an iterator that returns a new object for each item instead, like
+    ``\FilesystemIterator``.
+
 The ``loop.parent`` variable gives access to the context enclosing the ``for``
 loop. It is not limited to nested loops: it exposes the whole context as it was
 before the loop started, which covers two common needs.
