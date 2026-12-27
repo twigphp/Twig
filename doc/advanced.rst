@@ -760,6 +760,12 @@ method::
     the HTTP request). If you do so, don't forget to reset the cache between
     requests by calling ``Environment::resetGlobals()``.
 
+    ``Environment::resetGlobals()`` keeps the values that were set by
+    ``Environment::addGlobal()`` before Twig loaded its first template. So don't
+    use ``addGlobal()`` for values that depend on the request. Pass them to the
+    templates, or return them from the ``getGlobals()`` method of an extension:
+    Twig calls this method again after a reset.
+
 Functions
 ~~~~~~~~~
 
