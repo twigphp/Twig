@@ -1,0 +1,18 @@
+---------------------------------------------------------------------------
+
+by nicolas-grekas at 2026-12-26T15:40:05Z
+
+are there more cases like this one?
+
+---------------------------------------------------------------------------
+
+by Chocapikk at 2026-12-26T15:48:20Z
+
+In Twig, no. I checked every class that defines `__unserialize()`, `__wakeup()` or `__destruct()` by putting an object with `__toString()` in each slot and watching whether it was called, and `Profile` is the only one.
+
+In the Symfony repositories I found two more with the same method:
+
+- `RateLimiter\Policy\CalendarAlignedWindow`, slots `s`, `e` and `a` (only `i` is checked): symfony/symfony#70275
+- `Symfony\UX\Icons\Icon`, the `$innerSvg` slot: symfony/ux#4571
+
+On symfony/symfony 6.4.53, 7.4.27 and 8.2.2 nothing else came out. The check guesses the shape of the data from the method body, so it can miss a case.
