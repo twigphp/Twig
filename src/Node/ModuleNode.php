@@ -148,6 +148,8 @@ final class ModuleNode extends Node implements CoercesChildrenToStringInterface
         if (!$parent instanceof ConstantExpression) {
             // a dynamic parent can call macros, directly or from an arrow function
             $compiler->write("\$macros = \$this->macros;\n");
+            // arrow functions capture the blocks, but looking them up can need the parent, which is not known yet
+            $compiler->write("\$blocks = null;\n");
         }
 
         $compiler

@@ -43,7 +43,7 @@ class ArrowFunctionExpression extends AbstractExpression
             ->addDebugInfo($this)
             ->raw('function (')
             ->subcompile($this->getNode('names'))
-            ->raw(') use ($context, $macros) { ')
+            ->raw(') use ($context, $macros, $blocks) { ')
         ;
         foreach ($this->getNode('names') as $name) {
             $compiler
