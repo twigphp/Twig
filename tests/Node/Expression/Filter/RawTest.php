@@ -41,7 +41,7 @@ class RawTest extends NodeTestCase
         $node = new RawFilter(new ConstantExpression('foo', 12));
 
         return [
-            [$node, '(is_scalar($tmp = "foo") ? new Markup($tmp, $this->env->getCharset()) : $tmp)'],
+            [$node, '(is_string($tmp = "foo") ? new Markup($tmp, $this->env->getCharset()) : $tmp)'],
         ];
     }
 }

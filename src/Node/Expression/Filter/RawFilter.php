@@ -31,7 +31,7 @@ class RawFilter extends FilterExpression
     public function compile(Compiler $compiler): void
     {
         $compiler
-            ->raw('(is_scalar($tmp = ')
+            ->raw('(is_string($tmp = ')
             ->subcompile($this->getNode('node'))
             ->raw(') ? new Markup($tmp, $this->env->getCharset()) : $tmp)')
         ;
