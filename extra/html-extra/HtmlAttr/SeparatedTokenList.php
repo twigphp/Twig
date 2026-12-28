@@ -16,13 +16,13 @@ use Twig\Error\RuntimeError;
 /**
  * @author Matthias Pigulla <mp@webfactory.de>
  */
-final class SeparatedTokenList implements AttributeValueInterface, MergeableInterface
+final class SeparatedTokenList implements AttributeValueInterface, MergeableInterface, \IteratorAggregate
 {
     private readonly array $value;
 
     public function __construct(mixed $value, private readonly string $separator = ' ')
     {
-        if (is_iterable($value)) {
+        if (!$value instanceof AttributeValueInterface && is_iterable($value)) {
             $this->value = [...$value];
         } elseif (\is_scalar($value)) {
             $this->value = [$value];
@@ -37,7 +37,7 @@ final class SeparatedTokenList implements AttributeValueInterface, MergeableInte
             return new self([...$previous->value, ...$this->value], $this->separator);
         }
 
-        if (is_iterable($previous)) {
+        if (!$previous instanceof AttributeValueInterface && is_iterable($previous)) {
             return new self([...$previous, ...$this->value], $this->separator);
         }
 
@@ -46,11 +46,16 @@ final class SeparatedTokenList implements AttributeValueInterface, MergeableInte
 
     public function appendFrom(mixed $newValue): mixed
     {
-        if (!is_iterable($newValue)) {
+        if ($newValue instanceof AttributeValueInterface || !is_iterable($newValue)) {
             throw new RuntimeError('Only iterable values can be appended to SeparatedTokenList.');
         }
 
         return new self([...$this->value, ...$newValue], $this->separator);
+    }
+
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator($this->value);
     }
 
     public function getValue(): ?string

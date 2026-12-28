@@ -14,10 +14,14 @@ namespace Twig\Extra\Html\Tests;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
+use Twig\Extension\SandboxExtension;
 use Twig\Extra\Html\HtmlAttr\AttributeValueInterface;
+use Twig\Extra\Html\HtmlAttr\InlineStyle;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\HtmlExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\Sandbox\SecurityNotAllowedMethodError;
+use Twig\Sandbox\SecurityPolicy;
 
 class HtmlAttrTest extends TestCase
 {
@@ -361,6 +365,35 @@ class HtmlAttrTest extends TestCase
             new Environment(new ArrayLoader()),
             ['data-bad' => [\INF]]  // INF cannot be JSON-encoded
         );
+    }
+
+    /**
+     * @dataProvider attributeValueClassProvider
+     */
+    public function testSandboxChecksTheObjectsInAttributeValues(string $class): void
+    {
+        $object = new class {
+            public function __toString(): string
+            {
+                return 'blue';
+            }
+        };
+        $twig = new Environment(new ArrayLoader(['index' => '{{ html_attr({title: value}) }}']));
+        $twig->addExtension(new HtmlExtension());
+        $twig->addExtension(new SandboxExtension($policy = new SecurityPolicy([], [], [], [], ['html_attr']), true));
+
+        $policy->setAllowedMethods([$object::class => ['__toString']]);
+        self::assertStringContainsString('blue', $twig->render('index', ['value' => new $class(['color' => $object])]));
+
+        $policy->setAllowedMethods([]);
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $twig->render('index', ['value' => new $class(['color' => $object])]);
+    }
+
+    public static function attributeValueClassProvider(): iterable
+    {
+        yield [InlineStyle::class];
+        yield [SeparatedTokenList::class];
     }
 
     public function testNonStringableObjectAsAttributeValueThrowsRuntimeError(): void

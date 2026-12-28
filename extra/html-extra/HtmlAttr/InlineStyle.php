@@ -16,13 +16,13 @@ use Twig\Error\RuntimeError;
 /**
  * @author Matthias Pigulla <mp@webfactory.de>
  */
-final class InlineStyle implements MergeableInterface, AttributeValueInterface
+final class InlineStyle implements MergeableInterface, AttributeValueInterface, \IteratorAggregate
 {
     private readonly array $value;
 
     public function __construct(mixed $value)
     {
-        if (!is_iterable($value)) {
+        if ($value instanceof AttributeValueInterface || !is_iterable($value)) {
             throw new RuntimeError('InlineStyle can only be created from iterable values.');
         }
 
@@ -35,7 +35,7 @@ final class InlineStyle implements MergeableInterface, AttributeValueInterface
             return new self([...$previous->value, ...$this->value]);
         }
 
-        if (is_iterable($previous)) {
+        if (!$previous instanceof AttributeValueInterface && is_iterable($previous)) {
             return new self([...$previous, ...$this->value]);
         }
 
@@ -44,11 +44,16 @@ final class InlineStyle implements MergeableInterface, AttributeValueInterface
 
     public function appendFrom(mixed $newValue): mixed
     {
-        if (!is_iterable($newValue)) {
+        if ($newValue instanceof AttributeValueInterface || !is_iterable($newValue)) {
             throw new RuntimeError('Only iterable values can be appended to InlineStyle.');
         }
 
         return new self([...$this->value, ...$newValue]);
+    }
+
+    public function getIterator(): \Traversable
+    {
+        return new \ArrayIterator($this->value);
     }
 
     public function getValue(): ?string

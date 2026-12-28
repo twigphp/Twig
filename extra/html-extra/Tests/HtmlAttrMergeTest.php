@@ -13,7 +13,9 @@ namespace Twig\Extra\Html\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Twig\Error\RuntimeError;
+use Twig\Extra\Html\HtmlAttr\InlineStyle;
 use Twig\Extra\Html\HtmlAttr\MergeableInterface;
+use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\HtmlExtension;
 
 class HtmlAttrMergeTest extends TestCase
@@ -178,6 +180,24 @@ class HtmlAttrMergeTest extends TestCase
                 ['value' => new \stdClass()],
             ],
         ];
+    }
+
+    /**
+     * @dataProvider incompatibleAttributeValueProvider
+     */
+    public function testIncompatibleAttributeValuesMergeThrowsException(MergeableInterface $previous, MergeableInterface $value): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('can only be merged with');
+
+        HtmlExtension::htmlAttrMerge(['name' => $previous], ['name' => $value]);
+    }
+
+    public static function incompatibleAttributeValueProvider(): iterable
+    {
+        yield 'different separators' => [new SeparatedTokenList(['a'], ', '), new SeparatedTokenList(['b'], ' ')];
+        yield 'style into a list' => [new SeparatedTokenList(['a']), new InlineStyle(['color' => 'red'])];
+        yield 'list into a style' => [new InlineStyle(['color' => 'red']), new SeparatedTokenList(['a'])];
     }
 
     public function testIncompatibleValuesMergeThrowsException(): void
