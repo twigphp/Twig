@@ -20,6 +20,7 @@ namespace Twig\Tests\Profiler;
  * file that was distributed with this source code.
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Profiler\Profile;
 
@@ -138,6 +139,37 @@ class ProfileTest extends TestCase
         $this->assertFalse(ProfileTestProbe::$wakeupCalled, 'Magic unserialize methods must not be called on arbitrary classes');
     }
 
+    /**
+     * @dataProvider provideStringSlots
+     */
+    #[DataProvider('provideStringSlots')]
+    public function testUnserializeDoesNotConvertObjectsToStrings(int $slot): void
+    {
+        $data = ['template', 'name', Profile::ROOT, [], [], []];
+        $data[$slot] = new ProfileTestStringable();
+        $payload = \sprintf('O:%d:"%s":%d:{', \strlen(Profile::class), Profile::class, \count($data));
+        foreach ($data as $key => $value) {
+            $payload .= serialize($key).serialize($value);
+        }
+        $payload .= '}';
+        ProfileTestStringable::$toStringCalled = false;
+
+        try {
+            unserialize($payload);
+            $this->fail('Expected BadMethodCallException.');
+        } catch (\BadMethodCallException $e) {
+        }
+
+        $this->assertFalse(ProfileTestStringable::$toStringCalled, '__toString() must not be called during unserialize');
+    }
+
+    public static function provideStringSlots(): iterable
+    {
+        yield 'template' => [0];
+        yield 'name' => [1];
+        yield 'type' => [2];
+    }
+
     public function testReset(): void
     {
         $profile = new Profile();
@@ -156,5 +188,17 @@ class ProfileTestProbe
     public function __unserialize(array $data): void
     {
         self::$wakeupCalled = true;
+    }
+}
+
+class ProfileTestStringable
+{
+    public static bool $toStringCalled = false;
+
+    public function __toString(): string
+    {
+        self::$toStringCalled = true;
+
+        return '';
     }
 }
