@@ -52,7 +52,7 @@ class AssignmentExpressionParser extends BinaryOperatorExpressionParser
 
         if ($left instanceof ArrayExpression) {
             $pairs = $left->getKeyValuePairs();
-            $isSequence = $left->isSequence();
+            $isSequence = !$left->hasAttribute('is_mapping') && $left->isSequence();
             if (!$pairs || ($isSequence && !array_filter($pairs, static fn (array $pair): bool => !$pair['value'] instanceof EmptyExpression))) {
                 throw new SyntaxError('Cannot destructure to an empty list of variables.', $token->getLine(), $parser->getStream()->getSourceContext());
             }

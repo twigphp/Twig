@@ -231,6 +231,11 @@ final class LiteralExpressionParser extends AbstractExpressionParser implements 
         }
         $stream->expect(Token::PUNCTUATION_TYPE, '}', 'An opened mapping is not properly closed');
 
+        // keys must be kept when destructuring, even when they look like the ones of a sequence
+        if ($stream->test(Token::OPERATOR_TYPE, '=')) {
+            $node->setAttribute('is_mapping', true);
+        }
+
         return $node;
     }
 }
