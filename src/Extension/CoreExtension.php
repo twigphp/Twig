@@ -1855,6 +1855,8 @@ final class CoreExtension extends AbstractExtension
 
             if (match (true) {
                 \is_array($object) => \array_key_exists($arrayItem = (string) $arrayItem, $object),
+                // keys that start with a NUL byte give access to the non-public properties of a wrapped object
+                $sandboxed && ($object instanceof \ArrayObject || $object instanceof \ArrayIterator) && \is_string($arrayItem) && str_starts_with($arrayItem, "\0") => false,
                 $object instanceof \ArrayAccess => $object->offsetExists($arrayItem),
                 default => false,
             }) {

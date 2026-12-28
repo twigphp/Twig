@@ -503,6 +503,56 @@ class SandboxTest extends TestCase
         $this->assertSame('from the loader', $sandbox->createTemplate('{{ include("partial") }}')->render());
     }
 
+    /**
+     * @dataProvider provideWrapperClasses
+     */
+    #[DataProvider('provideWrapperClasses')]
+    public function testPrivatePropertiesOfWrappedObjectsAreHidden(string $class): void
+    {
+        $context = ['wrapper' => self::wrapObject($class), 'key' => "\0*\0token"];
+
+        foreach (['wrapper["\0*\0token"]', 'wrapper[key]'] as $expression) {
+            $sandbox = new Sandbox(self::env(['index' => "{{ wrapper['name'] }}|{{ $expression }}|{{ $expression ?? 'null' }}|{{ $expression is defined ? 'defined' : 'undefined' }}"]), self::strictPolicy());
+
+            $this->assertSame('Bob||null|undefined', $sandbox->render('index', $context));
+        }
+
+        $sandbox = new Sandbox(self::env(['index' => '{{ wrapper.(key) }}']), self::strictPolicy());
+
+        $this->expectException(SecurityNotAllowedPropertyError::class);
+        $sandbox->render('index', $context);
+    }
+
+    /**
+     * @dataProvider provideWrapperClasses
+     */
+    #[DataProvider('provideWrapperClasses')]
+    public function testPrivatePropertiesOfWrappedObjectsDoNotExistWithStrictVariables(string $class): void
+    {
+        $twig = self::env(['index' => '{{ wrapper["\0*\0token"] }}']);
+        $twig->enableStrictVariables();
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('does not exist in ArrayAccess-able object');
+        (new Sandbox($twig, self::strictPolicy()))->render('index', ['wrapper' => self::wrapObject($class)]);
+    }
+
+    public static function provideWrapperClasses(): iterable
+    {
+        yield [\ArrayObject::class];
+        yield [\ArrayIterator::class];
+        yield [\RecursiveArrayIterator::class];
+    }
+
+    private static function wrapObject(string $class): \ArrayAccess
+    {
+        // wrapping an object is deprecated as of PHP 8.5
+        return @new $class(new class {
+            public string $name = 'Bob';
+            protected string $token = 'secret';
+        });
+    }
+
     private static function env(array $templates = []): Environment
     {
         return new Environment(new ArrayLoader($templates), ['autoescape' => false]);
