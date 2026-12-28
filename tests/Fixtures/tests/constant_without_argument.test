@@ -1,0 +1,7 @@
+--TEST--
+"constant" test without an argument
+--TEMPLATE--
+
+{{ 4 is constant() ? 'ok' : 'ko' }}
+--EXCEPTION--
+Twig\Error\SyntaxError: An argument is required for test "constant" in "index.twig" at line 3.

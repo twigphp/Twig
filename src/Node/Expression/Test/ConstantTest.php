@@ -27,22 +27,24 @@ class ConstantTest extends TestExpression
 {
     public function compile(Compiler $compiler): void
     {
+        $arguments = $this->extractArguments($compiler);
+
         $compiler
             ->raw('(')
             ->subcompile($this->getNode('node'))
             ->raw(' === constant(')
         ;
 
-        if ($this->getNode('arguments')->hasNode('1')) {
+        if (isset($arguments[1])) {
             $compiler
                 ->raw('get_class(')
-                ->subcompile($this->getNode('arguments')->getNode('1'))
+                ->subcompile($arguments[1])
                 ->raw(')."::".')
             ;
         }
 
         $compiler
-            ->subcompile($this->getNode('arguments')->getNode('0'))
+            ->subcompile($arguments[0])
             ->raw('))')
         ;
     }
