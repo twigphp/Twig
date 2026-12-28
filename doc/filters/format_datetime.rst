@@ -75,9 +75,16 @@ When no pattern, date format or time format is provided, Twig uses the
     A skeleton specifies which date and time fields to include. ICU chooses
     their order and punctuation for the locale.
 
+Use ``j`` in a skeleton for the hour format preferred by the locale, or ``h``
+and ``H`` to force the 12-hour and 24-hour formats:
+
 .. code-block:: twig
 
-    {{ '2026-12-22 13:37:00'|format_datetime(pattern: '::yMMMMdHm', locale: 'en_US') }}
+    {# December 22, 2026 at 1:37 PM #}
+    {{ '2026-12-22 13:37:00'|format_datetime(pattern: '::yMMMMdjm', locale: 'en_US') }}
+
+    {# 22 décembre 2026 à 13:37 #}
+    {{ '2026-12-22 13:37:00'|format_datetime(pattern: '::yMMMMdjm', locale: 'fr') }}
 
 Locale
 ------

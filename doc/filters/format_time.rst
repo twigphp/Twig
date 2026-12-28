@@ -16,10 +16,16 @@ for time-only formatting.
     Pass an ICU skeleton prefixed with ``::`` as the ``pattern`` to let the
     locale determine how the requested time fields are displayed.
 
+Use ``j`` in a skeleton for the hour format preferred by the locale, or ``h``
+and ``H`` to force the 12-hour and 24-hour formats:
+
 .. code-block:: twig
 
+    {# 1:37 PM #}
+    {{ '2026-12-22 13:37:00'|format_time(pattern: '::jm', locale: 'en_US') }}
+
     {# 13:37 #}
-    {{ '2026-12-22 13:37:00'|format_time(pattern: '::Hm', locale: 'en_US') }}
+    {{ '2026-12-22 13:37:00'|format_time(pattern: '::jm', locale: 'fr') }}
 
 .. note::
 
