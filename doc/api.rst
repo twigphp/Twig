@@ -563,13 +563,23 @@ The escaping rules are implemented as follows:
 
         {{ var|upper }} {# is equivalent to {{ var|upper|escape }} #}
 
-* The ``raw`` filter should only be used at the end of the filter chain:
+* The ``raw`` filter should be used after the filters that create a new string,
+  as most of them return a value that is not safe anymore:
 
   .. code-block:: twig
 
         {{ var|raw|upper }} {# will be escaped #}
 
         {{ var|upper|raw }} {# won't be escaped #}
+
+* A value marked safe by the ``raw`` filter stays safe for all strategies when
+  it is assigned to a variable, or passed to a template or a macro (read more
+  about it in the :doc:`raw<filters/raw>` documentation):
+
+  .. code-block:: twig
+
+        {% set text = var|raw %}
+        {{ text }} {# won't be escaped #}
 
 * Automatic escaping is not applied if the last filter in the chain is marked
   safe for the current context (e.g. ``html`` or ``js``). ``escape`` and
