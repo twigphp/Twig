@@ -116,6 +116,12 @@ You can then use the ``text`` variable anywhere in a template:
 
     {{ text.lipsum(40) }}
 
+.. caution::
+
+    Don't use ``addGlobal()`` for values that depend on the request when the
+    same Twig environment handles several requests, like with RoadRunner or
+    FrankenPHP: a value set during one request can be used in the next ones.
+
 Filters
 -------
 
