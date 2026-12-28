@@ -517,19 +517,13 @@ final class IntlExtension extends AbstractExtension
             throw new RuntimeError(\sprintf('The time format "%s" does not exist, known formats are: "%s".', $timeFormat, implode('", "', array_keys(self::TIME_FORMATS))));
         }
 
-        if (null === $locale) {
-            if ($this->dateFormatterPrototype) {
-                $locale = $this->prototypeLocale();
-            }
-            $locale = $locale ?: \Locale::getDefault();
+        if (null === $locale && $this->dateFormatterPrototype) {
+            $locale = $this->prototypeLocale();
         }
+        $locale = $locale ?: \Locale::getDefault();
 
         // A prototype already holds an ICU pattern. Only filter arguments can be skeletons.
         $isSkeleton = str_starts_with($pattern, '::');
-        if ($isSkeleton && '' === $locale) {
-            // the resolved pattern depends on the locale, so the formatter cache must not key it on ''
-            $locale = \Locale::getDefault();
-        }
         $calendar = null === $calendar ? null : ('gregorian' === $calendar ? \IntlDateFormatter::GREGORIAN : \IntlDateFormatter::TRADITIONAL);
 
         $dateFormatValue = null === $dateFormat ? null : $dateFormats[$dateFormat];

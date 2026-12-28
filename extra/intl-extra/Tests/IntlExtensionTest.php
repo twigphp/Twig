@@ -565,6 +565,23 @@ class IntlExtensionTest extends TestCase
         $this->assertStringNotContainsString('2026', $japanese);
     }
 
+    public function testDateFormatterCacheFollowsTheDefaultLocaleForAnEmptyLocale(): void
+    {
+        $env = new Environment(new ArrayLoader());
+        $ext = new IntlExtension();
+        $default = \Locale::getDefault();
+
+        try {
+            \Locale::setDefault('en_US');
+            $this->assertSame('December 22', $ext->formatDate($env, '2026-12-22', pattern: 'MMMM d', timezone: 'UTC', locale: ''));
+
+            \Locale::setDefault('fr');
+            $this->assertSame('décembre 22', $ext->formatDate($env, '2026-12-22', pattern: 'MMMM d', timezone: 'UTC', locale: ''));
+        } finally {
+            \Locale::setDefault($default);
+        }
+    }
+
     public function testDateFormatterCacheIsBounded(): void
     {
         $ext = new IntlExtension();
