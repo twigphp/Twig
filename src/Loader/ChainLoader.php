@@ -94,11 +94,15 @@ final class ChainLoader implements LoaderInterface
             }
         }
 
-        if (\count($this->hasSourceCache) < self::MAX_CACHED_NAMES && \strlen($name) <= self::MAX_CACHED_NAME_LENGTH) {
-            $this->hasSourceCache[$name] = $exists;
+        if (\strlen($name) > self::MAX_CACHED_NAME_LENGTH) {
+            return $exists;
         }
 
-        return $exists;
+        if (\count($this->hasSourceCache) >= self::MAX_CACHED_NAMES) {
+            $this->hasSourceCache = [];
+        }
+
+        return $this->hasSourceCache[$name] = $exists;
     }
 
     public function getCacheKey(string $name): string

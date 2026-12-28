@@ -280,15 +280,15 @@ class TemplateTest extends TestCase
         $source = (new TemplateForTest($twig))->getSourceContext();
         $object = new TemplateManyAttributesObject();
 
-        CoreExtension::getAttribute($twig, $source, $object, str_repeat('a', 257));
         for ($i = 0; $i < 1100; ++$i) {
             $this->assertNull(CoreExtension::getAttribute($twig, $source, $object, 'missing'.$i));
         }
+        $this->assertNull(CoreExtension::getAttribute($twig, $source, $object, str_repeat('a', 257)));
 
         $caches = (new \ReflectionMethod(CoreExtension::class, 'getAttribute'))->getStaticVariables();
         foreach (['propertyCheckers', 'constants'] as $cache) {
-            $this->assertCount(1000, $caches[$cache][TemplateManyAttributesObject::class]);
-            $this->assertArrayNotHasKey(str_repeat('a', 257), $caches[$cache][TemplateManyAttributesObject::class]);
+            $this->assertCount(100, $caches[$cache][TemplateManyAttributesObject::class]);
+            $this->assertArrayHasKey('missing1099', $caches[$cache][TemplateManyAttributesObject::class]);
         }
 
         foreach (['property', 'CONSTANT', 'method'] as $name) {

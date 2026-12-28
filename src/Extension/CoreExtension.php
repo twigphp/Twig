@@ -1941,13 +1941,7 @@ final class CoreExtension extends AbstractExtension
 
             static $propertyCheckers = [];
 
-            if (null === $propertyChecker = $propertyCheckers[$object::class][$item] ?? null) {
-                $propertyChecker = self::getPropertyChecker($object::class, $item);
-
-                if (self::isAttributeCacheable($propertyCheckers[$object::class] ?? [], $item)) {
-                    $propertyCheckers[$object::class][$item] = $propertyChecker;
-                }
-            }
+            $propertyChecker = $propertyCheckers[$object::class][$item] ?? self::cacheAttribute($propertyCheckers[$object::class], $item, self::getPropertyChecker($object::class, $item));
 
             if (false !== $propertyChecker
                 && (isset($object->$item) || ($propertyChecker instanceof \Closure && $propertyChecker($object, $item)))
@@ -1969,15 +1963,7 @@ final class CoreExtension extends AbstractExtension
 
             static $constants = [];
 
-            if (null === $isConstant = $constants[$object::class][$item] ?? null) {
-                $isConstant = \defined($object::class.'::'.$item);
-
-                if (self::isAttributeCacheable($constants[$object::class] ?? [], $item)) {
-                    $constants[$object::class][$item] = $isConstant;
-                }
-            }
-
-            if ($isConstant) {
+            if ($constants[$object::class][$item] ?? self::cacheAttribute($constants[$object::class], $item, \defined($object::class.'::'.$item))) {
                 if ($isDefinedTest) {
                     return true;
                 }
@@ -2359,9 +2345,17 @@ final class CoreExtension extends AbstractExtension
         return new GetAttrExpression($args[0], $args[1], $args[2] ?? null, Template::ANY_CALL, $line);
     }
 
-    private static function isAttributeCacheable(array $cache, string $item): bool
+    private static function cacheAttribute(?array &$cache, string $item, \Closure|bool $value): \Closure|bool
     {
-        return \count($cache) < self::MAX_CACHED_ATTRIBUTES && \strlen($item) <= self::MAX_CACHED_ATTRIBUTE_LENGTH;
+        if (\strlen($item) > self::MAX_CACHED_ATTRIBUTE_LENGTH) {
+            return $value;
+        }
+
+        if (null === $cache || \count($cache) >= self::MAX_CACHED_ATTRIBUTES) {
+            $cache = [];
+        }
+
+        return $cache[$item] = $value;
     }
 
     /**

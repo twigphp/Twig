@@ -238,15 +238,17 @@ class FilesystemTest extends TestCase
         }
     }
 
-    public function testErrorsAreNotCachedWhenFull(): void
+    public function testErrorCacheIsEmptiedWhenFull(): void
     {
         $loader = $this->createLoaderWithErrorCache();
 
-        for ($i = 0; $i <= 10000; ++$i) {
+        for ($i = 0; $i < 10000; ++$i) {
             $this->assertFalse($loader->exists('missing-'.$i.'.html'));
         }
-
         $this->assertCount(10000, $loader->getErrorCache());
+
+        $this->assertFalse($loader->exists('missing-10000.html'));
+        $this->assertSame(['missing-10000.html'], array_keys($loader->getErrorCache()));
 
         $messages = [
             'missing-0.html' => 'Unable to find template "missing-0.html"',
@@ -262,7 +264,7 @@ class FilesystemTest extends TestCase
             }
         }
 
-        $this->assertCount(10000, $loader->getErrorCache());
+        $this->assertSame(['missing-10000.html', 'missing-0.html', '@missing/index.html'], array_keys($loader->getErrorCache()));
         $this->assertTrue($loader->exists('index.html'));
     }
 

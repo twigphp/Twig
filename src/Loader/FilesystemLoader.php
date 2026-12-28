@@ -252,7 +252,11 @@ class FilesystemLoader implements LoaderInterface
      */
     private function handleNotFound(string $name, string $error, bool $throw)
     {
-        if (\count($this->errorCache) < self::MAX_CACHED_KEYS && \strlen($name) <= self::MAX_CACHED_NAME_LENGTH) {
+        if (\strlen($name) <= self::MAX_CACHED_NAME_LENGTH) {
+            if (\count($this->errorCache) >= self::MAX_CACHED_KEYS) {
+                $this->errorCache = [];
+            }
+
             $this->errorCache[$name] = $error;
         }
 

@@ -135,7 +135,7 @@ class ChainTest extends TestCase
         $this->assertTrue($loader->exists('foo'));
     }
 
-    public function testExistsStopsCachingNewNamesWhenFull(): void
+    public function testExistsEmptiesTheCacheWhenFull(): void
     {
         $limit = 10000;
         $loader = $this->createMock(LoaderInterface::class);
@@ -146,8 +146,11 @@ class ChainTest extends TestCase
             $chain->exists('template-'.$i.'.html');
         }
 
-        $this->assertFalse($chain->exists('uncached.html'));
-        $this->assertFalse($chain->exists('uncached.html'));
+        $this->assertFalse($chain->exists('template-0.html'));
+        $this->assertFalse($chain->exists('new.html'));
+        $this->assertFalse($chain->exists('new.html'));
+        $this->assertFalse($chain->exists('new.html'));
+        $this->assertFalse($chain->exists('template-0.html'));
         $this->assertFalse($chain->exists('template-0.html'));
     }
 
