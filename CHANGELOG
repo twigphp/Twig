@@ -1,5 +1,8 @@
 # 3.33.0 (2026-XX-XX)
 
+ * Fix `html_attr()` encoding a traversable in a `data-*` attribute as `{}` instead of its items
+ * Fix `html_attr()` losing the items of traversables nested in a `data-*` attribute value
+ * Fix the `json_encode` filter encoding traversables as `{}` instead of their items
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template

@@ -245,7 +245,7 @@ final class HtmlExtension extends AbstractExtension
                 // ... encode non-null non-scalars as JSON, but leave the string representation
                 // of a Stringable alone, as it is already the value the object asks to render as
                 try {
-                    $value = json_encode($value, \JSON_THROW_ON_ERROR);
+                    $value = json_encode(self::expandTraversables($value, 512), \JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
                     throw new RuntimeError(\sprintf('The "%s" attribute value cannot be JSON encoded.', $name), previous: $e);
                 }
@@ -287,5 +287,47 @@ final class HtmlExtension extends AbstractExtension
         }
 
         return (string) $value;
+    }
+
+    /**
+     * Replaces the traversables that json_encode() would encode without their items.
+     *
+     * @param array<int, true> $parents
+     */
+    private static function expandTraversables(mixed $value, int $depth, array $parents = []): mixed
+    {
+        if ($depth < 1) {
+            return $value;
+        }
+
+        if (\is_array($value)) {
+            $expanded = [];
+            foreach ($value as $k => $v) {
+                if ((\is_array($v) || $v instanceof \Traversable) && $v !== $item = self::expandTraversables($v, $depth - 1, $parents)) {
+                    $expanded[$k] = $item;
+                }
+            }
+
+            return $expanded ? array_replace($value, $expanded) : $value;
+        }
+
+        // Objects with public properties or a custom JSON representation are not lossy
+        if (!$value instanceof \Traversable || $value instanceof \JsonSerializable || get_object_vars($value) || isset($parents[spl_object_id($value)])) {
+            return $value;
+        }
+
+        $parents[spl_object_id($value)] = true;
+        $items = [];
+        foreach ($value as $k => $v) {
+            $v = self::expandTraversables($v, $depth - 1, $parents);
+            if (\is_string($k) || (\is_int($k) && !\array_key_exists($k, $items))) {
+                $items[$k] = $v;
+            } else {
+                $items[] = $v;
+            }
+        }
+
+        // An ArrayObject is always encoded as a JSON object, even when empty
+        return $value instanceof \ArrayObject ? (object) $items : $items;
     }
 }
