@@ -209,7 +209,7 @@ class FilesystemTest extends TestCase
         $this->assertSame('normal_final/index.html', str_replace('\\', '/', $loader->getCacheKey('index.html')));
     }
 
-    public function testGetCacheKeyStopsCachingNewNamesWhenFull(): void
+    public function testGetCacheKeyEmptiesTheCacheWhenFull(): void
     {
         $limit = 10000;
         $loader = $this->getMockBuilder(FilesystemLoader::class)->onlyMethods(['findTemplate'])->getMock();
@@ -219,12 +219,12 @@ class FilesystemTest extends TestCase
             $loader->getCacheKey('template-'.$i.'.html');
         }
 
-        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
-        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
         $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
-
-        $lastCachedName = 'template-'.($limit - 1).'.html';
-        $this->assertSame($lastCachedName, $loader->getCacheKey($lastCachedName));
+        for ($i = 0; $i < 3; ++$i) {
+            $this->assertSame('new.html', $loader->getCacheKey('new.html'));
+        }
+        $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
+        $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
     }
 
     public function testGetCacheKeyDoesNotCacheLongNames(): void

@@ -116,6 +116,7 @@ use Twig\TokenParser\WithTokenParser;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 use Twig\TwigTest;
+use Twig\Util\BoundedCache;
 use Twig\Util\CallableArgumentsExtractor;
 
 final class CoreExtension extends AbstractExtension
@@ -1941,7 +1942,7 @@ final class CoreExtension extends AbstractExtension
 
             static $propertyCheckers = [];
 
-            $propertyChecker = $propertyCheckers[$object::class][$item] ?? self::cacheAttribute($propertyCheckers[$object::class], $item, self::getPropertyChecker($object::class, $item));
+            $propertyChecker = $propertyCheckers[$object::class][$item] ?? BoundedCache::set($propertyCheckers[$object::class], $item, self::getPropertyChecker($object::class, $item), self::MAX_CACHED_ATTRIBUTES, self::MAX_CACHED_ATTRIBUTE_LENGTH);
 
             if (false !== $propertyChecker
                 && (isset($object->$item) || ($propertyChecker instanceof \Closure && $propertyChecker($object, $item)))
@@ -1963,7 +1964,7 @@ final class CoreExtension extends AbstractExtension
 
             static $constants = [];
 
-            if ($constants[$object::class][$item] ?? self::cacheAttribute($constants[$object::class], $item, \defined($object::class.'::'.$item))) {
+            if ($constants[$object::class][$item] ?? BoundedCache::set($constants[$object::class], $item, \defined($object::class.'::'.$item), self::MAX_CACHED_ATTRIBUTES, self::MAX_CACHED_ATTRIBUTE_LENGTH)) {
                 if ($isDefinedTest) {
                     return true;
                 }
@@ -2343,19 +2344,6 @@ final class CoreExtension extends AbstractExtension
         */
 
         return new GetAttrExpression($args[0], $args[1], $args[2] ?? null, Template::ANY_CALL, $line);
-    }
-
-    private static function cacheAttribute(?array &$cache, string $item, \Closure|bool $value): \Closure|bool
-    {
-        if (\strlen($item) > self::MAX_CACHED_ATTRIBUTE_LENGTH) {
-            return $value;
-        }
-
-        if (null === $cache || \count($cache) >= self::MAX_CACHED_ATTRIBUTES) {
-            $cache = [];
-        }
-
-        return $cache[$item] = $value;
     }
 
     /**
