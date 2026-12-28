@@ -187,13 +187,7 @@ class Lexer
             // {{ or {% or {#
             'lex_tokens_start' => '{
                 ('.
-                    preg_quote($this->options['tag_variable'][0], '#'). // {{
-                    '|'.
-                    preg_quote($this->options['tag_block'][0], '#'). // {%
-                    '|'.
-                    preg_quote($this->options['tag_comment'][0].'#', '#').$emptyCommentLookahead. // {## (but not the empty comment {##})
-                    '|'.
-                    preg_quote($this->options['tag_comment'][0], '#'). // {#
+                    $this->getTokenStartRegex($emptyCommentLookahead).
                 ')('.
                     preg_quote($this->options['whitespace_trim'], '#'). // -
                     '|'.
@@ -205,6 +199,21 @@ class Lexer
         ];
 
         $this->isInitialized = true;
+    }
+
+    private function getTokenStartRegex(string $emptyCommentLookahead): string
+    {
+        $starts = [
+            [$this->options['tag_variable'][0], ''], // {{
+            [$this->options['tag_block'][0], ''], // {%
+            [$this->options['tag_comment'][0].'#', $emptyCommentLookahead], // {## (but not the empty comment {##})
+            [$this->options['tag_comment'][0], ''], // {#
+        ];
+
+        // one opening delimiter can be the start of another one ("<%" and "<%#"), so try the longest ones first
+        usort($starts, static fn (array $a, array $b): int => \strlen($b[0]) <=> \strlen($a[0]));
+
+        return implode('|', array_map(static fn (array $start): string => preg_quote($start[0], '#').$start[1], $starts));
     }
 
     public function tokenize(Source $source): TokenStream
