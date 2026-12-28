@@ -82,11 +82,15 @@ class GetAttrExpression extends AbstractExpression implements SupportDefinedTest
             }
 
             $arrayAccessSandbox = true;
+            $attribute = $this->getNode('attribute');
+            $isSafeKey = $attribute instanceof ConstantExpression && !str_starts_with((string) $attribute->getAttribute('value'), "\0");
 
             $compiler
                 ->raw(') || ')
                 ->raw($var)
-                ->raw(' instanceof ArrayAccess && in_array(')
+                ->raw(' instanceof ArrayAccess && ')
+                ->raw($isSafeKey ? '' : '!'.$var.' instanceof \ArrayObject && !'.$var.' instanceof \ArrayIterator && ')
+                ->raw('in_array(')
                 ->raw($var.'::class')
                 ->raw(', CoreExtension::ARRAY_LIKE_CLASSES, true) ? (')
                 ->raw($var)
