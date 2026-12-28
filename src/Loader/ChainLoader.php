@@ -21,6 +21,9 @@ use Twig\Source;
  */
 final class ChainLoader implements LoaderInterface
 {
+    private const MAX_CACHED_NAMES = 10000;
+    private const MAX_CACHED_NAME_LENGTH = 1024;
+
     /**
      * @var array<string, bool>
      */
@@ -83,13 +86,23 @@ final class ChainLoader implements LoaderInterface
             return $this->hasSourceCache[$name];
         }
 
+        $exists = false;
         foreach ($this->getLoaders() as $loader) {
             if ($loader->exists($name)) {
-                return $this->hasSourceCache[$name] = true;
+                $exists = true;
+                break;
             }
         }
 
-        return $this->hasSourceCache[$name] = false;
+        if (\strlen($name) > self::MAX_CACHED_NAME_LENGTH) {
+            return $exists;
+        }
+
+        if (\count($this->hasSourceCache) >= self::MAX_CACHED_NAMES) {
+            $this->hasSourceCache = [];
+        }
+
+        return $this->hasSourceCache[$name] = $exists;
     }
 
     public function getCacheKey(string $name): string
