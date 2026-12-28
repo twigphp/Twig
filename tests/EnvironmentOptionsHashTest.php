@@ -349,6 +349,46 @@ class EnvironmentOptionsHashTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider provideConfigurableParserExtensions
+     */
+    #[DataProvider('provideConfigurableParserExtensions')]
+    public function testSameClassExtensionTagsAndNodeVisitorsArePartOfTheSandboxedTemplateClass(string $template, AbstractExtension $first, AbstractExtension $second, string $firstOutput, string $secondOutput): void
+    {
+        $cache = $this->createCacheDirectory();
+        $loader = new ArrayLoader(['index' => $template]);
+
+        try {
+            $firstTwig = $this->createSandboxedEnvironment($loader, $cache);
+            $firstTwig->addExtension($first);
+            $secondTwig = $this->createSandboxedEnvironment($loader, $cache);
+            $secondTwig->addExtension($second);
+
+            $this->assertSame($firstOutput, $firstTwig->render('index'));
+            $this->assertSame($secondOutput, $secondTwig->render('index'));
+        } finally {
+            FilesystemHelper::removeDir($cache);
+        }
+    }
+
+    public static function provideConfigurableParserExtensions(): iterable
+    {
+        yield 'tag' => [
+            '{% safe_tag %}',
+            new EnvironmentOptionsHashConfigurableParserExtension([new EnvironmentOptionsHashTokenParser(true)]),
+            new EnvironmentOptionsHashConfigurableParserExtension([new EnvironmentOptionsHashOtherTokenParser()]),
+            'tag',
+            'other tag',
+        ];
+        yield 'node visitor' => [
+            'configurable visitor',
+            new EnvironmentOptionsHashConfigurableParserExtension(),
+            new EnvironmentOptionsHashConfigurableParserExtension([], [new EnvironmentOptionsHashUppercaseNodeVisitor()]),
+            'configurable visitor',
+            'CONFIGURABLE VISITOR',
+        ];
+    }
+
     public function testSameClassExtensionCallablesDoNotChangeTheTemplateClassWithoutSandbox(): void
     {
         $loader = new ArrayLoader(['index' => '{{ configurable(1) }}']);
@@ -648,6 +688,23 @@ final class EnvironmentOptionsHashConfigurableExtension extends AbstractExtensio
     }
 }
 
+final class EnvironmentOptionsHashConfigurableParserExtension extends AbstractExtension
+{
+    public function __construct(private array $tokenParsers = [], private array $nodeVisitors = [])
+    {
+    }
+
+    public function getTokenParsers(): array
+    {
+        return $this->tokenParsers;
+    }
+
+    public function getNodeVisitors(): array
+    {
+        return $this->nodeVisitors;
+    }
+}
+
 final class EnvironmentOptionsHashExtension extends AbstractExtension
 {
     public function __construct(private bool $alwaysAllowed)
@@ -809,6 +866,26 @@ final class EnvironmentOptionsHashTokenParser extends AbstractTokenParser
     }
 }
 
+final class EnvironmentOptionsHashOtherTokenParser extends AbstractTokenParser
+{
+    public function parse(Token $token): Node
+    {
+        $this->parser->getStream()->expect(Token::BLOCK_END_TYPE);
+
+        return new TextNode('other tag', $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return 'safe_tag';
+    }
+
+    public function isAlwaysAllowedInSandbox(): bool
+    {
+        return true;
+    }
+}
+
 final class EnvironmentOptionsHashStringable
 {
     public function __toString(): string
@@ -834,6 +911,28 @@ final class EnvironmentOptionsHashNodeVisitor implements NodeVisitorInterface
 
     public function leaveNode(Node $node, Environment $env): ?Node
     {
+        return $node;
+    }
+
+    public function getPriority(): int
+    {
+        return 0;
+    }
+}
+
+final class EnvironmentOptionsHashUppercaseNodeVisitor implements NodeVisitorInterface
+{
+    public function enterNode(Node $node, Environment $env): Node
+    {
+        return $node;
+    }
+
+    public function leaveNode(Node $node, Environment $env): ?Node
+    {
+        if ($node instanceof TextNode) {
+            $node->setAttribute('data', strtoupper($node->getAttribute('data')));
+        }
+
         return $node;
     }
 
