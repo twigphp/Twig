@@ -188,6 +188,13 @@ class CoreTest extends TestCase
         }
     }
 
+    public function testSplitFilterOnNonUTF8String(): void
+    {
+        $input = iconv('UTF-8', 'ISO-8859-1', 'Äé');
+
+        $this->assertSame([iconv('UTF-8', 'ISO-8859-1', 'Ä'), iconv('UTF-8', 'ISO-8859-1', 'é')], CoreExtension::split('ISO-8859-1', $input, ''));
+    }
+
     public function testReverseFilterOnNonUTF8String(): void
     {
         $input = iconv('UTF-8', 'ISO-8859-1', 'Äé');

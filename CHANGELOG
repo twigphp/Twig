@@ -1,5 +1,6 @@
 # 3.33.0 (2026-XX-XX)
 
+ * Fix the `split` filter with an empty delimiter failing when the charset is not UTF-8
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template

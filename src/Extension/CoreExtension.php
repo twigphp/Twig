@@ -967,7 +967,14 @@ final class CoreExtension extends AbstractExtension
         }
 
         if ($limit <= 1) {
-            return self::splitIntoCharacters($value, 'split');
+            if ('UTF-8' === $charset) {
+                return self::splitIntoCharacters($value, 'split');
+            }
+
+            return array_map(
+                static fn (string $char): string => self::convertEncoding($char, $charset, 'UTF-8'),
+                self::splitIntoCharacters(self::convertEncoding($value, 'UTF-8', $charset), 'split')
+            );
         }
 
         $length = mb_strlen($value, $charset);
