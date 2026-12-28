@@ -1,3 +1,4 @@
+/.agents/ export-ignore
 /bin/ export-ignore
 /doc/ export-ignore
 /extra/ export-ignore
@@ -6,7 +7,9 @@
 /.git* export-ignore
 /.oss-scanner/ export-ignore
 /.php-cs-fixer.dist.php export-ignore
+/AGENTS.md export-ignore
 /phpunit.xml.dist export-ignore
 /phpstan.neon.dist export-ignore
 /phpstan-baseline.neon export-ignore
+/skills-lock.json export-ignore
 /splitsh.json export-ignore
