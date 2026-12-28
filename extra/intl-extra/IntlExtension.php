@@ -520,7 +520,9 @@ final class IntlExtension extends AbstractExtension
         if (null === $locale && $this->dateFormatterPrototype) {
             $locale = $this->prototypeLocale();
         }
-        $locale = $locale ?: \Locale::getDefault();
+        if (null === $locale || '' === $locale) {
+            $locale = \Locale::getDefault();
+        }
 
         // A prototype already holds an ICU pattern. Only filter arguments can be skeletons.
         $isSkeleton = str_starts_with($pattern, '::');
@@ -681,7 +683,7 @@ final class IntlExtension extends AbstractExtension
             $locale ??= $this->numberPrototypeLocale();
         }
 
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 
@@ -818,7 +820,7 @@ final class IntlExtension extends AbstractExtension
             throw new RuntimeError(\sprintf('The list width "%s" does not exist, known widths are: "%s".', $width, implode('", "', array_keys($listWidths))));
         }
 
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 
@@ -839,7 +841,7 @@ final class IntlExtension extends AbstractExtension
 
     private function createCollator(?string $locale): \Collator
     {
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 
