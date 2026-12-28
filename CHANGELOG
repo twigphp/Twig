@@ -9,7 +9,7 @@
  * Fix sequence destructuring returning a padded copy of the array instead of the right-hand side value
  * Fix `Profile::__unserialize()` calling `__toString()` on objects found in place of the template, name or type
  * Fix compiled template cache collisions between sandboxed environments that use the same extension classes with different settings
- * Fix the `format_date`, `format_time`, and `format_datetime` filters ignoring a change of the default locale when the `locale` argument is empty
+ * Fix the date, number, currency, and list filters and the `collate` function ignoring a change of the default locale when the `locale` argument is empty
  * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
 
 # 3.32.1 (2026-12-21)

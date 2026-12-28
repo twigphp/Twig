@@ -565,20 +565,34 @@ class IntlExtensionTest extends TestCase
         $this->assertStringNotContainsString('2026', $japanese);
     }
 
-    public function testDateFormatterCacheFollowsTheDefaultLocaleForAnEmptyLocale(): void
+    /**
+     * @param \Closure(IntlExtension): (string|int) $format
+     */
+    #[DataProvider('provideEmptyLocaleCalls')]
+    public function testEmptyLocaleFollowsTheDefaultLocale(\Closure $format, string|int $english, string|int $swedish): void
     {
-        $env = new Environment(new ArrayLoader());
         $ext = new IntlExtension();
         $default = \Locale::getDefault();
 
         try {
             \Locale::setDefault('en_US');
-            $this->assertSame('December 22', $ext->formatDate($env, '2026-12-22', pattern: 'MMMM d', timezone: 'UTC', locale: ''));
+            $this->assertSame($english, $format($ext));
 
-            \Locale::setDefault('fr');
-            $this->assertSame('décembre 22', $ext->formatDate($env, '2026-12-22', pattern: 'MMMM d', timezone: 'UTC', locale: ''));
+            \Locale::setDefault('sv');
+            $this->assertSame($swedish, $format($ext));
         } finally {
             \Locale::setDefault($default);
+        }
+    }
+
+    public static function provideEmptyLocaleCalls(): iterable
+    {
+        yield 'date' => [static fn (IntlExtension $ext) => $ext->formatDate(new Environment(new ArrayLoader()), '2026-12-22', pattern: 'MMMM d', timezone: 'UTC', locale: ''), 'December 22', 'december 22'];
+        yield 'number' => [static fn (IntlExtension $ext) => $ext->formatNumber(1234.5, locale: ''), '1,234.5', "1\u{A0}234,5"];
+        yield 'currency' => [static fn (IntlExtension $ext) => $ext->formatCurrency(1234.5, 'EUR', locale: ''), '€1,234.50', "1\u{A0}234,50\u{A0}€"];
+        yield 'collation' => [static fn (IntlExtension $ext) => $ext->collate('å', 'z', ''), -1, 1];
+        if (class_exists(\IntlListFormatter::class)) {
+            yield 'list' => [static fn (IntlExtension $ext) => $ext->formatList(['a', 'b', 'c'], locale: ''), 'a, b, and c', 'a, b och c'];
         }
     }
 
