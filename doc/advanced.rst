@@ -116,6 +116,12 @@ You can then use the ``text`` variable anywhere in a template:
 
     {{ text.lipsum(40) }}
 
+.. caution::
+
+    Don't use ``addGlobal()`` for values that can change during the lifetime of
+    the Twig environment, like the current user or locale. Pass them to the
+    templates instead.
+
 Filters
 -------
 
@@ -755,10 +761,17 @@ method::
     Globals are fetched once from extensions and then cached for the lifetime
     of the Twig environment. It means that globals should not be used to store
     values that can change during the lifetime of the Twig environment. For
-    instance, if you're using an application server like RoadRunner or
-    FrankenPHP, you should not store values related to the current context (like
-    the HTTP request). If you do so, don't forget to reset the cache between
-    requests by calling ``Environment::resetGlobals()``.
+    instance, in a long-running process (like a queue worker, or an application
+    server like RoadRunner or FrankenPHP), you should not store values related
+    to the current context (like the current message or HTTP request). If you do
+    so, don't forget to reset the cache each time the context changes by calling
+    ``Environment::resetGlobals()``.
+
+    ``Environment::resetGlobals()`` keeps the values that were set by
+    ``Environment::addGlobal()`` before Twig loaded its first template. So don't
+    use ``addGlobal()`` for values that depend on the context. Pass them to the
+    templates, or return them from the ``getGlobals()`` method of an extension:
+    Twig calls this method again after a reset.
 
 Functions
 ~~~~~~~~~
