@@ -128,6 +128,14 @@ class HtmlAttrTest extends TestCase
             ],
         ];
 
+        yield 'null omits an attribute set by a previous argument' => [
+            'id="foo"',
+            [
+                ['id' => 'foo', 'title' => 'bar'],
+                ['title' => null],
+            ],
+        ];
+
         yield 'arrays with just a null value are not printed' => [
             '',
             [

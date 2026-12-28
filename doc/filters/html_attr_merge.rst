@@ -72,7 +72,7 @@ Merging Rules
 
 The filter follows these rules when merging attribute values:
 
-**Scalar values**: Later values override earlier ones.
+**Scalar values and null**: Later values override earlier ones.
 
 .. code-block:: twig
 
