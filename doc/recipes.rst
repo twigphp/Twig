@@ -386,6 +386,52 @@ This can be achieved with the following code::
         return $node;
     }
 
+Mapping a Backtrace to Template Lines
+-------------------------------------
+
+.. versionadded:: 3.33
+
+    The ``TemplateBacktraceMapper`` class was added in Twig 3.33.
+
+Twig compiles each template to a PHP class. A backtrace collected while a
+template is rendered, for instance to know where a database query comes from,
+points to the compiled file where the line has no meaning for the developer.
+
+Use ``\Twig\Util\TemplateBacktraceMapper`` to replace the file and line of
+these frames with the template path and line::
+
+    use Twig\Util\TemplateBacktraceMapper;
+
+    $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+    $trace = (new TemplateBacktraceMapper($twig->getLoader()))->map($trace);
+
+Before and after::
+
+    Twig\Extension\CoreExtension::getAttribute  var/cache/twig/ab/abcdef.php:42
+    Twig\Extension\CoreExtension::getAttribute  templates/post/show.html.twig:12
+
+.. note::
+
+    Frames that do not point to a compiled template are left untouched.
+
+    When the loader has no path for a template, like for templates stored in a
+    database, the ``file`` key holds the template name instead: check that the
+    file exists before linking to it.
+
+    Mapped frames get a ``template`` key with the template name, so that they
+    can be displayed consistently. The frames of the block methods also get a
+    ``block`` key with the block name. For these frames, ``file`` holds the
+    template path (or the template name when the loader has no path) and
+    ``line`` the template line where the block is declared. The other keys,
+    including ``class``, ``function`` and ``object``, are not changed.
+
+    Twig reads the template from the ``object`` key of the frames when the
+    backtrace is collected with ``DEBUG_BACKTRACE_PROVIDE_OBJECT``. Otherwise,
+    it creates the template from the class name.
+
+    For code that Twig generates itself, like the sandbox security checks,
+    the line can be approximate, as it is in Twig error messages.
+
 Using a Database to store Templates
 -----------------------------------
 
