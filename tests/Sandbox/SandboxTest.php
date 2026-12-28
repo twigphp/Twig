@@ -12,6 +12,7 @@
 namespace Twig\Tests\Sandbox;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -505,8 +506,10 @@ class SandboxTest extends TestCase
 
     /**
      * @dataProvider provideWrapperClasses
+     *
+     * @group legacy
      */
-    #[DataProvider('provideWrapperClasses')]
+    #[DataProvider('provideWrapperClasses'), Group('legacy')]
     public function testPrivatePropertiesOfWrappedObjectsAreHidden(string $class): void
     {
         $context = ['wrapper' => self::wrapObject($class), 'key' => "\0*\0token"];
@@ -525,8 +528,10 @@ class SandboxTest extends TestCase
 
     /**
      * @dataProvider provideWrapperClasses
+     *
+     * @group legacy
      */
-    #[DataProvider('provideWrapperClasses')]
+    #[DataProvider('provideWrapperClasses'), Group('legacy')]
     public function testPrivatePropertiesOfWrappedObjectsDoNotExistWithStrictVariables(string $class): void
     {
         $twig = self::env(['index' => '{{ wrapper["\0*\0token"] }}']);
@@ -546,8 +551,7 @@ class SandboxTest extends TestCase
 
     private static function wrapObject(string $class): \ArrayAccess
     {
-        // wrapping an object is deprecated as of PHP 8.5
-        return @new $class(new class {
+        return new $class(new class {
             public string $name = 'Bob';
             protected string $token = 'secret';
         });
