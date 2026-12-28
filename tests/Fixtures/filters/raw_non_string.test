@@ -1,0 +1,30 @@
+--TEST--
+"raw" filter keeps non-string scalars unchanged
+--TEMPLATE--
+{% set n = five|raw %}
+{% set f = half|raw %}
+{% set off = no|raw %}
+{% set on = yes|raw %}
+{{ n + 1 }}
+{{ n == 5 ? 'yes' : 'no' }}
+{{ n > 3 ? 'yes' : 'no' }}
+{{ n|number_format(2) }}
+{{ f + 0.5 }}
+{{ off == false ? 'yes' : 'no' }}
+{{ on == true ? 'yes' : 'no' }}
+{{ [n, f, off, on] is same as([five, half, no, yes]) ? 'yes' : 'no' }}
+{{ n }}
+{{ off ? 'true' : 'false' }}
+--DATA--
+return ['five' => 5, 'half' => 1.5, 'no' => false, 'yes' => true]
+--EXPECT--
+6
+yes
+yes
+5.00
+2
+yes
+yes
+yes
+5
+false
