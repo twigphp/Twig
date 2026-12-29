@@ -275,6 +275,48 @@ class CoreTest extends TestCase
         $this->assertSame([], $phpDeprecations);
     }
 
+    public function testMapSortAndBatchKeepEveryItemOfATraversableWithRepeatedKeys(): void
+    {
+        $pages = static function (): \Generator {
+            yield from ['d', 'b', 'x' => 'e'];
+            yield from ['c', 'a'];
+        };
+        $env = new Environment(new ArrayLoader(), ['autoescape' => false]);
+        $render = static fn (string $template): string => $env->createTemplate($template)->render(['pages' => $pages()]);
+
+        $this->assertSame('0:0D 1:1B x:xE 2:0C 3:1A ', $render('{% for k, v in pages|map((v, k) => k ~ v|upper) %}{{ k }}:{{ v }} {% endfor %}'));
+        $this->assertSame('3:a 1:b 2:c 0:d x:e ', $render('{% for k, v in pages|sort %}{{ k }}:{{ v }} {% endfor %}'));
+        $this->assertSame('0:d 1:b |x:e 2:c |3:a ', $render('{% for row in pages|batch(2) %}{% for k, v in row %}{{ k }}:{{ v }} {% endfor %}{{ loop.last ? "" : "|" }}{% endfor %}'));
+    }
+
+    public function testMapSortAndBatchKeepEveryItemOfATraversableWhoseKeysConvertToTheSameInteger(): void
+    {
+        $items = static function (): \Generator {
+            yield 1 => 'a';
+            yield 'x' => 'b';
+            yield '1' => 'c';
+            yield true => 'd';
+        };
+        $env = new Environment(new ArrayLoader());
+
+        $this->assertSame(['A', 'x' => 'B', 'C', 'D'], CoreExtension::map($env, false, $items(), static fn (string $v): string => strtoupper($v)));
+        $this->assertSame(['a', 'x' => 'b', 'c', 'd'], CoreExtension::sort($env, false, $items()));
+        $this->assertSame([['a', 'x' => 'b'], [1 => 'c', 2 => 'd']], CoreExtension::batch($items(), 2));
+    }
+
+    public function testMapSortAndBatchPreserveTheKeysOfATraversableWithUniqueKeys(): void
+    {
+        $items = static function (): \Generator {
+            yield 20 => 'b';
+            yield 10 => 'a';
+        };
+        $env = new Environment(new ArrayLoader());
+
+        $this->assertSame([20 => 'B', 10 => 'A'], CoreExtension::map($env, false, $items(), static fn (string $v): string => strtoupper($v)));
+        $this->assertSame([10 => 'a', 20 => 'b'], CoreExtension::sort($env, false, $items()));
+        $this->assertSame([[20 => 'b', 10 => 'a']], CoreExtension::batch($items(), 2));
+    }
+
     /**
      * @dataProvider provideTwigFirstCases
      */
