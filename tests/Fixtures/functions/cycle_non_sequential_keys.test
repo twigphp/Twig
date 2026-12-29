@@ -1,0 +1,13 @@
+--TEST--
+"cycle" function follows the order of a sequence whose keys are not sequential
+--TEMPLATE--
+{% set sorted = ['c', 'a', 'b']|sort %}
+{% for i in 0..3 %}{{ cycle(sorted, i) }}{% endfor %}
+
+{% set filtered = ['red', 'green', 'blue']|filter(color => color != 'red') %}
+{% for i in 0..3 %}{{ cycle(filtered, i) }} {% endfor %}
+--DATA--
+return []
+--EXPECT--
+abca
+green blue green blue
