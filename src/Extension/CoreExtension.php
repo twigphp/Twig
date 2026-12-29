@@ -444,7 +444,8 @@ final class CoreExtension extends AbstractExtension
             throw new RuntimeError('The "cycle" function expects a non-empty sequence.');
         }
 
-        return $values[$position % $count];
+        // the position is an offset, not a key: the "sort" and "filter" filters keep the original keys
+        return \is_array($values) ? array_values($values)[$position % $count] : $values[$position % $count];
     }
 
     /**
