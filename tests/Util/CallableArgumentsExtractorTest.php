@@ -28,6 +28,7 @@ use Twig\Error\SyntaxError;
 use Twig\Node\EmptyNode;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\Unary\SpreadUnary;
 use Twig\Node\Expression\VariadicExpression;
 use Twig\Node\Nodes;
 use Twig\Source;
@@ -176,6 +177,28 @@ class CallableArgumentsExtractorTest extends TestCase
         $this->expectExceptionMessageMatches('#^The last parameter of "Twig\\\\Tests\\\\Util\\\\CallableTestClass\\:\\:__invoke" for function "foo" must be an array with default value, eg\\. "array \\$arg \\= \\[\\]"\\.$#');
 
         $this->getArguments('foo', new CallableTestClass(), [], true);
+    }
+
+    /**
+     * @dataProvider getSpreadArgumentsTests
+     */
+    #[DataProvider('getSpreadArgumentsTests')]
+    public function testSpreadCanProvideRequiredArguments(callable $callable, bool $isVariadic): void
+    {
+        $function = new TwigFunction('custom', $callable, ['is_variadic' => $isVariadic]);
+        $node = new ExpressionCall($function, new EmptyNode(), 2);
+        $node->setSourceContext(new Source('', 'test.twig'));
+        $spread = new SpreadUnary(new ConstantExpression(['a', 'b'], 0), 0);
+
+        $arguments = (new CallableArgumentsExtractor($node, $function))->extractArguments(new Nodes([$spread]));
+
+        $this->assertSame([$spread], $arguments);
+    }
+
+    public static function getSpreadArgumentsTests(): iterable
+    {
+        yield 'fixed arguments' => [static fn ($first, $last) => '', false];
+        yield 'variadic callable' => [static fn ($first, $last, ...$rest) => '', true];
     }
 
     public static function customStaticFunction($arg1, $arg2 = 'default', $arg3 = []): void

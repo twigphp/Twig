@@ -14,6 +14,7 @@ namespace Twig\Util;
 use Twig\Error\SyntaxError;
 use Twig\Node\Expression\ArrayExpression;
 use Twig\Node\Expression\ConstantExpression;
+use Twig\Node\Expression\Unary\SpreadUnary;
 use Twig\Node\Expression\VariadicExpression;
 use Twig\Node\Node;
 use Twig\TwigCallableInterface;
@@ -42,6 +43,7 @@ final class CallableArgumentsExtractor
         $extractedArguments = [];
         $extractedArgumentNameMap = [];
         $named = false;
+        $spread = false;
         foreach ($arguments as $name => $node) {
             if (!\is_int($name)) {
                 $named = true;
@@ -51,11 +53,13 @@ final class CallableArgumentsExtractor
 
             $extractedArguments[$normalizedName = $this->normalizeName($name)] = $node;
             $extractedArgumentNameMap[$normalizedName] = $name;
+            $spread = $spread || $node instanceof SpreadUnary;
         }
 
         if (!$named && !$this->twigCallable->isVariadic()) {
             $min = $this->twigCallable->getMinimalNumberOfRequiredArguments();
-            if (\count($extractedArguments) < $this->rc->getReflector()->getNumberOfRequiredParameters() - $min) {
+            // a spread provides an unknown number of arguments, so PHP checks them at runtime
+            if (!$spread && \count($extractedArguments) < $this->rc->getReflector()->getNumberOfRequiredParameters() - $min) {
                 $argName = $this->toSnakeCase($this->rc->getReflector()->getParameters()[$min + \count($extractedArguments)]->getName());
 
                 throw new SyntaxError(\sprintf('Value for argument "%s" is required for %s "%s".', $argName, $this->twigCallable->getType(), $this->twigCallable->getName()), $this->node->getTemplateLine(), $this->node->getSourceContext());
@@ -121,6 +125,8 @@ final class CallableArgumentsExtractor
                 }
 
                 $missingArguments[] = $callableParameterName;
+            } elseif ($spread) {
+                break;
             } else {
                 throw new SyntaxError(\sprintf('Value for argument "%s" is required for %s "%s".', $this->toSnakeCase($callableParameterName), $this->twigCallable->getType(), $this->twigCallable->getName()), $this->node->getTemplateLine(), $this->node->getSourceContext());
             }

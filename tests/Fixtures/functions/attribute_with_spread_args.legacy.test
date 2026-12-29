@@ -1,0 +1,8 @@
+--TEST--
+"attribute" function with its required arguments in a spread
+--TEMPLATE--
+{{ attribute(...args) }}
+--DATA--
+return ['args' => [['foo' => 'bar'], 'foo']]
+--EXCEPTION--
+Twig\Error\SyntaxError: Value for argument "attribute" is required for function "attribute" in "index.twig" at line 2.
