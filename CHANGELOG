@@ -1,5 +1,6 @@
 # 3.33.0 (2026-XX-XX)
 
+ * Refuse objects in the JSON values of `data-*` attributes in `html_attr()` when the template is sandboxed, except backed enums
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template

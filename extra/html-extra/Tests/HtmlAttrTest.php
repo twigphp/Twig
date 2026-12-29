@@ -14,10 +14,13 @@ namespace Twig\Extra\Html\Tests;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
+use Twig\Extension\SandboxExtension;
 use Twig\Extra\Html\HtmlAttr\AttributeValueInterface;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Extra\Html\HtmlExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\Sandbox\SecurityError;
+use Twig\Sandbox\SecurityPolicy;
 
 class HtmlAttrTest extends TestCase
 {
@@ -393,6 +396,7 @@ class HtmlAttrTest extends TestCase
         yield 'aria-* false renders "false"' => ['false', 'aria-hidden', false];
         yield 'data-* true renders "true"' => ['true', 'data-open', true];
         yield 'data-* array is JSON encoded, unescaped' => ['{"theme":"dark"}', 'data-config', ['theme' => 'dark']];
+        yield 'data-* object is JSON encoded' => ['{"name":"public"}', 'data-config', new PublicPropertyStub()];
         yield 'iterable becomes a space-separated token list' => ['btn btn-primary', 'class', ['btn', 'btn-primary']];
         yield 'style iterable becomes an inline style' => ['color: red; font-size: 16px;', 'style', ['color' => 'red', 'font-size' => '16px']];
         yield 'string-backed enum uses its value' => ['card', 'data-view', StringBackedStub::CARD];
@@ -404,6 +408,56 @@ class HtmlAttrTest extends TestCase
         yield 'iterable takes precedence over Stringable in a data-* attribute' => ['a b', 'data-list', new StringableTraversableStub()];
         yield 'AttributeValueInterface uses getValue()' => ['custom-value', 'custom', new AttributeValueStub('custom-value')];
         yield 'AttributeValueInterface returning null is omitted' => [null, 'custom', new AttributeValueStub(null)];
+    }
+
+    /**
+     * @dataProvider sandboxedDataAttributeWithObjectProvider
+     */
+    public function testSandboxedDataAttributeRefusesObjects(mixed $value): void
+    {
+        $twig = self::sandboxedEnvironment('{{ html_attr({"data-x": value}) }}');
+
+        $this->expectException(SecurityError::class);
+        $this->expectExceptionMessage('The "data-x" attribute value cannot contain an object of type');
+
+        $twig->render('index', ['value' => $value]);
+    }
+
+    public static function sandboxedDataAttributeWithObjectProvider(): \Generator
+    {
+        yield 'object' => [new PublicPropertyStub()];
+        yield 'JsonSerializable' => [new JsonSerializableStub()];
+        yield 'object in an array' => [['a' => [new PublicPropertyStub()]]];
+        yield 'Stringable in an array' => [[new StringableStub('stringable-object')]];
+    }
+
+    public function testSandboxedDataAttributeAcceptsBackedEnumsAndStringables(): void
+    {
+        $twig = self::sandboxedEnvironment('{{ html_attr({"data-x": {view: enum}, "data-y": stringable}) }}');
+
+        $this->assertSame('data-x="{&quot;view&quot;:&quot;card&quot;}" data-y="stringable-object"', $twig->render('index', ['enum' => StringBackedStub::CARD, 'stringable' => new StringableStub('stringable-object')]));
+    }
+
+    private static function sandboxedEnvironment(string $template): Environment
+    {
+        $twig = new Environment(new ArrayLoader(['index' => $template]));
+        $twig->addExtension(new HtmlExtension());
+        $twig->addExtension(new SandboxExtension(new SecurityPolicy([], [], [StringableStub::class => ['__toString']], [], ['html_attr']), true));
+
+        return $twig;
+    }
+}
+
+class PublicPropertyStub
+{
+    public $name = 'public';
+}
+
+class JsonSerializableStub implements \JsonSerializable
+{
+    public function jsonSerialize(): mixed
+    {
+        return ['name' => 'serialized'];
     }
 }
 
