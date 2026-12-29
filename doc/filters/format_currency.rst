@@ -58,13 +58,13 @@ The list of supported options:
 * ``rounding_mode``:
 * ``rounding_increment``: Control rounding behavior, here is a list of all rounding_mode available:
 
-    * ``ceil``: Ceiling rounding
+    * ``ceiling``: Ceiling rounding
     * ``floor``: Floor rounding
     * ``down``: Rounding towards zero
     * ``up``: Rounding away from zero
-    * ``half_even``: Round halves to the nearest even integer
-    * ``half_up``: Round halves up
-    * ``half_down``: Round halves down
+    * ``halfeven``: Round halves to the nearest even integer
+    * ``halfup``: Round halves up
+    * ``halfdown``: Round halves down
 
     .. code-block:: twig
 
@@ -81,8 +81,8 @@ The list of supported options:
 
     .. code-block:: twig
 
-        {# €123.00 #}
-        {{ 123 | format_currency('EUR', {format_width:10, padding_position:'before_suffix'}, 'en') }}
+        {# [€123.00   ] #}
+        [{{ 123 | format_currency('EUR', {format_width:10, padding_position:'before_suffix'}, 'en') }}]
 
 * ``significant_digits_used``:
 * ``min_significant_digits_used``:
