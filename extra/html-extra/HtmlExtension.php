@@ -21,6 +21,7 @@ use Twig\Extra\Html\HtmlAttr\MergeableInterface;
 use Twig\Extra\Html\HtmlAttr\SeparatedTokenList;
 use Twig\Markup;
 use Twig\Runtime\EscaperRuntime;
+use Twig\Sandbox\SecurityError;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 
@@ -47,7 +48,7 @@ final class HtmlExtension extends AbstractExtension
         return [
             new TwigFunction('html_classes', [self::class, 'htmlClasses']),
             new TwigFunction('html_cva', [self::class, 'htmlCva']),
-            new TwigFunction('html_attr', [self::class, 'htmlAttr'], ['needs_environment' => true, 'is_safe' => ['html']]),
+            new TwigFunction('html_attr', [self::class, 'htmlAttrInTemplate'], ['needs_environment' => true, 'needs_is_sandboxed' => true, 'is_safe' => ['html']]),
         ];
     }
 
@@ -197,13 +198,19 @@ final class HtmlExtension extends AbstractExtension
     /** @internal */
     public static function htmlAttr(Environment $env, iterable|string|false|null ...$args): string
     {
+        return self::htmlAttrInTemplate($env, false, ...$args);
+    }
+
+    /** @internal */
+    public static function htmlAttrInTemplate(Environment $env, bool $isSandboxed, iterable|string|false|null ...$args): string
+    {
         $attr = self::htmlAttrMerge(...$args);
 
         $result = '';
         $runtime = $env->getRuntime(EscaperRuntime::class);
 
         foreach ($attr as $name => $value) {
-            if (null === $value = self::htmlAttrValue($name, $value)) {
+            if (null === $value = self::htmlAttrValue($name, $value, $isSandboxed)) {
                 continue;
             }
 
@@ -222,10 +229,11 @@ final class HtmlExtension extends AbstractExtension
      * printed. A null return means the attribute must be omitted (a null or false
      * value, except for aria-* attributes where false becomes the "false" string).
      *
-     * @param string $name  The attribute name, which drives the aria-*, data-* and style handling
-     * @param mixed  $value The raw attribute value
+     * @param string $name        The attribute name, which drives the aria-*, data-* and style handling
+     * @param mixed  $value       The raw attribute value
+     * @param bool   $isSandboxed Whether the value comes from a sandboxed template, where data-* values cannot contain objects
      */
-    public static function htmlAttrValue(string $name, mixed $value): ?string
+    public static function htmlAttrValue(string $name, mixed $value, bool $isSandboxed = false): ?string
     {
         if ($value instanceof \BackedEnum) {
             $value = $value->value;
@@ -244,6 +252,10 @@ final class HtmlExtension extends AbstractExtension
             if (!$value instanceof AttributeValueInterface && !$value instanceof \Stringable && null !== $value && !\is_scalar($value)) {
                 // ... encode non-null non-scalars as JSON, but leave the string representation
                 // of a Stringable alone, as it is already the value the object asks to render as
+                if ($isSandboxed) {
+                    self::checkSandboxedJsonValue($name, $value);
+                }
+
                 try {
                     $value = json_encode($value, \JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
@@ -287,5 +299,22 @@ final class HtmlExtension extends AbstractExtension
         }
 
         return (string) $value;
+    }
+
+    /**
+     * json_encode() reads the public properties of objects and calls jsonSerialize(), which the sandbox policy does not check.
+     */
+    private static function checkSandboxedJsonValue(string $name, mixed $value, int $depth = 0): void
+    {
+        if (\is_object($value) && !$value instanceof \BackedEnum) {
+            throw new SecurityError(\sprintf('The "%s" attribute value cannot contain an object of type "%s" in a sandboxed template.', $name, get_debug_type($value)));
+        }
+
+        // deeper values make json_encode() fail anyway
+        if (\is_array($value) && $depth < 512) {
+            foreach ($value as $v) {
+                self::checkSandboxedJsonValue($name, $v, $depth + 1);
+            }
+        }
     }
 }
