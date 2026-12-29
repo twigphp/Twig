@@ -1,0 +1,18 @@
+--TEST--
+The date and time filters use the Gregorian calendar for dates before October 1582, like the "date" filter
+--TEMPLATE--
+{{ '1492-10-12'|date('Y-m-d') }}
+{{ '1492-10-12'|format_date(pattern: 'yyyy-MM-dd') }}
+{{ '1492-10-12'|format_date('long', locale: 'en') }}
+{{ '1492-10-12 13:37:00'|format_datetime(pattern: 'yyyy-MM-dd HH:mm') }}
+{{ '1582-10-10'|format_date(pattern: 'yyyy-MM-dd') }}
+{{ '1582-10-15'|format_date(pattern: 'yyyy-MM-dd') }}
+--DATA--
+return [];
+--EXPECT--
+1492-10-12
+1492-10-12
+October 12, 1492
+1492-10-12 13:37
+1582-10-10
+1582-10-15

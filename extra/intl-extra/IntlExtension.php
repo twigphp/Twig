@@ -592,6 +592,12 @@ final class IntlExtension extends AbstractExtension
         }
 
         $formatter = new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+        if (\IntlDateFormatter::GREGORIAN === $calendar && class_exists(\IntlGregorianCalendar::class)) {
+            // ICU uses the Julian calendar before October 1582, PHP and symfony/polyfill-intl-icu always use the Gregorian one
+            $gregorianCalendar = $formatter->getCalendarObject();
+            $gregorianCalendar->setGregorianChange(-\PHP_FLOAT_MAX);
+            $formatter->setCalendar($gregorianCalendar);
+        }
         if (null !== $hash && \strlen($hash) <= self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
             if (\count($this->dateFormatters) >= self::MAX_CACHED_FORMATTERS) {
                 array_shift($this->dateFormatters);
