@@ -174,6 +174,33 @@ class FilesystemTest extends TestCase
         $this->cache->write($key, $content);
     }
 
+    public function testWriteReplacesAFileThatIsBeingRead(): void
+    {
+        $code = <<<'PHP'
+            namespace Twig\Cache;
+
+            function usleep(int $microseconds): void
+            {
+                \is_resource($GLOBALS['reader']) && fclose($GLOBALS['reader']);
+                \usleep($microseconds);
+            }
+
+            require $argv[1];
+            $cache = new FilesystemCache($argv[2]);
+            $key = $cache->generateKey('index', 'Foo');
+            $cache->write($key, 'old');
+            $reader = fopen($key, 'r');
+            $cache->write($key, 'new');
+            echo file_get_contents($key);
+            PHP;
+
+        $process = proc_open([\PHP_BINARY, '-r', $code, \dirname(__DIR__, 2).'/vendor/autoload.php', $this->directory], [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+        $output = stream_get_contents($pipes[1]);
+        proc_close($process);
+
+        $this->assertSame('new', $output);
+    }
+
     public function testGetTimestamp(): void
     {
         $key = $this->directory.'/cache/cachefile.php';
