@@ -12,6 +12,7 @@
  * Fix the date, number, currency, and list filters and the `collate` function ignoring a change of the default locale when the `locale` argument is empty
  * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
  * Fix comments being a syntax error when their opening delimiter starts with the block one, like `<%#` and `<%`
+ * Fix the `format_date` and `format_datetime` filters shifting dates before October 1582 by several days
 
 # 3.32.1 (2026-12-21)
 
