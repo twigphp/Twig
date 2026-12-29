@@ -304,7 +304,7 @@ final class SecurityChecker
     private function ensureToStringAllowedForArray(array $obj, int $lineno, ?Source $source, \SplObjectStorage $seen, array &$stack = []): void
     {
         foreach ($obj as $k => $v) {
-            if (!$v) {
+            if (!$v && !\is_object($v)) {
                 continue;
             }
 
