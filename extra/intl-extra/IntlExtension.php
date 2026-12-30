@@ -390,7 +390,7 @@ final class IntlExtension extends AbstractExtension
     {
         $formatter = $this->createNumberFormatter($locale, 'currency', $attrs);
 
-        if (false === $ret = $formatter->formatCurrency($amount, $currency)) {
+        if (false === $ret = $formatter->formatCurrency($amount ?? 0, $currency)) {
             throw new RuntimeError('Unable to format the given number as a currency.');
         }
 
@@ -405,7 +405,7 @@ final class IntlExtension extends AbstractExtension
 
         $formatter = $this->createNumberFormatter($locale, $style, $attrs);
 
-        if (false === $ret = $formatter->format($number, self::NUMBER_TYPES[$type])) {
+        if (false === $ret = $formatter->format($number ?? 0, self::NUMBER_TYPES[$type])) {
             throw new RuntimeError('Unable to format the given number.');
         }
 

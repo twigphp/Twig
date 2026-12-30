@@ -12,6 +12,8 @@
 {{ '12'|format_duration_number }}
 {{ '0.12'|format_percent_number({fraction_digit: 1}) }}
 {{ '0.12345'|format_percent_number({rounding_mode: 'ceiling'}) }}
+{{ null|format_number }}
+{{ null|format_spellout_number }}
 --DATA--
 return [];
 --EXPECT--
@@ -26,3 +28,5 @@ huitante virgule trois quatre cinq
 12 sec.
 12.0%
 13%
+0
+zero
