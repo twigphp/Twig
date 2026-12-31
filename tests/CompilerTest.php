@@ -77,4 +77,13 @@ class CompilerTest extends TestCase
             ini_set('serialize_precision', $precision);
         }
     }
+
+    public function testReprEnum(): void
+    {
+        $compiler = new Compiler(new Environment(new ArrayLoader()));
+
+        $source = $compiler->repr([DummyBackedEnum::FOO, 'unit' => DummyUnitEnum::BAR])->getSource();
+
+        $this->assertSame('[0 => \Twig\Tests\DummyBackedEnum::FOO, "unit" => \Twig\Tests\DummyUnitEnum::BAR]', $source);
+    }
 }

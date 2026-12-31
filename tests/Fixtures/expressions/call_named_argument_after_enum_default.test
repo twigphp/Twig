@@ -1,0 +1,12 @@
+--TEST--
+Named arguments can skip an argument that has an enum as its default value
+--TEMPLATE--
+{{ enum_defaults('a', suffix: 'b') }}
+{{ 'a'|enum_defaults(suffix: 'b') }}
+{{ enum_defaults('a', enum('Twig\\Tests\\DummyBackedEnum').BAR, suffix: 'b') }}
+--DATA--
+return []
+--EXPECT--
+a-foo-BAR-b
+a-foo-BAR-b
+a-bar-BAR-b
