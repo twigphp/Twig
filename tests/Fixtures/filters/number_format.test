@@ -10,6 +10,10 @@
 {{ '1020.25'|number_format(2, ',', '.') }}
 {{ ''|number_format(2, ',', '.') }}
 {{ null|number_format(2, ',', '.') }}
+{% macro price() %}19.99{% endmacro %}
+{% set total %}1234.56{% endset %}
+{{ total|number_format(2) }}
+{{ _self.price()|number_format(2) }}
 --DATA--
 return []
 --EXPECT--
@@ -22,3 +26,5 @@ return []
 1.020,25
 0,00
 0,00
+1,234.56
+19.99
