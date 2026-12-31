@@ -13,6 +13,7 @@ namespace Twig\NodeVisitor;
 
 use Twig\Environment;
 use Twig\Node\Expression\BlockReferenceExpression;
+use Twig\Node\Expression\CoalescedValueExpression;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FilterExpression;
 use Twig\Node\Expression\FunctionExpression;
@@ -21,6 +22,7 @@ use Twig\Node\Expression\MethodCallExpression;
 use Twig\Node\Expression\OperatorEscapeInterface;
 use Twig\Node\Expression\ParentExpression;
 use Twig\Node\Node;
+use Twig\NodeTraverser;
 
 /**
  * @internal
@@ -77,6 +79,10 @@ final class SafeAnalysisNodeVisitor implements NodeVisitorInterface
         } elseif ($node instanceof ParentExpression) {
             // parent block is safe by definition
             $this->setSafe($node, ['all']);
+        } elseif ($node instanceof CoalescedValueExpression && $storedValue = $node->getStoredValue()) {
+            // a value read back is as safe as the expression it comes from
+            (new NodeTraverser($env, [$this]))->traverse($storedValue);
+            $this->setSafe($node, $this->getSafe($storedValue));
         } elseif ($node instanceof OperatorEscapeInterface) {
             // intersect safeness of operands
             $operands = $node->getOperandNamesToEscape();
