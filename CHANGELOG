@@ -1,6 +1,8 @@
 # 3.33.0 (2026-XX-XX)
 
  * Fix the sandbox not checking `__toString()` on the objects of an array that cast to `false`, like an empty `SimpleXMLElement`
+ * Fix the `??` operator returning the default value when a function returns an empty value other than `null`, like `0` or `false`
+ * Fix the `defined` test returning the result of a function instead of `true`
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template

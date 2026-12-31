@@ -1,0 +1,22 @@
+--TEST--
+"defined" support for functions
+--TEMPLATE--
+{{ max(0, 0) is defined ? 'ok' : 'ko' }}
+{{ max(0, 0) is not defined ? 'ko' : 'ok' }}
+{{ max(0, 0) ?? 'ko' }}
+{{ cycle([false, true], 0) ?? 'ko' }}
+{{ cycle(['', 'a'], 0) ?? 'ko' }}
+{{ cycle([null, 'a'], 0) ?? 'ok' }}
+{{ cycle([null, 'a'], 1) ?? 'ko' }}
+{{ (cycle([[], ['a']], 0) ?? ['ko'])|length }}
+--DATA--
+return []
+--EXPECT--
+ok
+ok
+0
+
+
+ok
+a
+0

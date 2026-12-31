@@ -50,9 +50,7 @@ class FunctionExpression extends CallExpression implements SupportDefinedTestInt
 
     public function enableDefinedTest(): void
     {
-        if ('constant' === $this->getAttribute('name')) {
-            $this->definedTest = true;
-        }
+        $this->definedTest = true;
     }
 
     /**
@@ -73,7 +71,14 @@ class FunctionExpression extends CallExpression implements SupportDefinedTestInt
             $this->setAttribute('twig_callable', $compiler->getEnvironment()->getFunction($name));
         }
 
-        if ('constant' === $name && $this->isDefinedTestEnabled()) {
+        if ($this->isDefinedTestEnabled()) {
+            if ('constant' !== $name) {
+                // an unknown function is a syntax error, so this one exists
+                $compiler->raw('true');
+
+                return;
+            }
+
             $this->getNode('arguments')->setNode('checkDefined', new ConstantExpression(true, $this->getTemplateLine()));
         }
 
