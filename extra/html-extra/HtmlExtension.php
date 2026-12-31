@@ -182,7 +182,7 @@ final class HtmlExtension extends AbstractExtension
                     case is_iterable($existing) && is_iterable($value):
                         $result[$key] = [...$existing, ...$value];
                         break;
-                    case (\is_scalar($existing) || \is_object($existing)) && (\is_scalar($value) || \is_object($value)):
+                    case (\is_scalar($existing) || \is_object($existing)) && (null === $value || \is_scalar($value) || \is_object($value)):
                         $result[$key] = $value;
                         break;
                     default:

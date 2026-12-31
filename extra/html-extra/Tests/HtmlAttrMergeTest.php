@@ -171,6 +171,14 @@ class HtmlAttrMergeTest extends TestCase
             ],
         ];
 
+        yield 'null replaces a string, an object, and a boolean' => [
+            ['string' => null, 'object' => null, 'boolean' => null],
+            [
+                ['string' => 'old-string', 'object' => new \stdClass(), 'boolean' => true],
+                ['string' => null, 'object' => null, 'boolean' => null],
+            ],
+        ];
+
         yield 'object replaces string' => [
             ['value' => new \stdClass()],
             [
