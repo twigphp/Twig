@@ -1,5 +1,6 @@
 # 3.33.0 (2026-XX-XX)
 
+ * Fix the sandbox not checking `__toString()` on the objects of an array that cast to `false`, like an empty `SimpleXMLElement`
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template
@@ -12,6 +13,7 @@
  * Fix the date, number, currency, and list filters and the `collate` function ignoring a change of the default locale when the `locale` argument is empty
  * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
  * Fix comments being a syntax error when their opening delimiter starts with the block one, like `<%#` and `<%`
+ * Fix the `format_number`, `format_*_number`, and `format_currency` filters triggering a PHP deprecation when the value is `null`
  * Fix the `html_attr` function and the `html_attr_merge` filter throwing an error when `null` overrides a scalar value
 
 # 3.32.1 (2026-12-21)
