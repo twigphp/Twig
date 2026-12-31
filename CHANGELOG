@@ -1,3 +1,40 @@
+# 3.11.4 (unreleased)
+
+ * Add a `needs_is_sandboxed` option for filters, functions, and tests
+ * Document that the sandbox doesn't protect against resource exhaustion
+ * Document `template_from_string` caveats when used in a sandboxed environment
+ * Document `Markup` about the goal of this class in the context of a sandbox
+ * Pre-escape HTML input on the `spaceless` filter
+ * Pre-escape HTML input on `inline_css` and `inky_to_html` filters
+ * Fix XSS by adjusting `is_safe` annotation on HTML-emitting filters
+ * [Profiler] Escape template and profile names in `HtmlDumper`
+ * Fix unbounded memoisation of `IntlDateFormatter` / `NumberFormatter`
+ * Fix unbounded memoisation in the Markdown converter
+ * Fix sandbox bypass in the "column" filter
+ * Fix sandbox bypass in the "column" filter when sandboxing is enabled via `SourcePolicyInterface`
+ * Fix sandbox bypass in the `{% sandbox %}` tag when including a preloaded template
+ * Fix sandbox bypass: PHP code injection via `{% use %}` template name
+ * Encode single quotes as `\x27` in `Compiler::string()` as a defense-in-depth measure
+ * Fix sandbox bypass: propagate `Source` to `checkArrow` for source-policy sandboxing
+ * Fix sandbox `__toString` bypasses
+ * Add `Twig\Node\CoercesChildrenToStringInterface` to let nodes declare which of their child nodes will be string-coerced at runtime so the sandbox wraps them with a `__toString` check
+ * Fix sandbox filter/tag/function allow-list bypass when the sandbox state changed between renders of a cached `Template` instance
+ * Fix sandbox bypass in deprecated internal wrappers `twig_array_some()`, `twig_array_every()`, and `twig_check_arrow_in_sandbox()` (`src/Resources/core.php`)
+ * Fix sandbox `__toString` bypass via `Traversable` arguments to the `join` and `replace` filters (also covers containers that implement both `Stringable` and `Traversable`)
+ * Fix sandbox `__toString` bypass via the `in` and `not in` operators
+ * Prevent a stack overflow in `SandboxExtension::ensureToStringAllowed()` when a self-referencing iterable is passed to a sandboxed template
+ * Add support for any expression as a dynamic mapping key (attribute access, filters, ...)
+ * Fix sandbox `__toString` policy bypass via dynamic mapping keys
+ * Fix a security issue in the sandbox mode allowing the `join` filter to expose the properties of non-iterable objects
+ * Fix a security issue in the sandbox mode allowing a template to replace the content of a `Markup` object by calling its constructor
+ * Fix the sandbox not checking filters, functions, and `__toString()` calls in a dynamic `embed` parent expression
+ * Fix sandbox `__toString()` policy bypasses through test inputs
+ * Fix a security issue in the sandbox mode allowing operators like the array union `+` to call `__toString()` on objects without checking the policy
+ * Fix a security issue in the sandbox mode where leaving a `sandbox` tag or a sandboxed `include()` disabled the sandbox for other renders running interleaved
+ * Fix a security issue where macros and the blocks defined in macros ignored the strategy of an enclosing `autoescape` tag
+ * Fix a security issue where the blocks of `embed` tags ignored the strategy of an enclosing `autoescape` tag
+ * Fix a variable not being escaped when it has the name of a macro import alias of another block or macro
+
 # 3.11.3 (2024-11-07)
 
  * Fix an infinite recursion in the sandbox code
