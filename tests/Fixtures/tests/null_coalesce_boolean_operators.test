@@ -1,0 +1,26 @@
+--TEST--
+"??" operator with explicit parentheses used with the boolean operators
+--TEMPLATE--
+{{ (nope ?? true) and false ? 'KO' : 'OK' }}
+{{ true and (nope ?? true) ? 'OK' : 'KO' }}
+{{ (nope ?? false) or true ? 'OK' : 'KO' }}
+{{ false or (nope ?? true) ? 'OK' : 'KO' }}
+{{ (nope ?? false) xor true ? 'OK' : 'KO' }}
+{{ false xor (nope ?? true) ? 'OK' : 'KO' }}
+{{ not (nope ?? false) ? 'OK' : 'KO' }}
+{{ nope ?? (true and false) ? 'KO' : 'OK' }}
+{{ (nope ?? true) is true and true ? 'OK' : 'KO' }}
+{{ not ((nope ?? false) is true) ? 'OK' : 'KO' }}
+--DATA--
+return []
+--EXPECT--
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
