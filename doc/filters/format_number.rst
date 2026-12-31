@@ -14,8 +14,8 @@ You can pass attributes to tweak the output:
     {# 12.34 #}
     {{ '12.345'|format_number({rounding_mode: 'floor', fraction_digit: 2}) }}
 
-    {# 1000000.0000 #}
-    {{ '1000000'|format_number({fraction_digit: 4}) }}
+    {# 1,000,000.0000 #}
+    {{ '1000000'|format_number({fraction_digit: 4}, locale: 'en') }}
 
 The list of supported options:
 
@@ -56,7 +56,7 @@ The list of supported options:
 
 * ``rounding_mode``:
 * ``rounding_increment``: Control rounding behavior, here is a list of all rounding_mode available:
-    * ``ceil``: Ceiling rounding
+    * ``ceiling``: Ceiling rounding
     * ``floor``: Floor rounding
     * ``down``: Rounding towards zero
     * ``up``: Rounding away from zero
@@ -78,8 +78,8 @@ The list of supported options:
 
     .. code-block:: twig
 
-        {# 123 #}
-        {{ 123|format_number({format_width:10, padding_position:'before_suffix'}, locale: 'en') }}
+        {# [123       ] #}
+        [{{ 123|format_number({format_width:10, padding_position:'before_suffix'}, locale: 'en') }}]
 
 * ``significant_digits_used``:
 * ``min_significant_digits_used``:
@@ -114,7 +114,7 @@ The list of supported styles:
 * ``currency``::
 
         {# $1,234.56 #}
-        {{ 1234.56 | format_number(style: 'currency', locale: 'en') }}
+        {{ 1234.56 | format_number(style: 'currency', locale: 'en_US') }}
 
 * ``percent``::
 
@@ -123,7 +123,7 @@ The list of supported styles:
 
 * ``scientific``::
 
-        {# 1.23456789e+3 #}
+        {# 1.23456789E3 #}
         {{ 1234.56789 | format_number(style: 'scientific', locale: 'en') }}
 
 * ``spellout``::
