@@ -25,6 +25,8 @@ Twig supports the "=" operator (assignment)
 {% do {name, email} = user %}{{ name }} {{ email }}
 {% do {first_name, last_name} = user_map %}{{ first_name }} {{ last_name }}
 {% do {name} = user_obj %}{{ name }}
+{% do {0: k0, 1: k1} = {1: 'one', 0: 'zero'} %}{{ k0 }} {{ k1 }}
+{% do {0: k0} = {5: 'five', 0: 'zero'} %}{{ k0 }}
 
 # Array destructuring from a Traversable
 {% do destructured = ([p, q] = pair_traversable) %}{{ p }} {{ q }} {{ pair_traversable.yielded }} {{ destructured is same as(pair_traversable) ? 'same' : 'different' }}
@@ -77,6 +79,8 @@ x,y
 Fabien fabien@example.com
 Fabien Potencier
 Fabien
+zero one
+zero
 
 # Array destructuring from a Traversable
 Fabien Potencier 2 same

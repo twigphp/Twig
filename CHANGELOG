@@ -8,6 +8,7 @@
  * Limit the number and the length of the template and attribute names that are kept in memory
  * Fix sequence destructuring reading an array by key instead of in order when its keys are not sequential
  * Fix sequence destructuring returning a padded copy of the array instead of the right-hand side value
+ * Fix object destructuring ignoring the keys when they are `0`, `1`, ... in order, like in `{0: a, 1: b} = data`
  * Fix `Profile::__unserialize()` calling `__toString()` on objects found in place of the template, name or type
  * Fix compiled template cache collisions between sandboxed environments that use the same extension classes with different settings
  * Fix the date, number, currency, and list filters and the `collate` function ignoring a change of the default locale when the `locale` argument is empty
