@@ -65,7 +65,7 @@ class FilesystemCache implements CacheInterface, RemovableCacheInterface
         }
 
         $tmpFile = tempnam($dir, basename($key));
-        if (false !== @file_put_contents($tmpFile, $content) && @rename($tmpFile, $key)) {
+        if (false !== @file_put_contents($tmpFile, $content) && $this->rename($tmpFile, $key)) {
             @chmod($key, 0666 & ~umask());
 
             if (self::FORCE_BYTECODE_INVALIDATION == ($this->options & self::FORCE_BYTECODE_INVALIDATION)) {
@@ -98,5 +98,18 @@ class FilesystemCache implements CacheInterface, RemovableCacheInterface
         }
 
         return (int) @filemtime($key);
+    }
+
+    private function rename(string $tmpFile, string $key): bool
+    {
+        $renamed = @rename($tmpFile, $key);
+
+        // Windows refuses to replace a file while another process has it open: retry for at least 1s
+        for ($i = 0; !$renamed && '\\' === \DIRECTORY_SEPARATOR && $i < 100; ++$i) {
+            usleep(10000);
+            $renamed = @rename($tmpFile, $key);
+        }
+
+        return $renamed;
     }
 }
