@@ -1,0 +1,53 @@
+--TEST--
+The "?:" operator evaluates its left operand once
+--TEMPLATE--
+{% macro row(rows) %}{{ rows.next }}{% endmacro %}
+{{ rows.next|upper ?: 'KO' }}
+{{ rows.next|raw ?: 'KO' }}
+{{ (rows.next|raw ?: 'KO')|nl2br }}
+{{ include('row.twig') ?: 'KO' }}
+{{ block('row', 'block.twig') ?: 'KO' }}
+{{ _self.row(rows) ?: 'KO' }}
+{{ _self.row(rows) ?: include('row.twig') ?: 'KO' }}
+{{ [1, 2]|map(i => rows.next|upper ?: 'KO')|join(' ') }}
+{% set row = rows.next|trim ?: 'KO' %}
+{{ row }}
+{% if rows.next|trim ?: false %}OK{% endif %}
+
+{{ rows.none|trim ?: 'OK' }}
+{{ rows.count }}
+--TEMPLATE(row.twig)--
+<b>{{ rows.next }}</b>
+--TEMPLATE(block.twig)--
+{% block row %}<i>{{ rows.next }}</i>{% endblock %}
+--DATA--
+return ['rows' => new class {
+    public int $count = 0;
+
+    public function next(): string
+    {
+        return '<'.++$this->count.'>';
+    }
+
+    public function none(): string
+    {
+        ++$this->count;
+
+        return '';
+    }
+}]
+--EXPECT--
+&lt;1&gt;
+<2>
+<3>
+
+<b>&lt;4&gt;</b>
+
+<i>&lt;5&gt;</i>
+&lt;6&gt;
+&lt;7&gt;
+&lt;8&gt; &lt;9&gt;
+&lt;10&gt;
+OK
+OK
+12

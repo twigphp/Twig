@@ -14,6 +14,7 @@
  * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
  * Fix comments being a syntax error when their opening delimiter starts with the block one, like `<%#` and `<%`
  * Fix the `format_number`, `format_*_number`, and `format_currency` filters triggering a PHP deprecation when the value is `null`
+ * Fix the `?:` operator evaluating its left operand twice when it is a function, a filter, a macro, or a block
 
 # 3.32.1 (2026-12-21)
 

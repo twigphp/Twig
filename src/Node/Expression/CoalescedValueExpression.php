@@ -20,7 +20,7 @@ use Twig\Node\Expression\Variable\LocalVariable;
 final class CoalescedValueExpression extends AbstractExpression
 {
     // Keep the variable shared between the write and read when the AST is cloned
-    public function __construct(private LocalVariable $variable, int $lineno, ?AbstractExpression $value = null)
+    public function __construct(private LocalVariable $variable, int $lineno, ?AbstractExpression $value = null, private ?AbstractExpression $storedValue = null)
     {
         parent::__construct(null === $value ? [] : ['value' => $value], [], $lineno);
     }
@@ -46,5 +46,13 @@ final class CoalescedValueExpression extends AbstractExpression
             ->raw(' = ')
             ->subcompile($this->getNode('value'))
             ->raw(')');
+    }
+
+    /**
+     * Returns the expression whose value is read back by this node, if known.
+     */
+    public function getStoredValue(): ?AbstractExpression
+    {
+        return $this->storedValue;
     }
 }
