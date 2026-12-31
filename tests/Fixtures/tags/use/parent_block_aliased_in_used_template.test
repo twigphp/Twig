@@ -1,0 +1,22 @@
+--TEST--
+"use" tag with a parent block that is aliased by the used template
+--TEMPLATE--
+{% use "theme.twig" with label as field_label %}
+
+{% block base_row %}[{{ parent() }}]{% endblock %}
+
+{% block field_label %}[{{ parent() }}]{% endblock %}
+--TEMPLATE(theme.twig)--
+{% use "base.twig" with row as base_row, caption as label %}
+
+{% block row %}theme({{ block('base_row') }}){% endblock %}
+--TEMPLATE(base.twig)--
+{% block row %}row{% endblock %}
+{% block caption %}caption{% endblock %}
+{% block base_row %}not aliased{% endblock %}
+{% block label %}not aliased{% endblock %}
+--DATA--
+return []
+--EXPECT--
+[row]
+[caption]

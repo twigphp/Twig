@@ -1,0 +1,15 @@
+--TEST--
+"use" tag with a parent block that is an alias in a template and that a later one defines
+--TEMPLATE--
+{% use "foo.twig" with content as title %}
+{% use "bar.twig" %}
+
+{% block title %}[{{ parent() }}]{% endblock %}
+--TEMPLATE(foo.twig)--
+{% block content 'foo' %}
+--TEMPLATE(bar.twig)--
+{% block title 'bar' %}
+--DATA--
+return []
+--EXPECT--
+[bar]

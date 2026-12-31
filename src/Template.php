@@ -37,7 +37,6 @@ abstract class Template
     protected $parents = [];
     protected $blocks = [];
     protected $traits = [];
-    protected $traitAliases = [];
     protected $extensions = [];
     protected $sandbox;
 
@@ -551,7 +550,9 @@ abstract class Template
     public function yieldParentBlock($name, array $context, array $blocks = []): iterable
     {
         if (isset($this->traits[$name])) {
-            yield from $this->traits[$name][0]->yieldBlock($this->traitAliases[$name] ?? $name, $context, $blocks, false);
+            // several "use" tags can rename the block on the way, but its method keeps the name it was defined with
+            [$template, $method] = $this->traits[$name];
+            yield from $template->yieldBlock(substr($method, \strlen('block_')), $context, $blocks, false);
         } elseif ($parent = $this->getParent($context)) {
             yield from $parent->unwrap()->yieldBlock($name, $context, $blocks, false);
         } else {
