@@ -122,6 +122,11 @@ class ArrayExpression extends AbstractExpression implements CoercesChildrenToStr
                     if (\is_int($key)) {
                         $nextIndex = $key + 1;
                     }
+                    if (!$pair['key'] instanceof ConstantExpression && !$pair['key'] instanceof TempNameExpression) {
+                        // dynamic key: cast to string so PHP accepts it as an array offset
+                        // (the sandbox visitor has already wrapped it with a __toString policy check)
+                        $compiler->raw('(string) ');
+                    }
                     $compiler
                         ->subcompile($pair['key'])
                         ->raw(' => ')

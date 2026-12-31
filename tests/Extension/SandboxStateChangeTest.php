@@ -103,7 +103,7 @@ class SandboxStateChangeTest extends TestCase
     {
 
         $sourcePolicy = new class implements SourcePolicyInterface {
-            public array $sandboxFor = [];
+            public $sandboxFor = [];
 
             public function enableSandbox(Source $source): bool
             {

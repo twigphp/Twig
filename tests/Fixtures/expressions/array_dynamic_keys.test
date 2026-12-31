@@ -28,15 +28,16 @@ Mapping keys can be any expression that evaluates to a scalar or Stringable
 {# nested mapping with a dynamic Stringable key #}
 {{ {'outer': {(obj): 'inner'}} | json_encode | raw }}
 --DATA--
-class TwigTestStringy implements \Stringable {
-    public function __construct(private string $v) {}
-    public function __toString(): string { return $this->v; }
+class TwigTestStringy {
+    private $v;
+    public function __construct($v) { $this->v = $v; }
+    public function __toString() { return $this->v; }
 }
 class TwigTestHolder {
-    public string $name = 'attr';
-    public TwigTestStringy $stringable;
+    public $name = 'attr';
+    public $stringable;
     public function __construct() { $this->stringable = new TwigTestStringy('attr_obj'); }
-    public function getStringable(): TwigTestStringy { return new TwigTestStringy('method_obj'); }
+    public function getStringable() { return new TwigTestStringy('method_obj'); }
 }
 return ['obj' => new TwigTestStringy('ctx_obj'), 'holder' => new TwigTestHolder()]
 --EXPECT--
