@@ -107,7 +107,9 @@ class IntlExtensionTest extends TestCase
             $ext->formatDateTime($env, $date, 'medium', 'medium', 'yyyy-MM-dd-'.$i, 'UTC', 'gregorian', 'en_US');
         }
 
-        $cache = (new \ReflectionProperty(IntlExtension::class, 'dateFormatters'))->getValue($ext);
+        $dateFormatters = new \ReflectionProperty(IntlExtension::class, 'dateFormatters');
+        $dateFormatters->setAccessible(true);
+        $cache = $dateFormatters->getValue($ext);
         $this->assertLessThanOrEqual(100, \count($cache));
         $this->assertSame(
             '2020-02-20-249',
@@ -123,7 +125,9 @@ class IntlExtensionTest extends TestCase
             $ext->formatNumber(1, ['multiplier' => $i + 1], 'decimal', 'default', 'en_US');
         }
 
-        $cache = (new \ReflectionProperty(IntlExtension::class, 'numberFormatters'))->getValue($ext);
+        $numberFormatters = new \ReflectionProperty(IntlExtension::class, 'numberFormatters');
+        $numberFormatters->setAccessible(true);
+        $cache = $numberFormatters->getValue($ext);
         $this->assertLessThanOrEqual(100, \count($cache));
         $this->assertGreaterThan(1, \count($cache));
     }

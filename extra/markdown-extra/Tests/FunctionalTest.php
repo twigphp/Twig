@@ -109,7 +109,9 @@ EOF
             MarkdownExtension::htmlToMarkdown('<p>foo</p>', ['remove_nodes' => 'tag'.$i]);
         }
 
-        $this->assertCount(100, (new \ReflectionProperty(MarkdownExtension::class, 'converters'))->getValue());
+        $converters = new \ReflectionProperty(MarkdownExtension::class, 'converters');
+        $converters->setAccessible(true);
+        $this->assertCount(100, $converters->getValue());
         $this->assertSame('foo', MarkdownExtension::htmlToMarkdown('<p>foo</p>', ['remove_nodes' => 'tag249']));
     }
 }

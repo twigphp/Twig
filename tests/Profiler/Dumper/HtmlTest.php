@@ -39,8 +39,13 @@ EOF
         $child = new Profile('<img src=x onerror=alert(1)>', Profile::TEMPLATE);
         $grandchild = new Profile('<img src=x onerror=alert(2)>', Profile::MACRO, '<img src=x onerror=alert(3)>');
 
-        (new \ReflectionProperty($child, 'profiles'))->setValue($child, [$grandchild]);
-        (new \ReflectionProperty($root, 'profiles'))->setValue($root, [$child]);
+        $childProfiles = new \ReflectionProperty($child, 'profiles');
+        $childProfiles->setAccessible(true);
+        $childProfiles->setValue($child, [$grandchild]);
+
+        $rootProfiles = new \ReflectionProperty($root, 'profiles');
+        $rootProfiles->setAccessible(true);
+        $rootProfiles->setValue($root, [$child]);
 
         $output = (new HtmlDumper())->dump($root);
 
