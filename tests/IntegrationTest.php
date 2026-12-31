@@ -257,6 +257,7 @@ class TwigTestExtension extends AbstractExtension
             new TwigFilter('*_foo_*_bar', [$this, 'dynamic_foo']),
             new TwigFilter('not', [$this, 'notFilter']),
             new TwigFilter('anon_foo', static function ($name) { return '*'.$name.'*'; }),
+            new TwigFilter('enum_defaults', [self::class, 'enumDefaults']),
         ];
     }
 
@@ -272,6 +273,7 @@ class TwigTestExtension extends AbstractExtension
             new TwigFunction('*_foo_*_bar', [$this, 'dynamic_foo']),
             new TwigFunction('anon_foo', static function ($name) { return '*'.$name.'*'; }),
             new TwigFunction('deprecated_function', static function () { return 'foo'; }, ['deprecation_info' => new DeprecatedCallableInfo('foo/bar', '1.1', 'not_deprecated_function')]),
+            new TwigFunction('enum_defaults', [self::class, 'enumDefaults']),
         ];
     }
 
@@ -344,6 +346,11 @@ class TwigTestExtension extends AbstractExtension
     public static function staticCall($value)
     {
         return "*$value*";
+    }
+
+    public static function enumDefaults(string $value, DummyBackedEnum $backed = DummyBackedEnum::FOO, array $units = [DummyUnitEnum::BAR], string $suffix = ''): string
+    {
+        return $value.'-'.$backed->value.'-'.$units[0]->name.'-'.$suffix;
     }
 
     public function br()

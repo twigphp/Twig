@@ -187,6 +187,8 @@ class Compiler
                 $this->repr($v);
             }
             $this->raw(']');
+        } elseif ($value instanceof \UnitEnum) {
+            $this->raw('\\'.$value::class.'::'.$value->name);
         } else {
             $this->string($value);
         }
