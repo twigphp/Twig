@@ -1207,6 +1207,11 @@ final class CoreExtension extends AbstractExtension
             if (!is_numeric($bTrim)) {
                 return (string) $a <=> $b;
             }
+            if (1 === preg_match('/\A[+-]?\d+\z/', $bTrim)) {
+                // Casting an integer string outside the PHP integer range
+                // saturates, which would make it compare equal to the limit.
+                return self::compareIntegerStrings((string) $a, $bTrim);
+            }
             if ((int) $bTrim == $bTrim) {
                 return $a <=> (int) $bTrim;
             }
@@ -1217,6 +1222,9 @@ final class CoreExtension extends AbstractExtension
             $aTrim = trim($a, " \t\n\r\v\f");
             if (!is_numeric($aTrim)) {
                 return $a <=> (string) $b;
+            }
+            if (1 === preg_match('/\A[+-]?\d+\z/', $aTrim)) {
+                return self::compareIntegerStrings($aTrim, (string) $b);
             }
             if ((int) $aTrim == $aTrim) {
                 return (int) $aTrim <=> $b;
@@ -1251,6 +1259,45 @@ final class CoreExtension extends AbstractExtension
 
         // fallback to <=>
         return $a <=> $b;
+    }
+
+    /**
+     * Compares two integer strings without casting them to int or float,
+     * so values outside the PHP integer range keep their ordering.
+     */
+    private static function compareIntegerStrings(string $a, string $b): int
+    {
+        [$aSign, $aDigits] = self::splitIntegerString($a);
+        [$bSign, $bDigits] = self::splitIntegerString($b);
+
+        if ($aSign !== $bSign) {
+            return $aSign <=> $bSign;
+        }
+
+        $result = \strlen($aDigits) <=> \strlen($bDigits);
+        if (0 === $result) {
+            $result = $aDigits <=> $bDigits;
+        }
+
+        return $aSign * $result;
+    }
+
+    /**
+     * @return array{int, string} The sign (-1, 0 or 1) and the digits without sign or leading zeros
+     */
+    private static function splitIntegerString(string $value): array
+    {
+        $sign = 1;
+        if (str_starts_with($value, '-')) {
+            $sign = -1;
+            $value = substr($value, 1);
+        } elseif (str_starts_with($value, '+')) {
+            $value = substr($value, 1);
+        }
+
+        $digits = ltrim($value, '0');
+
+        return '' === $digits ? [0, '0'] : [$sign, $digits];
     }
 
     /**

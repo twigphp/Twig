@@ -532,6 +532,14 @@ class CoreTest extends TestCase
             [-1, '10', 20],
             [-1, 10, '20'],
 
+            // integer strings outside the PHP integer range must not
+            // saturate to PHP_INT_MAX / PHP_INT_MIN when cast
+            [-1, \PHP_INT_MAX, '99999999999999999999999999'],
+            [1, \PHP_INT_MIN, '-99999999999999999999999999'],
+            [-1, 42, '  +00099999999999999999999999999  '],
+            [1, -42, '-00099999999999999999999999999'],
+            [0, 0, '-0000'],
+
             [1, 42, ' foo'],
             [0, 42, "42\f"],
             [1, 42, "\x00\x34\x32"],

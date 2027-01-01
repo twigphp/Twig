@@ -1,5 +1,6 @@
 # 3.33.0 (2026-XX-XX)
 
+ * Fix comparing an integer with an integer string outside the PHP integer range, which saturated to `PHP_INT_MAX` or `PHP_INT_MIN` and could compare equal
  * Fix the sandbox not checking `__toString()` on the objects of an array that cast to `false`, like an empty `SimpleXMLElement`
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
