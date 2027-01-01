@@ -1,6 +1,7 @@
 # 3.33.0 (2026-XX-XX)
 
  * Fix the sandbox not checking `__toString()` on the objects of an array that cast to `false`, like an empty `SimpleXMLElement`
+ * Fix the `starts with` and `ends with` operators always returning `false` for `Twig\Markup` operands, like the variables set by a capturing `set` tag
  * Fix the `?:` operator reading a truthy attribute twice
  * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template
