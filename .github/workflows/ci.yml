@@ -121,7 +121,10 @@ jobs:
 
             - name: "Composer install ${{ matrix.extension }}"
               working-directory: extra/${{ matrix.extension }}
-              run: composer install
+              run: |
+                  # Every released 3.11.x version is flagged by Composer advisories; 3.11 is an EOL branch.
+                  composer config policy.advisories.block false
+                  composer install
 
             - name: "Switch use_yield to true"
               if: "matrix.php-version == '8.2'"
