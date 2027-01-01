@@ -12,6 +12,7 @@
 namespace Twig\Extra\Intl\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -594,6 +595,9 @@ class IntlExtensionTest extends TestCase
         if (class_exists(\IntlListFormatter::class)) {
             yield 'list' => [static fn (IntlExtension $ext) => $ext->formatList(['a', 'b', 'c'], locale: ''), 'a, b, and c', 'a, b och c'];
         }
+        if (class_exists(\IntlNumberRangeFormatter::class)) {
+            yield 'number range' => [static fn (IntlExtension $ext) => $ext->formatNumberRange(1.5, 1.5, locale: ''), '1.5', '1,5'];
+        }
     }
 
     public function testDateFormatterCacheIsBounded(): void
@@ -665,6 +669,57 @@ class IntlExtensionTest extends TestCase
         $this->expectExceptionMessage('Unable to format the given list: '.$formatter->getErrorMessage());
 
         (new IntlExtension())->formatList($strings, locale: 'en');
+    }
+
+    #[RequiresPhp('>= 8.6')]
+    public function testFormatNumberRangeUsesTheLocaleOfTheNumberFormatterPrototype(): void
+    {
+        $ext = new IntlExtension(null, new \NumberFormatter('fr', \NumberFormatter::DECIMAL));
+
+        $this->assertSame('1,5–2,5', $ext->formatNumberRange(1.5, 2.5));
+        $this->assertSame('1.5–2.5', $ext->formatNumberRange(1.5, 2.5, locale: 'en'));
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[RequiresPhp('>= 8.6')]
+    #[DataProvider('provideInvalidNumberRangeArguments')]
+    public function testFormatNumberRangeThrowsOnInvalidArguments(array $arguments, string $message): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage($message);
+
+        (new IntlExtension())->formatNumberRange(25, 35, ...$arguments);
+    }
+
+    public static function provideInvalidNumberRangeArguments(): iterable
+    {
+        yield 'skeleton' => [['skeleton' => 'foo'], 'The number skeleton "foo" is not valid.'];
+        yield 'collapse' => [['collapse' => 'foo'], 'The range collapse "foo" does not exist, known collapses are: "auto", "none", "unit", "all".'];
+        yield 'identity fallback' => [['identityFallback' => 'foo'], 'The range identity fallback "foo" does not exist, known identity fallbacks are: "single_value", "approximately_or_single_value", "approximately", "range".'];
+    }
+
+    #[RequiresPhp('>= 8.6')]
+    public function testNumberRangeFormatterCacheIsBounded(): void
+    {
+        $ext = new IntlExtension();
+
+        for ($i = 0; $i < 250; ++$i) {
+            $ext->formatNumberRange(25, 35, 'scale/'.($i + 1), locale: 'en');
+        }
+
+        $this->assertSame('6,250–8,750', $ext->formatNumberRange(25, 35, 'scale/250', locale: 'en'));
+        $this->assertCount(100, (new \ReflectionProperty(IntlExtension::class, 'numberRangeFormatters'))->getValue($ext));
+    }
+
+    #[RequiresPhp('>= 8.6')]
+    public function testNumberRangeFormatterCacheSkipsLongSkeletons(): void
+    {
+        $ext = new IntlExtension();
+
+        $this->assertSame('25–35', $ext->formatNumberRange(25, 35, 'group-auto'.str_repeat(' ', 5000), locale: 'en'));
+        $this->assertEmpty((new \ReflectionProperty(IntlExtension::class, 'numberRangeFormatters'))->getValue($ext));
     }
 
     public function testCollateDependsOnTheLocale(): void
