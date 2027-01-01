@@ -1,0 +1,17 @@
+--TEST--
+"autoescape" tag applies escaping on nested macros and on the macro definition that is used
+--TEMPLATE--
+{% macro outer() %}
+{% autoescape 'js' %}{% macro inner(var) %}{{ var }}{% endmacro %}{% endautoescape %}{% endmacro %}
+{% block content %}{% autoescape false %}{% macro dup(var) %}{{ var }}{% endmacro %}{% endautoescape %}{% endblock %}
+{% autoescape 'css' %}{% macro dup(var) %}{{ var }}{% endmacro %}{% endautoescape %}
+{% autoescape 'js' %}{% macro m(var) %}{% block in_macro %}{{ var }}{% endblock %}{% endmacro %}{% endautoescape %}
+{{ _self.inner(var) }}
+{{ _self.dup(var) }}
+{{ _self.m(var) }}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+\3C br\20 \2F \3E 
+\u003Cbr\u0020\/\u003E

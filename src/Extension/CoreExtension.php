@@ -50,6 +50,7 @@ use Twig\Node\Expression\Test\ConstantTest;
 use Twig\Node\Expression\Test\DefinedTest;
 use Twig\Node\Expression\Test\DivisiblebyTest;
 use Twig\Node\Expression\Test\EvenTest;
+use Twig\Node\Expression\Test\NonStringCoercingInputTest;
 use Twig\Node\Expression\Test\NullTest;
 use Twig\Node\Expression\Test\OddTest;
 use Twig\Node\Expression\Test\SameasTest;
@@ -222,19 +223,19 @@ final class CoreExtension extends AbstractExtension
             new TwigFilter('striptags', [self::class, 'striptags']),
             new TwigFilter('trim', [self::class, 'trim']),
             new TwigFilter('nl2br', [self::class, 'nl2br'], ['pre_escape' => 'html', 'is_safe' => ['html']]),
-            new TwigFilter('spaceless', [self::class, 'spaceless'], ['is_safe' => ['html']]),
+            new TwigFilter('spaceless', [self::class, 'spaceless'], ['pre_escape' => 'html', 'is_safe' => ['html']]),
 
             // array helpers
             new TwigFilter('join', [self::class, 'join']),
             new TwigFilter('split', [self::class, 'split'], ['needs_charset' => true]),
-            new TwigFilter('sort', [self::class, 'sort'], ['needs_environment' => true]),
+            new TwigFilter('sort', [self::class, 'sort'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('merge', [self::class, 'merge']),
             new TwigFilter('batch', [self::class, 'batch']),
-            new TwigFilter('column', [self::class, 'column']),
-            new TwigFilter('filter', [self::class, 'filter'], ['needs_environment' => true]),
-            new TwigFilter('map', [self::class, 'map'], ['needs_environment' => true]),
-            new TwigFilter('reduce', [self::class, 'reduce'], ['needs_environment' => true]),
-            new TwigFilter('find', [self::class, 'find'], ['needs_environment' => true]),
+            new TwigFilter('column', [self::class, 'column'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('filter', [self::class, 'filter'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('map', [self::class, 'map'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('reduce', [self::class, 'reduce'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
+            new TwigFilter('find', [self::class, 'find'], ['needs_environment' => true, 'needs_is_sandboxed' => true]),
 
             // string/array filters
             new TwigFilter('reverse', [self::class, 'reverse'], ['needs_charset' => true]),
@@ -277,9 +278,9 @@ final class CoreExtension extends AbstractExtension
             new TwigTest('divisible by', null, ['node_class' => DivisiblebyTest::class, 'one_mandatory_argument' => true]),
             new TwigTest('constant', null, ['node_class' => ConstantTest::class]),
             new TwigTest('empty', [self::class, 'testEmpty']),
-            new TwigTest('iterable', 'is_iterable'),
-            new TwigTest('sequence', [self::class, 'testSequence']),
-            new TwigTest('mapping', [self::class, 'testMapping']),
+            new TwigTest('iterable', 'is_iterable', ['node_class' => NonStringCoercingInputTest::class]),
+            new TwigTest('sequence', [self::class, 'testSequence'], ['node_class' => NonStringCoercingInputTest::class]),
+            new TwigTest('mapping', [self::class, 'testMapping'], ['node_class' => NonStringCoercingInputTest::class]),
         ];
     }
 
@@ -754,7 +755,7 @@ final class CoreExtension extends AbstractExtension
     public static function join($value, $glue = '', $and = null): string
     {
         if (!is_iterable($value)) {
-            $value = (array) $value;
+            $value = null === $value ? [] : [$value];
         }
 
         $value = self::toArray($value, false);
@@ -958,7 +959,7 @@ final class CoreExtension extends AbstractExtension
      *
      * @internal
      */
-    public static function sort(Environment $env, $array, $arrow = null): array
+    public static function sort(Environment $env, bool $isSandboxed, $array, $arrow = null): array
     {
         if ($array instanceof \Traversable) {
             $array = iterator_to_array($array);
@@ -967,7 +968,7 @@ final class CoreExtension extends AbstractExtension
         }
 
         if (null !== $arrow) {
-            self::checkArrowInSandbox($env, $arrow, 'sort', 'filter');
+            self::checkArrow($isSandboxed, $arrow, 'sort', 'filter');
 
             uasort($array, $arrow);
         } else {
@@ -1274,12 +1275,16 @@ final class CoreExtension extends AbstractExtension
             $parent = $template;
             while ($parent = $parent->getParent($context)) {
                 if (method_exists($parent, $method)) {
+                    $parent->ensureSecurityChecked();
+
                     return $parent->$method(...$args);
                 }
             }
 
             throw new RuntimeError(\sprintf('Macro "%s" is not defined in template "%s".', substr($method, \strlen('macro_')), $template->getTemplateName()), $lineno, $source);
         }
+
+        $template->ensureSecurityChecked();
 
         return $template->$method(...$args);
     }
@@ -1405,17 +1410,14 @@ final class CoreExtension extends AbstractExtension
      */
     public static function include(Environment $env, $context, $template, $variables = [], $withContext = true, $ignoreMissing = false, $sandboxed = false): string
     {
-        $alreadySandboxed = false;
         $sandbox = null;
         if ($withContext) {
             $variables = array_merge($context, $variables);
         }
 
-        if ($isSandboxed = $sandboxed && $env->hasExtension(SandboxExtension::class)) {
+        if ($sandboxed && $env->hasExtension(SandboxExtension::class)) {
             $sandbox = $env->getExtension(SandboxExtension::class);
-            if (!$alreadySandboxed = $sandbox->isSandboxed()) {
-                $sandbox->enableSandbox();
-            }
+            $sandbox->enterSandbox();
         }
 
         try {
@@ -1428,14 +1430,10 @@ final class CoreExtension extends AbstractExtension
                 }
             }
 
-            if ($isSandboxed && $loaded) {
-                $loaded->unwrap()->checkSecurity();
-            }
-
             return $loaded ? $loaded->render($variables) : '';
         } finally {
-            if ($isSandboxed && !$alreadySandboxed) {
-                $sandbox->disableSandbox();
+            if (null !== $sandbox) {
+                $sandbox->leaveSandbox();
             }
         }
     }
@@ -1566,6 +1564,9 @@ final class CoreExtension extends AbstractExtension
     public static function getAttribute(Environment $env, Source $source, $object, $item, array $arguments = [], $type = /* Template::ANY_CALL */ 'any', $isDefinedTest = false, $ignoreStrictCheck = false, $sandboxed = false, int $lineno = -1)
     {
         $propertyNotAllowedError = null;
+        if ($sandboxed && \is_object($item) && method_exists($item, '__toString')) {
+            $env->getExtension(SandboxExtension::class)->ensureToStringAllowed($item, $lineno, $source);
+        }
 
         // array
         if (/* Template::METHOD_CALL */ 'method' !== $type) {
@@ -1791,12 +1792,27 @@ final class CoreExtension extends AbstractExtension
      *
      * @internal
      */
-    public static function column($array, $name, $index = null): array
+    public static function column(Environment $env, bool $isSandboxed, $array, $name, $index = null): array
     {
         if ($array instanceof \Traversable) {
             $array = iterator_to_array($array);
         } elseif (!\is_array($array)) {
             throw new RuntimeError(\sprintf('The column filter only works with sequences/mappings or "Traversable", got "%s" as first argument.', \gettype($array)));
+        }
+
+        if ($isSandboxed) {
+            // The sandbox might be enabled via a SourcePolicyInterface, in which case the SandboxExtension
+            // would not consider the sandbox active without the current Source: $isSandboxed is already
+            // computed against the call-site source, so check the policy directly to honor that decision.
+            $policy = $env->getExtension(SandboxExtension::class)->getSecurityPolicy();
+            foreach ($array as $item) {
+                if (\is_object($item)) {
+                    $policy->checkPropertyAllowed($item, (string) $name);
+                    if (null !== $index) {
+                        $policy->checkPropertyAllowed($item, (string) $index);
+                    }
+                }
+            }
         }
 
         return array_column($array, $name, $index);
@@ -1805,13 +1821,13 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function filter(Environment $env, $array, $arrow)
+    public static function filter(Environment $env, bool $isSandboxed, $array, $arrow)
     {
         if (!is_iterable($array)) {
             throw new RuntimeError(\sprintf('The "filter" filter expects a sequence/mapping or "Traversable", got "%s".', \is_object($array) ? \get_class($array) : \gettype($array)));
         }
 
-        self::checkArrowInSandbox($env, $arrow, 'filter', 'filter');
+        self::checkArrow($isSandboxed, $arrow, 'filter', 'filter');
 
         if (\is_array($array)) {
             return array_filter($array, $arrow, \ARRAY_FILTER_USE_BOTH);
@@ -1824,9 +1840,9 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function find(Environment $env, $array, $arrow)
+    public static function find(Environment $env, bool $isSandboxed, $array, $arrow)
     {
-        self::checkArrowInSandbox($env, $arrow, 'find', 'filter');
+        self::checkArrow($isSandboxed, $arrow, 'find', 'filter');
 
         foreach ($array as $k => $v) {
             if ($arrow($v, $k)) {
@@ -1840,9 +1856,9 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function map(Environment $env, $array, $arrow)
+    public static function map(Environment $env, bool $isSandboxed, $array, $arrow)
     {
-        self::checkArrowInSandbox($env, $arrow, 'map', 'filter');
+        self::checkArrow($isSandboxed, $arrow, 'map', 'filter');
 
         $r = [];
         foreach ($array as $k => $v) {
@@ -1855,9 +1871,9 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function reduce(Environment $env, $array, $arrow, $initial = null)
+    public static function reduce(Environment $env, bool $isSandboxed, $array, $arrow, $initial = null)
     {
-        self::checkArrowInSandbox($env, $arrow, 'reduce', 'filter');
+        self::checkArrow($isSandboxed, $arrow, 'reduce', 'filter');
 
         if (!\is_array($array) && !$array instanceof \Traversable) {
             throw new RuntimeError(\sprintf('The "reduce" filter only works with sequences/mappings or "Traversable", got "%s" as first argument.', \gettype($array)));
@@ -1874,9 +1890,9 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function arraySome(Environment $env, $array, $arrow)
+    public static function arraySome(Environment $env, $array, $arrow, bool $isSandboxed = false)
     {
-        self::checkArrowInSandbox($env, $arrow, 'has some', 'operator');
+        self::checkArrow($isSandboxed, $arrow, 'has some', 'operator');
 
         foreach ($array as $k => $v) {
             if ($arrow($v, $k)) {
@@ -1890,9 +1906,9 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function arrayEvery(Environment $env, $array, $arrow)
+    public static function arrayEvery(Environment $env, $array, $arrow, bool $isSandboxed = false)
     {
-        self::checkArrowInSandbox($env, $arrow, 'has every', 'operator');
+        self::checkArrow($isSandboxed, $arrow, 'has every', 'operator');
 
         foreach ($array as $k => $v) {
             if (!$arrow($v, $k)) {
@@ -1906,11 +1922,19 @@ final class CoreExtension extends AbstractExtension
     /**
      * @internal
      */
-    public static function checkArrowInSandbox(Environment $env, $arrow, $thing, $type)
+    public static function checkArrow(bool $isSandboxed, $arrow, $thing, $type)
     {
-        if (!$arrow instanceof \Closure && $env->hasExtension(SandboxExtension::class) && $env->getExtension(SandboxExtension::class)->isSandboxed()) {
+        if (!$arrow instanceof \Closure && $isSandboxed) {
             throw new RuntimeError(\sprintf('The callable passed to the "%s" %s must be a Closure in sandbox mode.', $thing, $type));
         }
+    }
+
+    /**
+     * @deprecated since Twig 3.11.4, use checkArrow() instead
+     */
+    public static function checkArrowInSandbox(Environment $env, $arrow, $thing, $type)
+    {
+        self::checkArrow($env->hasExtension(SandboxExtension::class) && $env->getExtension(SandboxExtension::class)->isSandboxed(), $arrow, $thing, $type);
     }
 
     /**

@@ -12,9 +12,10 @@
 namespace Twig\Node\Expression;
 
 use Twig\Compiler;
+use Twig\Node\CoercesChildrenToStringInterface;
 use Twig\Node\Node;
 
-class TestExpression extends CallExpression
+class TestExpression extends CallExpression implements CoercesChildrenToStringInterface
 {
     public function __construct(Node $node, string $name, ?Node $arguments, int $lineno)
     {
@@ -33,7 +34,21 @@ class TestExpression extends CallExpression
         $this->setAttribute('arguments', $test->getArguments());
         $this->setAttribute('callable', $test->getCallable());
         $this->setAttribute('is_variadic', $test->isVariadic());
+        $this->setAttribute('needs_is_sandboxed', $test->needsIsSandboxed());
 
         $this->compileCallable($compiler);
+    }
+
+    public function getStringCoercedChildNames(): array
+    {
+        // Custom node classes must declare their own coercion behavior.
+        $names = self::class === \get_class($this) ? ['node'] : [];
+
+        // a test may coerce its arguments to string (the host PHP code is opaque to Twig)
+        if ($this->hasNode('arguments')) {
+            $names[] = 'arguments';
+        }
+
+        return $names;
     }
 }

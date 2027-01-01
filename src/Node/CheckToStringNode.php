@@ -28,16 +28,21 @@ use Twig\Node\Expression\AbstractExpression;
 #[YieldReady]
 class CheckToStringNode extends AbstractExpression
 {
-    public function __construct(AbstractExpression $expr)
+    private $spread;
+
+    public function __construct(AbstractExpression $expr, bool $spread = false)
     {
-        parent::__construct(['expr' => $expr], [], $expr->getTemplateLine(), $expr->getNodeTag());
+        $this->spread = $spread;
+
+        parent::__construct(['expr' => $expr], $spread ? ['spread' => true] : [], $expr->getTemplateLine(), $expr->getNodeTag());
     }
 
     public function compile(Compiler $compiler): void
     {
         $expr = $this->getNode('expr');
+        $method = $this->spread ? 'ensureSpreadAllowed' : 'ensureToStringAllowed';
         $compiler
-            ->raw('$this->sandbox->ensureToStringAllowed(')
+            ->raw('$this->sandbox->'.$method.'(')
             ->subcompile($expr)
             ->raw(', ')
             ->repr($expr->getTemplateLine())

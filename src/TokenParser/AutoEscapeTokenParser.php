@@ -40,7 +40,12 @@ final class AutoEscapeTokenParser extends AbstractTokenParser
         }
 
         $stream->expect(/* Token::BLOCK_END_TYPE */ 3);
-        $body = $this->parser->subparse([$this, 'decideBlockEnd'], true);
+        $this->parser->pushAutoescapeStrategy($value);
+        try {
+            $body = $this->parser->subparse([$this, 'decideBlockEnd'], true);
+        } finally {
+            $this->parser->popAutoescapeStrategy();
+        }
         $stream->expect(/* Token::BLOCK_END_TYPE */ 3);
 
         return new AutoEscapeNode($value, $body, $lineno, $this->getTag());

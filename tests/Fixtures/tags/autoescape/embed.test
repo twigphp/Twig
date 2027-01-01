@@ -1,0 +1,42 @@
+--TEST--
+"autoescape" tag applies escaping on the blocks of embedded templates
+--TEMPLATE--
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'css' %}{% embed 'layout.twig' %}{% block content %}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content var %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{% block inner %}{{ var }}{% endblock %}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{{ block('other') }}{% endblock %}{% block other %}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% block outer %}{% embed 'layout.twig' %}{% block content %}{{ var }}{% endblock %}{% endembed %}{% endblock %}{% endautoescape %}
+
+{% autoescape false %}{% embed 'layout.twig' %}{% block content %}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% autoescape 'js' %}{% embed 'layout.twig' %}{% block content %}{{ parent() }}{{ var }}{% endblock %}{% endembed %}{% endautoescape %}
+
+{% embed 'layout.twig' %}{% block content %}{{ var }}{% endblock %}{% endembed %}
+--TEMPLATE(layout.twig)--
+{% block content %}{{ var }}{% endblock %}
+--DATA--
+return ['var' => '<br />']
+--EXPECT--
+\u003Cbr\u0020\/\u003E
+
+\3C br\20 \2F \3E 
+
+\u003Cbr\u0020\/\u003E
+
+\u003Cbr\u0020\/\u003E
+
+\u003Cbr\u0020\/\u003E
+
+\u003Cbr\u0020\/\u003E
+
+<br />
+
+&lt;br /&gt;\u003Cbr\u0020\/\u003E
+
+&lt;br /&gt;

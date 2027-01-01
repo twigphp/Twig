@@ -13,7 +13,9 @@ namespace Twig\Node\Expression\Binary;
 
 use Twig\Compiler;
 
-class GreaterBinary extends AbstractBinary
+use Twig\Node\CoercesChildrenToStringInterface;
+
+class GreaterBinary extends AbstractBinary implements CoercesChildrenToStringInterface
 {
     public function compile(Compiler $compiler): void
     {
@@ -35,5 +37,10 @@ class GreaterBinary extends AbstractBinary
     public function operator(Compiler $compiler): Compiler
     {
         return $compiler->raw('>');
+    }
+
+    public function getStringCoercedChildNames(): array
+    {
+        return ['left', 'right'];
     }
 }
