@@ -366,6 +366,13 @@ class Parser
             throw new SyntaxError(\sprintf("The block '%s' has already been defined line %d.", $name, $this->blocks[$name]->getTemplateLine()), $this->getCurrentToken()->getLine(), $this->blocks[$name]->getSourceContext());
         }
 
+        // blocks are compiled to PHP methods, whose names are case-insensitive
+        foreach ($this->blocks as $definedName => $block) {
+            if (0 === strcasecmp($definedName, $name)) {
+                throw new SyntaxError(\sprintf("The block '%s' conflicts with the block '%s' defined line %d, as block names must differ by more than their case.", $name, $definedName, $block->getTemplateLine()), $this->getCurrentToken()->getLine(), $block->getSourceContext());
+            }
+        }
+
         if ($this->autoescapeStack) {
             $value->setAttribute('autoescape', end($this->autoescapeStack));
         }

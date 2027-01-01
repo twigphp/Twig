@@ -1,0 +1,13 @@
+--TEST--
+"block" tag with names that differ by their case in a parent template or by the case of a non-ASCII letter
+--TEMPLATE--
+{% extends "parent.twig" %}
+{% block Title %}child{% endblock %}
+--TEMPLATE(parent.twig)--
+{% block title %}parent{% endblock %}
+{% block été %}a{% endblock %}
+{% block Été %}b{% endblock %}
+--DATA--
+return []
+--EXPECT--
+parentab
