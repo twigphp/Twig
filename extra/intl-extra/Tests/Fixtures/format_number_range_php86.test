@@ -1,0 +1,38 @@
+--TEST--
+"format_number_range" filter
+--CONDITION--
+PHP_VERSION_ID >= 80600
+--TEMPLATE--
+{{ 1500|format_number_range(2500) }}
+{{ '9.99'|format_number_range('19.99', 'currency/EUR') }}
+{{ 10|format_number_range(25, 'unit/kilometer') }}
+{{ 25|format_number_range(35, 'unit/year unit-width-full-name') }}
+{{ 10|format_number_range(25, 'unit/kilometer unit-width-full-name', locale='fr')|replace({"\xC2\xA0": ' '}) }}
+{{ 9.99|format_number_range(19.99, 'currency/EUR', locale='fr')|replace({"\xC2\xA0": ' '}) }}
+{{ 9.99|format_number_range(19.99, 'currency/EUR', 'none', locale='fr')|replace({"\xC2\xA0": ' '}) }}
+{{ 1500|format_number_range(2500, 'compact-short') }}
+{{ 1500|format_number_range(2500, 'compact-short', 'all') }}
+{{ 30|format_number_range(30, 'unit/kilometer') }}
+{{ 29.9|format_number_range(30.1, 'unit/kilometer precision-integer') }}
+{{ 30|format_number_range(30, 'unit/kilometer', identityFallback='range') }}
+{{ 30|format_number_range(30, 'unit/kilometer', identityFallback='approximately') }}
+{{ 30|format_number_range(30, 'unit/kilometer', identityFallback='approximately_or_single_value') }}
+{{ 29.9|format_number_range(30.1, 'unit/kilometer precision-integer', identityFallback='approximately_or_single_value') }}
+--DATA--
+return [];
+--EXPECT--
+1,500–2,500
+€9.99 – €19.99
+10–25 km
+25–35 years
+10–25 kilomètres
+9,99–19,99 €
+9,99 € – 19,99 €
+1.5K – 2.5K
+1.5–2.5K
+30 km
+30 km
+30–30 km
+~30 km
+30 km
+~30 km

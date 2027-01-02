@@ -26,6 +26,7 @@ Filters
     format_datetime
     format_list
     format_number
+    format_number_range
     format_time
     html_attr_merge
     html_attr_type

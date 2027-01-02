@@ -67,7 +67,7 @@ final class Extensions
             'filters' => ['country_name', 'currency_name', 'currency_symbol', 'language_name', 'locale_name', 'timezone_name',
                 'format_currency', 'format_number', 'format_decimal_number', 'format_currency_number',
                 'format_percent_number', 'format_scientific_number', 'format_spellout_number', 'format_ordinal_number',
-                'format_duration_number', 'format_date', 'format_datetime', 'format_time', 'format_list',
+                'format_duration_number', 'format_number_range', 'format_date', 'format_datetime', 'format_time', 'format_list',
             ],
             'functions' => ['country_timezones', 'language_names', 'script_names', 'country_names',
                 'locale_names', 'currency_names', 'timezone_names', 'collate',

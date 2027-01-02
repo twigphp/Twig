@@ -90,6 +90,26 @@ final class IntlExtension extends AbstractExtension
         return $widths;
     }
 
+    private static function availableRangeCollapses(): array
+    {
+        return [
+            'auto' => \IntlNumberRangeFormatter::COLLAPSE_AUTO,
+            'none' => \IntlNumberRangeFormatter::COLLAPSE_NONE,
+            'unit' => \IntlNumberRangeFormatter::COLLAPSE_UNIT,
+            'all' => \IntlNumberRangeFormatter::COLLAPSE_ALL,
+        ];
+    }
+
+    private static function availableRangeIdentityFallbacks(): array
+    {
+        return [
+            'single_value' => \IntlNumberRangeFormatter::IDENTITY_FALLBACK_SINGLE_VALUE,
+            'approximately_or_single_value' => \IntlNumberRangeFormatter::IDENTITY_FALLBACK_APPROXIMATELY_OR_SINGLE_VALUE,
+            'approximately' => \IntlNumberRangeFormatter::IDENTITY_FALLBACK_APPROXIMATELY,
+            'range' => \IntlNumberRangeFormatter::IDENTITY_FALLBACK_RANGE,
+        ];
+    }
+
     private const TIME_FORMATS = [
         'none' => \IntlDateFormatter::NONE,
         'short' => \IntlDateFormatter::SHORT,
@@ -186,6 +206,10 @@ final class IntlExtension extends AbstractExtension
     private $numberFormatters = [];
     private $listFormatters = [];
     /**
+     * @var array<string, \IntlNumberRangeFormatter>
+     */
+    private array $numberRangeFormatters = [];
+    /**
      * @var array<string, \Collator>
      */
     private array $collators = [];
@@ -221,6 +245,7 @@ final class IntlExtension extends AbstractExtension
             new TwigFilter('format_currency', [$this, 'formatCurrency']),
             new TwigFilter('format_number', [$this, 'formatNumber']),
             new TwigFilter('format_*_number', [$this, 'formatNumberStyle']),
+            new TwigFilter('format_number_range', [$this, 'formatNumberRange']),
             new TwigFilter('format_datetime', [$this, 'formatDateTime'], ['needs_environment' => true]),
             new TwigFilter('format_date', [$this, 'formatDate'], ['needs_environment' => true]),
             new TwigFilter('format_time', [$this, 'formatTime'], ['needs_environment' => true]),
@@ -415,6 +440,18 @@ final class IntlExtension extends AbstractExtension
     public function formatNumberStyle(string $style, $number, array $attrs = [], string $type = 'default', ?string $locale = null): string
     {
         return $this->formatNumber($number, $attrs, $style, $type, $locale);
+    }
+
+    /**
+     * @param string $skeleton The ICU number skeleton used for both numbers, like "currency/EUR" or "unit/kilometer"
+     */
+    public function formatNumberRange(int|float $start, int|float $end, string $skeleton = '', string $collapse = 'auto', string $identityFallback = 'single_value', ?string $locale = null): string
+    {
+        if (!class_exists('IntlNumberRangeFormatter')) {
+            throw new RuntimeError('The "format_number_range" filter requires the "IntlNumberRangeFormatter" class, which is available since PHP 8.6.');
+        }
+
+        return $this->createNumberRangeFormatter($locale, $skeleton, $collapse, $identityFallback)->format($start, $end);
     }
 
     /**
@@ -804,6 +841,51 @@ final class IntlExtension extends AbstractExtension
         $symbols = array_filter(array_map($formatter->getSymbol(...), self::NUMBER_SYMBOLS), 'is_string');
 
         return [$attrs, $textAttrs, $symbols];
+    }
+
+    private function createNumberRangeFormatter(?string $locale, string $skeleton, string $collapse, string $identityFallback): \IntlNumberRangeFormatter
+    {
+        $collapses = self::availableRangeCollapses();
+
+        if (!isset($collapses[$collapse])) {
+            throw new RuntimeError(\sprintf('The range collapse "%s" does not exist, known collapses are: "%s".', $collapse, implode('", "', array_keys($collapses))));
+        }
+
+        $identityFallbacks = self::availableRangeIdentityFallbacks();
+
+        if (!isset($identityFallbacks[$identityFallback])) {
+            throw new RuntimeError(\sprintf('The range identity fallback "%s" does not exist, known identity fallbacks are: "%s".', $identityFallback, implode('", "', array_keys($identityFallbacks))));
+        }
+
+        if (null === $locale && $this->numberFormatterPrototype) {
+            $locale = $this->numberPrototypeLocale();
+        }
+
+        if (null === $locale || '' === $locale) {
+            $locale = \Locale::getDefault();
+        }
+
+        $hash = $locale.'|'.$collapse.'|'.$identityFallback.'|'.$skeleton;
+
+        if (isset($this->numberRangeFormatters[$hash])) {
+            return $this->numberRangeFormatters[$hash];
+        }
+
+        try {
+            $formatter = \IntlNumberRangeFormatter::createFromSkeleton($skeleton, $locale, $collapses[$collapse], $identityFallbacks[$identityFallback]);
+        } catch (\IntlException $e) {
+            throw new RuntimeError(\sprintf('The number skeleton "%s" is not valid.', $skeleton), previous: $e);
+        }
+
+        if (\strlen($hash) > self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
+            return $formatter;
+        }
+
+        if (\count($this->numberRangeFormatters) >= self::MAX_CACHED_FORMATTERS) {
+            array_shift($this->numberRangeFormatters);
+        }
+
+        return $this->numberRangeFormatters[$hash] = $formatter;
     }
 
     private function createListFormatter(?string $locale, string $type, string $width): \IntlListFormatter
