@@ -1,0 +1,22 @@
+--TEST--
+Arrow functions read attributes from their argument and keep access to outer variables
+--TEMPLATE--
+{{ rows|map(row => row.name)|join(', ') }}
+{{ rows|filter(row => row.active)|map(row => row.name)|join(', ') }}
+{{ rows|map(row => row.(key))|join(', ') }}
+{{ rows|map(row => outer.name)|join(', ') }}
+{{ rows|map(row => _context.row.name)|join(', ') }}
+{{ rows|map((row, i) => row.name ~ i)|join(', ') }}
+{{ rows|map(row => row.name)|map(name => name ~ suffix)|join(', ') }}
+--DATA--
+return ['rows' => [['name' => 'A', 'active' => false], (object) ['name' => 'B', 'active' => true]], 'key' => 'name', 'outer' => ['name' => 'C'], 'suffix' => '!']
+--CONFIG--
+return ['strict_variables' => true]
+--EXPECT--
+A, B
+B
+A, B
+C, C
+A, B
+A0, B1
+A!, B!

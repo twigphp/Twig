@@ -1,0 +1,28 @@
+--TEST--
+Comparisons and arithmetic in arrow functions with local and outer variables
+--TEMPLATE--
+{{ rows|sort((a, b) => a.price <=> b.price)|map(r => r.name)|join(', ') }}
+{{ rows|filter(r => r.price >= minimum)|map(r => r.name)|join(', ') }}
+{{ rows|filter(r => r.name == 'A')|length }}
+{{ rows|reduce((total, r) => total + r.price, 0) }}
+{{ rows|map(r => r.price * rate)|join(', ') }}
+{{ rows|map(r => r.price - r.discount)|join(', ') }}
+{{ rows|map(r => r.(key) + minimum)|join(', ') }}
+{{ rows|map(r => _context.r.price + minimum)|join(', ') }}
+{{ rows|map(r => r.price + minimum + rate)|join(', ') }}
+{{ r.name }}
+--DATA--
+return ['rows' => [['name' => 'A', 'price' => 7, 'discount' => 1], (object) ['name' => 'B', 'price' => 3, 'discount' => 2]], 'r' => ['name' => 'outer'], 'minimum' => 5, 'rate' => 2, 'key' => 'price']
+--CONFIG--
+return ['strict_variables' => true]
+--EXPECT--
+B, A
+A
+1
+10
+14, 6
+6, 1
+12, 8
+12, 8
+14, 10
+outer
