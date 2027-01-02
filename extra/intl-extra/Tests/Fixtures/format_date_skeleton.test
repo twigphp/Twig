@@ -1,0 +1,16 @@
+--TEST--
+Date and time filters accept ICU skeletons
+--TEMPLATE--
+{{ date|format_date(pattern: '::yMMMMd', locale: 'en_US', timezone: 'UTC') }}
+{{ date|format_date(pattern: '::yMMMMd', locale: 'de', timezone: 'UTC') }}
+{{ date|format_date(pattern: '::yMMMMd', locale: 'es', timezone: 'UTC') }}
+{{ date|format_date(pattern: '::yMMMMd', locale: 'en_US', timezone: 'UTC') }}
+{{ date|format_time(pattern: '::Hm', locale: 'en_US', timezone: 'UTC') }}
+--DATA--
+return ['date' => '2026-12-22T13:37:00+00:00'];
+--EXPECT--
+December 22, 2026
+22. Dezember 2026
+22 de diciembre de 2026
+December 22, 2026
+13:37

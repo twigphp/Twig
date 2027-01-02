@@ -390,7 +390,7 @@ final class IntlExtension extends AbstractExtension
     {
         $formatter = $this->createNumberFormatter($locale, 'currency', $attrs);
 
-        if (false === $ret = $formatter->formatCurrency($amount, $currency)) {
+        if (false === $ret = $formatter->formatCurrency($amount ?? 0, $currency)) {
             throw new RuntimeError('Unable to format the given number as a currency.');
         }
 
@@ -405,7 +405,7 @@ final class IntlExtension extends AbstractExtension
 
         $formatter = $this->createNumberFormatter($locale, $style, $attrs);
 
-        if (false === $ret = $formatter->format($number, self::NUMBER_TYPES[$type])) {
+        if (false === $ret = $formatter->format($number ?? 0, self::NUMBER_TYPES[$type])) {
             throw new RuntimeError('Unable to format the given number.');
         }
 
@@ -517,13 +517,15 @@ final class IntlExtension extends AbstractExtension
             throw new RuntimeError(\sprintf('The time format "%s" does not exist, known formats are: "%s".', $timeFormat, implode('", "', array_keys(self::TIME_FORMATS))));
         }
 
-        if (null === $locale) {
-            if ($this->dateFormatterPrototype) {
-                $locale = $this->prototypeLocale();
-            }
-            $locale = $locale ?: \Locale::getDefault();
+        if (null === $locale && $this->dateFormatterPrototype) {
+            $locale = $this->prototypeLocale();
+        }
+        if (null === $locale || '' === $locale) {
+            $locale = \Locale::getDefault();
         }
 
+        // A prototype already holds an ICU pattern. Only filter arguments can be skeletons.
+        $isSkeleton = str_starts_with($pattern, '::');
         $calendar = null === $calendar ? null : ('gregorian' === $calendar ? \IntlDateFormatter::GREGORIAN : \IntlDateFormatter::TRADITIONAL);
 
         $dateFormatValue = null === $dateFormat ? null : $dateFormats[$dateFormat];
@@ -556,25 +558,56 @@ final class IntlExtension extends AbstractExtension
             $calendar = \IntlDateFormatter::GREGORIAN;
         }
 
-        if ($calendar instanceof \IntlCalendar) {
-            return new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+        $hash = null;
+        if (!$calendar instanceof \IntlCalendar) {
+            $timezoneName = $timezone ? $timezone->getName() : '(none)';
+            $hash = $locale.'|'.$dateFormatValue.'|'.$timeFormatValue.'|'.$timezoneName.'|'.$calendar.'|'.$pattern;
+            if ($isSkeleton) {
+                // keep skeletons apart from a prototype pattern that happens to start with "::" (locales never contain "\0")
+                $hash = "\0".$hash;
+            }
+            if (isset($this->dateFormatters[$hash])) {
+                return $this->dateFormatters[$hash];
+            }
         }
 
-        $timezoneName = $timezone ? $timezone->getName() : '(none)';
-        $hash = $locale.'|'.$dateFormatValue.'|'.$timeFormatValue.'|'.$timezoneName.'|'.$calendar.'|'.$pattern;
-
-        if (\strlen($hash) > self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
-            return new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+        if ($isSkeleton) {
+            $skeleton = substr($pattern, 2);
+            if ('' === $skeleton) {
+                throw new RuntimeError('The ICU date skeleton must not be empty.');
+            }
+            // the skeleton gives the fields to display, and ICU ignores the pattern of a relative formatter
+            $dateFormatValue = $timeFormatValue = \IntlDateFormatter::NONE;
+            // skeletons are resolved per calendar (the Japanese calendar adds the era for instance), so use the formatter's one
+            $calendarType = (new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar))->getCalendarObject()->getType();
+            try {
+                $resolved = (new \IntlDatePatternGenerator(self::localeWithCalendar($locale, $calendarType)))->getBestPattern($skeleton);
+            } catch (\IntlException $e) {
+                throw new RuntimeError(\sprintf('Unable to resolve the ICU date skeleton "%s".', $skeleton), previous: $e);
+            }
+            if (false === $resolved || '' === $resolved) {
+                throw new RuntimeError(\sprintf('Unable to resolve the ICU date skeleton "%s".', $skeleton));
+            }
+            $pattern = $resolved;
         }
 
-        if (!isset($this->dateFormatters[$hash])) {
+        $formatter = new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+        if (null !== $hash && \strlen($hash) <= self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
             if (\count($this->dateFormatters) >= self::MAX_CACHED_FORMATTERS) {
                 array_shift($this->dateFormatters);
             }
-            $this->dateFormatters[$hash] = new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+            $this->dateFormatters[$hash] = $formatter;
         }
 
-        return $this->dateFormatters[$hash];
+        return $formatter;
+    }
+
+    private static function localeWithCalendar(string $locale, string $calendarType): string
+    {
+        $keywords = \Locale::getKeywords($locale) ?: [];
+        $keywords['calendar'] = $calendarType;
+
+        return strtok($locale, '@').'@'.implode(';', array_map(static fn ($key, $value) => $key.'='.$value, array_keys($keywords), $keywords));
     }
 
     /**
@@ -650,7 +683,7 @@ final class IntlExtension extends AbstractExtension
             $locale ??= $this->numberPrototypeLocale();
         }
 
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 
@@ -787,7 +820,7 @@ final class IntlExtension extends AbstractExtension
             throw new RuntimeError(\sprintf('The list width "%s" does not exist, known widths are: "%s".', $width, implode('", "', array_keys($listWidths))));
         }
 
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 
@@ -808,7 +841,7 @@ final class IntlExtension extends AbstractExtension
 
     private function createCollator(?string $locale): \Collator
     {
-        if (null === $locale) {
+        if (null === $locale || '' === $locale) {
             $locale = \Locale::getDefault();
         }
 

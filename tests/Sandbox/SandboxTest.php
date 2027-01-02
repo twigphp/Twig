@@ -242,6 +242,19 @@ class SandboxTest extends TestCase
         $denying->render('index', $context);
     }
 
+    public function testJoinOfAFalsyStringableObjectIsGovernedByThePolicy(): void
+    {
+        $templates = ['index' => '{{ items|join(",") }}'];
+        $context = ['items' => [new SandboxTestXmlElement('<empty/>')]];
+
+        $allowing = new Sandbox(self::env($templates), self::strictPolicy(filters: ['join'], methods: [SandboxTestXmlElement::class => ['__toString']]));
+        $this->assertSame('object', $allowing->render('index', $context));
+
+        $denying = new Sandbox(self::env($templates), self::strictPolicy(filters: ['join']));
+        $this->expectException(SecurityNotAllowedMethodError::class);
+        $denying->render('index', $context);
+    }
+
     public function testMarkupValuesCanBePrinted(): void
     {
         $sandbox = new Sandbox(self::env(['index' => '{{ m }}']), self::strictPolicy());
@@ -544,6 +557,14 @@ final class SandboxTestObject implements \Stringable
         return 'fabien';
     }
 
+    public function __toString(): string
+    {
+        return 'object';
+    }
+}
+
+final class SandboxTestXmlElement extends \SimpleXMLElement
+{
     public function __toString(): string
     {
         return 'object';

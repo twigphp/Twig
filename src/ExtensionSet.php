@@ -217,6 +217,22 @@ final class ExtensionSet
             'tests' => [],
         ];
 
+        // An extension can register different definitions depending on its settings, and their options and parameters decide which checks are compiled
+        $definitions = [];
+        foreach (['filters' => $this->getFilters(), 'functions' => $this->getFunctions(), 'tests' => $this->getTests()] as $type => $callables) {
+            foreach ($callables as $name => $callable) {
+                if ($callable instanceof AbstractTwigCallable) {
+                    $definitions[$type][$name] = self::getCompiledCallableSignature($callable);
+                }
+            }
+        }
+        foreach ($this->getTokenParsers() as $tag => $parser) {
+            $definitions['tags'][$tag] = $parser::class;
+        }
+        foreach ($this->getNodeVisitors() as $visitor) {
+            $definitions['visitors'][] = $visitor::class;
+        }
+
         foreach ($this->getTokenParsers() as $name => $parser) {
             if (method_exists($parser, 'isAlwaysAllowedInSandbox') && $parser->isAlwaysAllowedInSandbox()) {
                 $signature['tags'][] = $name;
@@ -242,7 +258,7 @@ final class ExtensionSet
         sort($signature['functions'], \SORT_STRING);
         sort($signature['tests'], \SORT_STRING);
 
-        return $this->sandboxSignature = hash('sha256', serialize($signature));
+        return $this->sandboxSignature = hash('sha256', serialize([$signature, $definitions]));
     }
 
     public function isInitialized(): bool

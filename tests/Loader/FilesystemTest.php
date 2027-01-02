@@ -209,7 +209,7 @@ class FilesystemTest extends TestCase
         $this->assertSame('normal_final/index.html', str_replace('\\', '/', $loader->getCacheKey('index.html')));
     }
 
-    public function testGetCacheKeyStopsCachingNewNamesWhenFull(): void
+    public function testGetCacheKeyEmptiesTheCacheWhenFull(): void
     {
         $limit = 10000;
         $loader = $this->getMockBuilder(FilesystemLoader::class)->onlyMethods(['findTemplate'])->getMock();
@@ -219,12 +219,74 @@ class FilesystemTest extends TestCase
             $loader->getCacheKey('template-'.$i.'.html');
         }
 
-        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
-        $this->assertSame('uncached.html', $loader->getCacheKey('uncached.html'));
         $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
+        for ($i = 0; $i < 3; ++$i) {
+            $this->assertSame('new.html', $loader->getCacheKey('new.html'));
+        }
+        $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
+        $this->assertSame('template-0.html', $loader->getCacheKey('template-0.html'));
+    }
 
-        $lastCachedName = 'template-'.($limit - 1).'.html';
-        $this->assertSame($lastCachedName, $loader->getCacheKey($lastCachedName));
+    public function testGetCacheKeyDoesNotCacheLongNames(): void
+    {
+        $loader = $this->getMockBuilder(FilesystemLoader::class)->onlyMethods(['findTemplate'])->getMock();
+        $loader->expects($this->exactly(3))->method('findTemplate')->willReturnArgument(0);
+
+        foreach ([str_repeat('a', 1024), str_repeat('a', 1025)] as $name) {
+            $this->assertSame($name, $loader->getCacheKey($name));
+            $this->assertSame($name, $loader->getCacheKey($name));
+        }
+    }
+
+    public function testErrorCacheIsEmptiedWhenFull(): void
+    {
+        $loader = $this->createLoaderWithErrorCache();
+
+        for ($i = 0; $i < 10000; ++$i) {
+            $this->assertFalse($loader->exists('missing-'.$i.'.html'));
+        }
+        $this->assertCount(10000, $loader->getErrorCache());
+
+        $this->assertFalse($loader->exists('missing-10000.html'));
+        $this->assertSame(['missing-10000.html'], array_keys($loader->getErrorCache()));
+
+        $messages = [
+            'missing-0.html' => 'Unable to find template "missing-0.html"',
+            'missing-10000.html' => 'Unable to find template "missing-10000.html"',
+            '@missing/index.html' => 'There are no registered paths for namespace "missing".',
+        ];
+        foreach ($messages as $name => $message) {
+            try {
+                $loader->getSourceContext($name);
+                $this->fail('A LoaderError should be thrown.');
+            } catch (LoaderError $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+
+        $this->assertSame(['missing-10000.html', 'missing-0.html', '@missing/index.html'], array_keys($loader->getErrorCache()));
+        $this->assertTrue($loader->exists('index.html'));
+    }
+
+    public function testErrorsOfLongNamesAreNotCached(): void
+    {
+        $loader = $this->createLoaderWithErrorCache();
+
+        foreach ([str_repeat('a', 1024), str_repeat('a', 1025), '@'.str_repeat('a', 1024).'/index.html'] as $name) {
+            $this->assertFalse($loader->exists($name));
+        }
+
+        $this->assertSame([str_repeat('a', 1024)], array_keys($loader->getErrorCache()));
+    }
+
+    private function createLoaderWithErrorCache(): FilesystemLoader
+    {
+        return new class([__DIR__.'/Fixtures/normal']) extends FilesystemLoader {
+            public function getErrorCache(): array
+            {
+                return $this->errorCache;
+            }
+        };
     }
 
     public static function getBasePaths()

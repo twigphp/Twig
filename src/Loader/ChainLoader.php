@@ -13,6 +13,7 @@ namespace Twig\Loader;
 
 use Twig\Error\LoaderError;
 use Twig\Source;
+use Twig\Util\BoundedCache;
 
 /**
  * Loads templates from other loaders.
@@ -21,6 +22,9 @@ use Twig\Source;
  */
 final class ChainLoader implements LoaderInterface
 {
+    private const MAX_CACHED_NAMES = 10000;
+    private const MAX_CACHED_NAME_LENGTH = 1024;
+
     /**
      * @var array<string, bool>
      */
@@ -83,13 +87,15 @@ final class ChainLoader implements LoaderInterface
             return $this->hasSourceCache[$name];
         }
 
+        $exists = false;
         foreach ($this->getLoaders() as $loader) {
             if ($loader->exists($name)) {
-                return $this->hasSourceCache[$name] = true;
+                $exists = true;
+                break;
             }
         }
 
-        return $this->hasSourceCache[$name] = false;
+        return BoundedCache::set($this->hasSourceCache, $name, $exists, self::MAX_CACHED_NAMES, self::MAX_CACHED_NAME_LENGTH);
     }
 
     public function getCacheKey(string $name): string

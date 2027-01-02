@@ -13,6 +13,7 @@ namespace Twig\Loader;
 
 use Twig\Error\LoaderError;
 use Twig\Source;
+use Twig\Util\BoundedCache;
 
 /**
  * Loads template from the filesystem.
@@ -24,7 +25,8 @@ class FilesystemLoader implements LoaderInterface
     /** Identifier of the main namespace. */
     public const MAIN_NAMESPACE = '__main__';
 
-    private const MAX_CACHED_KEYS = 10000;
+    private const MAX_CACHED_NAMES = 10000;
+    private const MAX_CACHED_NAME_LENGTH = 1024;
 
     /**
      * @var array<string, list<string>>
@@ -162,11 +164,7 @@ class FilesystemLoader implements LoaderInterface
             $path = substr($path, $len);
         }
 
-        if (\count($this->cacheKeyCache) < self::MAX_CACHED_KEYS) {
-            $this->cacheKeyCache[$name] = $path;
-        }
-
-        return $path;
+        return BoundedCache::set($this->cacheKeyCache, $name, $path, self::MAX_CACHED_NAMES, self::MAX_CACHED_NAME_LENGTH);
     }
 
     /**
@@ -226,13 +224,7 @@ class FilesystemLoader implements LoaderInterface
         }
 
         if (!isset($this->paths[$namespace])) {
-            $this->errorCache[$originalName] = \sprintf('There are no registered paths for namespace "%s".', $namespace);
-
-            if (!$throw) {
-                return null;
-            }
-
-            throw new LoaderError($this->errorCache[$originalName]);
+            return $this->handleNotFound($originalName, \sprintf('There are no registered paths for namespace "%s".', $namespace), $throw);
         }
 
         foreach ($this->paths[$namespace] as $path) {
@@ -249,13 +241,21 @@ class FilesystemLoader implements LoaderInterface
             }
         }
 
-        $this->errorCache[$originalName] = \sprintf('Unable to find template "%s" (looked into: %s).', $originalName, implode(', ', $this->paths[$namespace]));
+        return $this->handleNotFound($originalName, \sprintf('Unable to find template "%s" (looked into: %s).', $originalName, implode(', ', $this->paths[$namespace])), $throw);
+    }
 
-        if (!$throw) {
-            return null;
+    /**
+     * @return null
+     */
+    private function handleNotFound(string $name, string $error, bool $throw)
+    {
+        BoundedCache::set($this->errorCache, $name, $error, self::MAX_CACHED_NAMES, self::MAX_CACHED_NAME_LENGTH);
+
+        if ($throw) {
+            throw new LoaderError($error);
         }
 
-        throw new LoaderError($this->errorCache[$originalName]);
+        return null;
     }
 
     private function normalizeName(string $name): string

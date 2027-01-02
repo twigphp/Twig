@@ -1,10 +1,19 @@
-# 3.32.2 (2026-XX-XX)
+# 3.33.0 (2026-XX-XX)
 
+ * Fix the sandbox not checking `__toString()` on the objects of an array that cast to `false`, like an empty `SimpleXMLElement`
  * Fix the `?:` operator reading a truthy attribute twice
+ * Fix the `dump` function not being escaped in HTML when the template was compiled on the command line
  * Fix errors raised in an imported macro being reported in the calling template
  * Fix the `round` filter with the `ceil` and `floor` methods being off by one unit for some values, like `19.99|round(2, 'floor')`
+ * Limit the number and the length of the template and attribute names that are kept in memory
  * Fix sequence destructuring reading an array by key instead of in order when its keys are not sequential
  * Fix sequence destructuring returning a padded copy of the array instead of the right-hand side value
+ * Fix `Profile::__unserialize()` calling `__toString()` on objects found in place of the template, name or type
+ * Fix compiled template cache collisions between sandboxed environments that use the same extension classes with different settings
+ * Fix the date, number, currency, and list filters and the `collate` function ignoring a change of the default locale when the `locale` argument is empty
+ * Add support for ICU skeletons in the `format_date`, `format_time`, and `format_datetime` filters
+ * Fix comments being a syntax error when their opening delimiter starts with the block one, like `<%#` and `<%`
+ * Fix the `format_number`, `format_*_number`, and `format_currency` filters triggering a PHP deprecation when the value is `null`
  * Fix the `trim` filter breaking multibyte characters that share some bytes with a multibyte character mask
 
 # 3.32.1 (2026-12-21)
