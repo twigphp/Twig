@@ -2,7 +2,7 @@
 
 Read `.agents/skills/pr-review/SKILL.md` before you review a pull request, and before you change any code, test or documentation. It explains how to check a change, whether it's yours or someone else's. This file adds the rules of this repository. They win when the two disagree.
 
-`pr-review` is a copy from https://github.com/symfony/skills, so don't edit it here. Change a rule that applies to any project there, then update the copy with `npx skills update pr-review`.
+`pr-review` is a copy from https://github.com/symfony/skills, so don't edit it here. Change a rule that applies to any project there. Every Monday, the `update-skills.yml` workflow opens a PR with the changes.
 
 ## Branches
 
