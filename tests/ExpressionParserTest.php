@@ -410,6 +410,53 @@ class ExpressionParserTest extends TestCase
         ];
     }
 
+    public function testDefaultFilterOnOptionalAttributes(): void
+    {
+        $env = new Environment(new ArrayLoader(['template' => '{% for row in rows %}[{{ row.name|default("-") }}]{% endfor %}']));
+        $rows = [
+            [],
+            ['name' => null],
+            ['name' => false],
+            ['name' => ''],
+            ['name' => []],
+            ['name' => 0],
+            ['name' => '0'],
+            (object) [],
+            (object) ['name' => '<a>'],
+            new class extends \stdClass {
+                public function getName(): string
+                {
+                    return 'getter';
+                }
+            },
+        ];
+
+        $this->assertSame('[-][-][-][-][-][0][0][-][&lt;a&gt;][getter]', $env->render('template', ['rows' => $rows]));
+    }
+
+    public function testDefaultFilterReadsAnAttributeOnceInNonStrictMode(): void
+    {
+        $env = new Environment(new ArrayLoader(['template' => '{{ row.name|default("unknown") }}']));
+        $row = new class {
+            public int $checks = 0;
+
+            public function __isset(string $name): bool
+            {
+                ++$this->checks;
+
+                return true;
+            }
+
+            public function __get(string $name): string
+            {
+                return 'Alice';
+            }
+        };
+
+        $this->assertSame('Alice', $env->render('template', ['row' => $row]));
+        $this->assertSame(1, $row->checks);
+    }
+
     /**
      * @dataProvider getTestsForNullSafeOperator
      */
