@@ -16,6 +16,10 @@
 *{{ null|trim }}*
 *{{ null|trim("", "left") }}*
 *{{ null|trim("", "right") }}*
+{{ "à la carte é"|trim(" é") }}
+{{ "–€5–"|trim("–", "left") }}
+{{ "–5€–"|trim("–", "right") }}
+{{ "a.é-/x€z"|trim("a..zé-/") }}
 
 {% set myhtml %}
   Here is<br>my HTML  
@@ -42,6 +46,10 @@ xxxI like Twig.
 **
 **
 **
+à la carte
+€5–
+–5€
+.é-/x€
 
 Here is<br>my HTML
 I &lt;3 u
