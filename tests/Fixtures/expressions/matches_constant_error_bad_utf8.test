@@ -1,0 +1,8 @@
+--TEST--
+Twig reports invalid UTF-8 subjects for literal patterns
+--TEMPLATE--
+{{ subject matches '/^.+$/u' }}
+--DATA--
+return ['subject' => "\xC3\x28abc"]
+--EXCEPTION--
+Twig\Error\RuntimeError: Regexp "/^.+$/u" passed to "matches" failed: Malformed UTF-8 characters, possibly incorrectly encoded in "index.twig" at line 2.
