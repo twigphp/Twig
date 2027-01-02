@@ -218,24 +218,25 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                 $string = preg_replace_callback('#[^a-zA-Z0-9,\._]#Su', static function ($matches) {
                     $char = $matches[0];
 
-                    /*
-                    * A few characters have short escape sequences in JSON and JavaScript.
-                    * Escape sequences supported only by JavaScript, not JSON, are omitted.
-                    * \" is also supported but omitted, because the resulting string is not HTML safe.
-                    */
-                    $short = match ($char) {
+                    // Use short escapes shared by JSON and JavaScript, except for \" which is not HTML safe.
+                    // Precompute the Unicode escapes for spaces and common URL characters as well.
+                    $escaped = [
                         '\\' => '\\\\',
                         '/' => '\\/',
                         "\x08" => '\b',
                         "\x0C" => '\f',
-                        "\x0A" => '\n',
-                        "\x0D" => '\r',
-                        "\x09" => '\t',
-                        default => false,
-                    };
+                        "\n" => '\n',
+                        "\r" => '\r',
+                        "\t" => '\t',
+                        ' ' => '\u0020',
+                        '&' => '\u0026',
+                        ':' => '\u003A',
+                        '=' => '\u003D',
+                        '?' => '\u003F',
+                    ][$char] ?? null;
 
-                    if ($short) {
-                        return $short;
+                    if (null !== $escaped) {
+                        return $escaped;
                     }
 
                     $codepoint = mb_ord($char, 'UTF-8');
@@ -246,10 +247,8 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                     // Split characters outside the BMP into surrogate pairs
                     // https://tools.ietf.org/html/rfc2781.html#section-2.1
                     $u = $codepoint - 0x10000;
-                    $high = 0xD800 | ($u >> 10);
-                    $low = 0xDC00 | ($u & 0x3FF);
 
-                    return \sprintf('\u%04X\u%04X', $high, $low);
+                    return \sprintf('\u%04X\u%04X', 0xD800 | ($u >> 10), 0xDC00 | ($u & 0x3FF));
                 }, $string);
 
                 if ('UTF-8' !== $charset) {
