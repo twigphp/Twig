@@ -252,6 +252,29 @@ class EscaperRuntimeTest extends TestCase
         }
     }
 
+    public function testCssEscapingCommonNamesAndValues(): void
+    {
+        $escaper = new EscaperRuntime();
+        $this->assertSame('product\\2D card\\5F \\5F price\\2D \\2D 1', $escaper->escape('product-card__price--1', 'css'));
+        $this->assertSame('\\23 fff\\20 1\\2E 5em', $escaper->escape('#fff 1.5em', 'css'));
+        $this->assertSame('item\\2D \\E9 \\3A 2\\A ', $escaper->escape("item-é:2\n", 'css'));
+    }
+
+    public function testCssEscapingRejectsInvalidUtf8AfterSpecialCharacters(): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('The string to escape is not a valid UTF-8 string.');
+
+        (new EscaperRuntime())->escape("item:foo-\xFF", 'css');
+    }
+
+    public function testCssEscapingPreservesTheOriginalCharset(): void
+    {
+        $input = mb_convert_encoding('a-b', 'UTF-16BE', 'UTF-8');
+        $expected = mb_convert_encoding('a\\2D b', 'UTF-16BE', 'UTF-8');
+        $this->assertSame($expected, (new EscaperRuntime('UTF-16BE'))->escape($input, 'css'));
+    }
+
     public function testCssEscapingReturnsStringIfZeroLength(): void
     {
         $this->assertEquals('', (new EscaperRuntime())->escape('', 'css'));

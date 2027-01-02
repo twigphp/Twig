@@ -263,8 +263,14 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                     $string = $this->convertEncoding($string, 'UTF-8', $charset);
                 }
 
-                if (!preg_match('//u', $string)) {
+                // While validating UTF-8, check whether common CSS names and values can use fixed escapes.
+                $needsCallback = preg_match('/[^a-zA-Z0-9_# .-]/u', $string);
+                if (false === $needsCallback) {
                     throw new RuntimeError('The string to escape is not a valid UTF-8 string.');
+                }
+
+                if (0 === $needsCallback && 'UTF-8' === $charset) {
+                    return strtr($string, ['_' => '\\5F ', '#' => '\\23 ', ' ' => '\\20 ', '.' => '\\2E ', '-' => '\\2D ']);
                 }
 
                 $string = preg_replace_callback('#[^a-zA-Z0-9]#Su', static function ($matches) {
