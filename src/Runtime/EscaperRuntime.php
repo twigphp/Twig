@@ -307,41 +307,23 @@ final class EscaperRuntime implements RuntimeExtensionInterface
                      * @license   https://framework.zend.com/license/new-bsd New BSD License
                      */
                     $chr = $matches[0];
-                    $ord = \ord($chr[0]);
+                    // Only use named entities supported by XML, and precompute the frequent space escape.
+                    $escaped = [' ' => '&#x20;', '"' => '&quot;', '&' => '&amp;', '<' => '&lt;', '>' => '&gt;'][$chr] ?? null;
+                    if (null !== $escaped) {
+                        return $escaped;
+                    }
 
-                    /*
-                    * The following replaces characters undefined in HTML with the
-                    * hex entity for the Unicode replacement character.
-                    */
-                    if (($ord <= 0x1F && "\t" != $chr && "\n" != $chr && "\r" != $chr) || ($ord >= 0x7F && $ord <= 0x9F)) {
+                    if (1 !== \strlen($chr)) {
+                        return \sprintf('&#x%04X;', mb_ord($chr, 'UTF-8'));
+                    }
+
+                    $ord = \ord($chr);
+                    // Replace ASCII control characters except tab, line feed and carriage return.
+                    if (($ord < 0x20 && !\in_array($ord, [9, 10, 13], true)) || 0x7F === $ord) {
                         return '&#xFFFD;';
                     }
 
-                    /*
-                    * Check if the current character to escape has a name entity we should
-                    * replace it with while grabbing the hex value of the character.
-                    */
-                    if (1 === \strlen($chr)) {
-                        /*
-                        * While HTML supports far more named entities, the lowest common denominator
-                        * has become HTML5's XML Serialisation which is restricted to the those named
-                        * entities that XML supports. Using HTML entities would result in this error:
-                        *     XML Parsing Error: undefined entity
-                        */
-                        return match ($ord) {
-                            34 => '&quot;', /* quotation mark */
-                            38 => '&amp;',  /* ampersand */
-                            60 => '&lt;',   /* less-than sign */
-                            62 => '&gt;',   /* greater-than sign */
-                            default => \sprintf('&#x%02X;', $ord),
-                        };
-                    }
-
-                    /*
-                    * Per OWASP recommendations, we'll use hex entities for any other
-                    * characters where a named entity does not exist.
-                    */
-                    return \sprintf('&#x%04X;', mb_ord($chr, 'UTF-8'));
+                    return \sprintf('&#x%02X;', $ord);
                 }, $string);
 
                 if ('UTF-8' !== $charset) {
